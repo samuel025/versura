@@ -57,6 +57,10 @@ For each project, take the square root of every donor's total gift, add those up
 
 Read helpers: `RoundInfo`, `ProjectInfo`, `DonorTotal`, `RoundCount`, and `Render()` pages (`round/<id>`, `round/<id>/results`, `round/<id>/json`, `how`).
 
+## Reuse the engine
+
+The matching math is a pure Gno package that any realm can import. `r/grants` is a second, independent realm that does exactly that: its own rounds and funds, matching done by `qf`, and a test that replays the main realm's vector to show both give the same answer. How to integrate, in four calls: [`docs/integrating-qf.md`](docs/integrating-qf.md).
+
 ## Verify a round yourself
 
 Every round has a **Verify** page (`#/verify/<id>`) that reads each project's donor totals from the chain and recomputes the whole outcome with the same integer math the realm uses: scores, matches, refund, per-person limits, the payout-address rule and the books (`pool + donations = payouts + refund`). It reports PASS / FAIL / SKIP per check and never marks a check it could not run as a pass (for example when a donor list is too long to read in full).
