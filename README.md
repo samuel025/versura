@@ -87,6 +87,10 @@ Findings it states plainly:
 - A ring of real, separate friends is not stopped by any policy here.
 - Only policies tagged "on-chain today" exist in the realm; the rest are labelled what-if trust assumptions. Logic: `web/js/lab.js`, tests: `web/test/lab.test.mjs`.
 
+## Why quadratic? Compare mechanisms
+
+On any finished or open round, **Compare the mechanisms** takes the round's real donations and pool and splits the same pool three ways: quadratic funding (what Versura pays), proportional to money, and equal. It then runs two stress tests on the largest single gift: how much that project's match rests on it, and what happens if the same money came from ten wallets. The honest finding it shows: splitting money across wallets changes nothing under proportional or equal allocation, but pays off under quadratic funding. That is the price of rewarding breadth and the reason identity safeguards matter. The Fairness Lab has the same comparison on its whale scenario. Logic: `web/js/compare.js`, tests: `web/test/compare.test.mjs`.
+
 ## Where would my gift help most?
 
 On an open round, a panel ranks projects by how much matching your gift would add to each, using the realm's own math in the browser. It is an estimate: matches change as others give. An optional AI explanation (Gemini, through a server-side function with the key kept out of the browser) can put the numbers in plain words. The numbers are never computed by the AI. Setup: [`docs/gemini-setup.md`](docs/gemini-setup.md).
@@ -132,7 +136,7 @@ Plain HTML, CSS and ES modules in [`web/`](web/): no build step, no backend. It 
 ```sh
 cd web && npm run dev     # http://localhost:8080 (also runs the optional AI-explanation function, reads web/.env.local)
 cd web && npm run serve   # static files only
-cd web && npm test        # 50 tests: math, audit, advisor, verifier, fairness lab, explain function
+cd web && npm test        # 57 tests: math, audit, advisor, verifier, fairness lab, explain function
 ```
 
 Adena signing was tested with the real extension: a donation signed in Adena landed on Onyx and the preview matched the result. The app was also tested against a mock wallet and a local chain. Wallet flows for round creation, top-up and name registration use the same signing path.

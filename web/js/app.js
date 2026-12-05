@@ -9,7 +9,8 @@ import { iconGive, iconCrowd, iconCheck, logoMark, emptyArt } from "./art.js";
 import { sampleRound, sampleTip } from "./fixture.js";
 import { rankProjects } from "./advisor.js";
 import { verifyRound } from "./verify.js";
-import { SCENARIOS, sybilScenario, runScenario, POOL } from "./lab.js";
+import { SCENARIOS, sybilScenario, runScenario, POOL, whaleScenario } from "./lab.js";
+import { METHODS, compareMechanisms } from "./compare.js";
 import { parseDonorRows, findClusters, clusterImpact } from "./audit.js";
 import { enhance, snapshot, initGlobal, burst, demoSection } from "./motion.js";
 
@@ -19,7 +20,7 @@ const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
 const app = $("#app");
 
 const isStatic = (r) => r?.name === "how" || r?.name === "lab";
-const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null, all: null, advice: null, verify: null };
+const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null, all: null, advice: null, verify: null, mech: null };
 
 /* ---------- data ---------- */
 async function loadRound(id) {
@@ -255,7 +256,7 @@ function resultsView() {
       </div>`).join("")}
     </div>
     <div class="legend"><span><i class="given"></i>Given by backers</span><span><i class="matched"></i>Matching</span></div>
-    ${auditPanel()}
+    ${mechPanel()}${auditPanel()}
     <div class="card-white check"><b>The books balance, to the last micro-GNOT.</b> Pool ${esc(fmtGnot(round.pool, { maxFrac: 6 }))} + gifts ${esc(fmtGnot(round.totalDonated, { maxFrac: 6 }))} = payouts ${esc(fmtGnot(totalPaid, { maxFrac: 6 }))} + returned ${esc(fmtGnot(round.refund, { maxFrac: 6 }))}.
       <a class="link" target="_blank" rel="noopener" href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}:round/${round.id}/results">Verify on-chain →</a> <a class="link" href="#/verify/${round.id}">Recompute it yourself →</a></div>
   </main>`;
@@ -545,6 +546,7 @@ function labView() {
         <label class="lab-chk"><input type="checkbox" id="lab-stealth" ${labState.stealth ? "checked" : ""}> Stealth: each wallet also gives dust to a different mix of honest projects</label></div>
       <div id="lab-out">${sandboxOut()}</div></section>
     ${cards}
+    ${labMechCard()}
     <section class="card-white lab-card"><h3>What this does not show</h3><ul class="lab-limits">
       <li><b>On-chain today</b> means the rules a Versura round really enforces: a minimum, a per-person cap per project, an optional per-project cap, free registered names, and no gift from a project's own payout address. Everything tagged <b>what-if</b> or <b>reference</b> is not implemented in the realm.</li>
       <li>Free registered names do <b>not</b> make wallets cost anything, so the on-chain rules only <i>bound</i> a Sybil attack, they do not stop it.</li>
@@ -558,6 +560,53 @@ function wireLab() {
   $("#lab-budget").addEventListener("input", (e) => { labState.budget = Number(e.target.value); upd(); });
   $("#lab-wallets").addEventListener("input", (e) => { labState.wallets = Number(e.target.value); upd(); });
   $("#lab-stealth").addEventListener("change", (e) => { labState.stealth = e.target.checked; upd(); });
+}
+
+/* ---------- compare mechanisms: same donations, three ways to split the pool ---------- */
+function mechTable(out) {
+  const pool = Number(out.pool), w = (x) => `${Math.max(0, Math.min(100, (Number(x) / pool) * 100)).toFixed(1)}%`;
+  const head = `<div class="mc-row mc-head"><span>Project</span><span>Backers · given</span>${METHODS.map((m) => `<span>${esc(m.name)}</span>`).join("")}</div>`;
+  const rows = out.rows.map((r) => `<div class="mc-row"><b>${esc(r.name)}</b><span class="muted small">${r.backers} · ${esc(fmtGnot(r.given))}</span>
+    ${METHODS.map((m) => `<span class="mc-cell"><i class="mc-bar ${m.id}" style="width:${w(r[m.id])}"></i><em>${esc(fmtGnot(r[m.id], { maxFrac: 2 }))}</em></span>`).join("")}</div>`).join("");
+  const st = out.stress, sg = (v) => (v === 0n ? "no change" : `${v > 0n ? "+" : "−"}${fmtGnot(v < 0n ? -v : v, { maxFrac: 2 })}`);
+  const stress = st ? `<div class="mc-stress"><h4>Two stress tests on the largest single gift</h4>
+    <p class="muted small">The largest gift is ${esc(fmtGnot(st.amount))} to <b>${esc(st.projectName)}</b>.</p>
+    <div class="mc-row mc-head"><span></span><span></span>${METHODS.map((m) => `<span>${esc(m.name)}</span>`).join("")}</div>
+    <div class="mc-row"><span>If that gift had not been made, ${esc(st.projectName)}’s match changes by</span><span></span>${METHODS.map((m) => `<span class="mc-cell"><em>${esc(sg(-st.byMethod[m.id].leaveOut).replace("−", "−"))}</em></span>`).join("")}</div>
+    <div class="mc-row"><span>If the same money came from ${st.wallets} wallets instead, its match changes by</span><span></span>${METHODS.map((m) => `<span class="mc-cell"><em class="${st.byMethod[m.id].splitGain > 0n ? "warn" : ""}">${esc(sg(st.byMethod[m.id].splitGain))}</em></span>`).join("")}</div></div>` : "";
+  return `<div class="mc">${head}${rows}${stress}
+    <p class="fine-left">${METHODS.map((m) => `<b>${esc(m.name)}</b>: ${esc(m.note)}`).join(" ")} Quadratic funding is the only one that rewards <i>and</i> can be gamed by splitting money across wallets: that is the price of rewarding breadth, and why identity safeguards matter. Equal split is shown only as a reference point.</p></div>`;
+}
+function mechPanel() {
+  const round = state.round, m = state.mech;
+  if (!round || !round.projects.length) return "";
+  const intro = `<h3>Same donations, three ways to split the pool</h3><p class="muted small">Takes this round’s real donations and pool and splits the same pool by quadratic funding (what Versura pays), by money alone, and equally. Computed in your browser from the public donor lists.</p>`;
+  let body;
+  if (!m || m.roundId !== round.id) body = `<button class="btn btn-ghost btn-sm" data-action="mech">Compare the mechanisms</button>`;
+  else if (m.loading) body = `<p class="muted">Reading every project’s donor list…</p>`;
+  else if (m.error) body = `<p class="help-line bad">${esc(m.error)}</p><button class="btn btn-ghost btn-sm" data-action="mech">Try again</button>`;
+  else body = `${m.partial ? `<p class="help-line bad">Some donor lists were too long to read in full, so these figures are approximate.</p>` : ""}${mechTable(m.out)}`;
+  return `<section class="card-white mech">${intro}${body}</section>`;
+}
+async function runMech() {
+  const round = state.round; if (!round) return;
+  state.mech = { roundId: round.id, loading: true }; render();
+  try {
+    let partial = false;
+    const projects = await Promise.all(round.projects.map(async (p) => {
+      const { rows, partial: part } = parseDonorRows(await qrender(`round/${round.id}/project/${p.id}`));
+      partial ||= part || rows.length !== p.donors; return { id: p.id, name: p.name, totals: rows.map(([, u]) => u) };
+    }));
+    state.mech = { roundId: round.id, loading: false, partial, out: compareMechanisms({ pool: round.pool, projects, maxBps: round.maxMatchBps }) };
+  } catch { state.mech = { roundId: round.id, loading: false, error: "Could not read the donor lists. Try again in a moment." }; }
+  render();
+}
+function labMechCard() {
+  const scn = whaleScenario(), per = new Map(scn.projects.map((p) => [p.id, []]));
+  for (const wl of scn.wallets) for (const [pid, amt] of wl.gifts) per.get(pid)?.push(amt);
+  const out = compareMechanisms({ pool: POOL, projects: scn.projects.map((p) => ({ id: p.id, name: p.name, totals: per.get(p.id) })) });
+  return `<section class="card-white lab-card"><h3>Why quadratic at all? Same donations, three mechanisms</h3>
+    <p class="muted">The “whale plus community” donations, no limits, run through three ways to split 100 GNOT. Look at who wins under each, and at the stress tests below.</p>${mechTable(out)}</section>`;
 }
 
 function howView() {
@@ -731,6 +780,7 @@ document.addEventListener("click", async (ev) => {
   else if (a === "retry") refresh(true);
   else if (a === "audit") runAudit();
   else if (a === "verify") runVerify();
+  else if (a === "mech") runMech();
   else if (a === "advisor-explain") explainAdvice();
   else if (a === "reload-mine") { state.mine = null; render(); }
   else if (a === "register-inline") registerInline();
@@ -848,7 +898,7 @@ async function refresh(force = false) {
 }
 
 function onRoute() {
-  state.route = parseRoute(); state.round = null; state.compare = false; state.fresh = true; state.mine = null; state.audit = null; state.advice = null; state.verify = null;
+  state.route = parseRoute(); state.round = null; state.compare = false; state.fresh = true; state.mine = null; state.audit = null; state.advice = null; state.verify = null; state.mech = null;
   window.scrollTo(0, 0);
   refresh(true);
 }

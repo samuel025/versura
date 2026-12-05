@@ -176,3 +176,11 @@ dialog[open]::backdrop { animation: fadeIn .3s ease; }
 .rp-ok { font-size: 12px; font-weight: 800; border-radius: 20px; padding: 2px 10px; } .rp-ok.ok { background: #c9f0d3; color: #14532d; } .rp-ok.bad { background: #f8c9c9; color: #7f1d1d; }
 .rp-t { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; } .rp-t th, .rp-t td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #e5e7eb; } .rp-t td:nth-child(n+2), .rp-t th:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
 .rp-steps { margin: 6px 0 4px; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; word-break: break-word; }
+
+/* mechanism comparison */
+.mech { margin-top: 24px; padding: 22px 24px; } .mc { display: grid; gap: 8px; margin-top: 10px; }
+.mc-row { display: grid; grid-template-columns: 1.5fr 1fr repeat(3, 1.2fr); gap: 10px; align-items: center; background: var(--cream); border-radius: 12px; padding: 8px 12px; font-size: 14px; } .mc-head { background: transparent; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted, #5b6472); }
+.mc-cell { position: relative; display: block; height: 24px; background: #e8ecf1; border-radius: 8px; overflow: hidden; } .mc-cell em { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 8px; font-style: normal; font-weight: 600; font-size: 13px; z-index: 1; } .mc-cell em.warn { color: #7f1d1d; }
+.mc-bar { position: absolute; left: 0; top: 0; bottom: 0; display: block; } .mc-bar.qf { background: #7fb8ff; } .mc-bar.prop { background: #f2b46d; } .mc-bar.equal { background: #c3cad6; }
+.mc-stress { margin-top: 10px; display: grid; gap: 6px; } .mc-stress h4 { margin: 0; }
+@media (max-width: 760px) { .mc-row { grid-template-columns: 1fr; } .mc-head { display: none; } }
