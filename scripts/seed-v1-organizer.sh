@@ -24,6 +24,16 @@ SEND_FEE="${SEND_FEE:-30000ugnot}"; SEND_GAS=3000000
 
 [ -f "$ADDRS" ] || { echo "missing $ADDRS"; exit 1; }
 addr() { awk -v k="$1" '$1==k{print $2}' "$ADDRS"; }
+# The realm must be deployed first (bash scripts/deploy-v1.sh); fail early with a clear message.
+if ! python3 - "$RPC" "$PKG" <<'PY'
+import json, sys, urllib.request
+R, pkg = sys.argv[1], sys.argv[2]
+u = R + '/abci_query?path=%22vm%2Fqfile%22&data=0x' + pkg.encode().hex()
+r = json.load(urllib.request.urlopen(u, timeout=30))["result"]["response"]
+sys.exit(0 if r.get("ResponseBase", r).get("Data") else 1)
+PY
+then echo "The v1 realm ($PKG) is not deployed yet."; echo "Run this first:  bash scripts/deploy-v1.sh"; exit 1; fi
+
 read -r -s -p "Password for key '$KEY' (typed here only, not stored): " PW; echo
 
 # Never let a failed command end the script silently: capture its output and show it.
@@ -87,7 +97,7 @@ then echo "  organizer already has a name, skipping"; else
 fi
 
 echo "==> CreateRound"
-if [ "$(qeval 'RoundCount()' | tr -dc 0-9)" -ge 1 ]; then echo "  a round already exists, skipping"; else
+if [ "$(qeval 'RoundCount()' | tr -dc 0-9 | sed 's/^$/0/')" -ge 1 ]; then echo "  a round already exists, skipping"; else
 out=$(run gnokey maketx call -pkgpath "$PKG" -func CreateRound \
   -args "Demo Round #2 (invented projects)" -args "A demo round seeded by the Versura author to show how matching works. The projects are invented for this demo; none is a real submission and nothing here is organic usage." -args "https://github.com/samuel025/versura" -args "$END" -args 100000 -args 5000000 -args 0 -args true \
   -send "${POOL}ugnot" -gas-fee "$CALL_FEE" -gas-wanted "$CALL_GAS" -broadcast -chainid "$CHAIN" -remote "$REMOTE")

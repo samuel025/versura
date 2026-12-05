@@ -54,3 +54,14 @@ All wallets below except the organizer are DEMO wallets held by the project auth
 - demo-donor1 gave 500000ugnot to project 4, height 1643419
 - demo-donor2 gave 500000ugnot to project 4, height 1643420
 - demo-donor3 gave 2000000ugnot to project 5, height 1643421
+
+## Deploy v1 2026-12-05T14:19Z
+
+## Demo round #2 seeding (v1 realm) 2026-12-05T14:20Z
+All wallets below except the organizer are DEMO wallets held by the project author.
+
+## Demo round #2 seeding (v1 realm) 2026-12-05T14:20Z
+All wallets below except the organizer are DEMO wallets held by the project author.
+
+## Demo round #2 seeding (v1 realm) 2026-12-05T14:20Z
+All wallets below except the organizer are DEMO wallets held by the project author.
