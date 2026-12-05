@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SCENARIOS, sybilScenario, whaleScenario, ringScenario, organicScenario, runScenario, POOL, POLICIES, gn } from "../js/lab.js";
+import { SCENARIOS, sybilScenario, whaleScenario, ringScenario, organicScenario, newcomersScenario, runScenario, POOL, POLICIES, gn } from "../js/lab.js";
 
 const G = 1_000_000n, row = (res, id) => res.rows.find((r) => r.policy.id === id);
 
@@ -46,5 +46,31 @@ test("more wallets for the same money means more matching, monotonically", () =>
 });
 test("results are deterministic", () => {
   const sig = () => JSON.stringify(runScenario(sybilScenario({ stealth: true })).rows.map((r) => [r.boosted, r.others, r.refund, r.distortion]), (_, v) => typeof v === "bigint" ? v.toString() : v);
-  assert.equal(sig(), sig()); assert.ok(POLICIES.length === 5 && gn(1.5) === 1_500_000n);
+  assert.equal(sig(), sig()); assert.ok(POLICIES.length === 7 && gn(1.5) === 1_500_000n);
+});
+
+test("allowlist (no power for unlisted wallets) removes the plain and the stealth Sybil's gain", () => {
+  assert.equal(row(runScenario(sybilScenario()), "allow0").boosted, 0n);
+  assert.equal(row(runScenario(sybilScenario({ stealth: true })), "allow0").boosted, 0n);
+});
+test("allowlist at 25% only bounds the Sybil: it still gains, but far less than with no limits", () => {
+  for (const stealth of [false, true]) {
+    const res = runScenario(sybilScenario({ stealth })), a = row(res, "allow25");
+    assert.equal(a.verdict, "gain"); assert.ok(a.boosted > 0n && a.boosted * 3n < row(res, "open").boosted, `stealth=${stealth}`);
+  }
+});
+test("an allowlist cannot stop collusion between listed, real people", () => {
+  const res = runScenario(ringScenario());
+  for (const id of ["allow25", "allow0"]) { assert.equal(row(res, id).verdict, "gain", id); assert.equal(row(res, id).boosted, row(res, "today").boosted, id); }
+});
+test("the cost of an allowlist: honest wallets that are simply not listed lose matching power, and the Lab says so", () => {
+  const res = runScenario(newcomersScenario());
+  for (const id of ["allow25", "allow0"]) assert.equal(row(res, id).verdict, "distorts", id);
+  assert.ok(row(res, "allow0").distortion > row(res, "allow25").distortion);        // harsher setting, bigger cost
+  assert.ok(row(res, "allow0").distortion > 20n * G);
+  for (const id of ["open", "today", "approved", "ideal"]) assert.equal(row(res, id).verdict, "fair", id);
+});
+test("with everyone listed (organic control) an allowlist changes nothing", () => {
+  const res = runScenario(organicScenario());
+  for (const id of ["allow25", "allow0"]) { assert.equal(row(res, id).verdict, "fair", id); assert.equal(row(res, id).boosted + row(res, id).others + row(res, id).refund, POOL); }
 });

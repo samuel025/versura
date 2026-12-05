@@ -63,6 +63,24 @@ export function projectScore(donorTotals) {
 }
 
 /**
+ * Weighted score and money for one project (the proposed allowlist design; not in the deployed realm).
+ * entries: [{ total, bps }] with one entry per backer: that backer's TOTAL in ugnot and their weight in
+ * basis points (0..10000, frozen when they first give). Each backer adds floor(floor(1e6*sqrt(total)) * bps / 1e4)
+ * to S, and floor(total * bps^2 / 1e8) to D. With every weight at 10000 this equals projectScore exactly.
+ * D carries the weight squared so that two half-weight backers are not treated as zero.
+ */
+export function weightedScore(entries) {
+  let s = 0n, d = 0n;
+  for (const { total, bps } of entries) {
+    const w = BigInt(bps);
+    if (w < 0n || w > 10000n) throw new RangeError("weight must be 0..10000 bps");
+    s += (scoreDelta(0n, total) * w) / 10000n;
+    d += (total * w * w) / 100_000_000n;
+  }
+  return { s, d };
+}
+
+/**
  * Same guards as the realm's Donate, in the same order, with the same wording,
  * so the app can explain a rejection before the wallet opens.
  * Returns an error string, or "" if the gift is acceptable.

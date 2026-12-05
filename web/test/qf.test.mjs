@@ -121,3 +121,23 @@ test("formatting", () => {
   assert.equal(parseGnot("abc"), null);
   assert.equal(parseGnot("1.1234567"), null);
 });
+
+
+import { weightedScore, projectScore as _ps } from "../js/qf.js";
+test("weightedScore with every weight at 1.0x equals projectScore exactly", () => {
+  const totals = [1_000_000n, 2_345_678n, 5_000_000n, 100_000n, 7n];
+  assert.deepEqual(weightedScore(totals.map((total) => ({ total, bps: 10000 }))), _ps(totals));
+});
+test("weightedScore: zero weight adds nothing to S or D; half weight scales S by 1/2 and D by 1/4", () => {
+  assert.deepEqual(weightedScore([{ total: 4_000_000n, bps: 0 }]), { s: 0n, d: 0n });
+  const full = weightedScore([{ total: 4_000_000n, bps: 10000 }]), half = weightedScore([{ total: 4_000_000n, bps: 5000 }]);
+  assert.equal(half.s, full.s / 2n); assert.equal(half.d, full.d / 4n);
+});
+test("weightedScore: a lone backer at any weight earns no excess, and two half-weight backers are not treated as zero", () => {
+  for (const bps of [1, 2500, 5000, 9999, 10000]) { const { s, d } = weightedScore([{ total: 3_000_000n, bps }]); assert.equal(excess(s, d), 0n, `bps ${bps}`); }
+  const two = weightedScore([{ total: 1_000_000n, bps: 5000 }, { total: 1_000_000n, bps: 5000 }]);
+  assert.ok(excess(two.s, two.d) > 0n);
+});
+test("weightedScore rejects weights outside 0..10000", () => {
+  assert.throws(() => weightedScore([{ total: 1n, bps: 10001 }]), RangeError); assert.throws(() => weightedScore([{ total: 1n, bps: -1 }]), RangeError);
+});

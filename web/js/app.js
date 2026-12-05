@@ -9,7 +9,7 @@ import { iconGive, iconCrowd, iconCheck, logoMark, emptyArt } from "./art.js";
 import { sampleRound, sampleTip } from "./fixture.js";
 import { rankProjects } from "./advisor.js";
 import { verifyRound } from "./verify.js";
-import { SCENARIOS, sybilScenario, runScenario, POOL, whaleScenario } from "./lab.js";
+import { SCENARIOS, sybilScenario, runScenario, POOL, whaleScenario, newcomersScenario } from "./lab.js";
 import { METHODS, compareMechanisms } from "./compare.js";
 import { impactReport, reportText } from "./report.js";
 import { docsView } from "./docs.js";
@@ -629,8 +629,23 @@ function sandboxOut() {
   const open = res.rows[0];
   return `<p class="lab-headline">${wallets === 1 ? `One wallet giving ${budget} GNOT earns <b>nothing</b>: a project needs two different backers.` : `Splitting ${budget} GNOT over <b>${wallets} wallets</b> earns <b>${g1(open.boosted)}</b> of matching with no limits (a single wallet earns ${g1(open.boostedFair)}).`}</p>${labTable(res)}`;
 }
+function allowlistCard() {
+  const row = (scn, id) => runScenario(scn).rows.find((r) => r.policy.id === id);
+  const syb = sybilScenario(), nc = newcomersScenario();
+  const open = row(syb, "open"), a25 = row(syb, "allow25"), a0 = row(syb, "allow0"), c25 = row(nc, "allow25"), c0 = row(nc, "allow0");
+  return `<section class="card-white lab-card"><h3>What an allowlist would buy, and what it costs</h3>
+    <p class="muted">A <b>proposed</b> option, not in the deployed realm: the organizer lists trusted wallets, and wallets that are not listed earn less matching power (their direct gifts still reach the project in full). Each wallet’s weight would be frozen on-chain at its first gift, so a round can still be recomputed exactly. These figures come from the scenarios above.</p>
+    <div class="cmp-wrap"><table class="cmp doc-table"><thead><tr><th></th><th>Sybil attacker’s project gets</th><th>Honest newcomers: pool that lands wrongly</th></tr></thead><tbody>
+      <tr><th scope="row">No allowlist (on-chain caps only)</th><td>${g1(row(syb, "today").boosted)} (held at the 40% cap)</td><td>${g1(row(nc, "today").distortion)}</td></tr>
+      <tr><th scope="row">Unlisted keep 25% power</th><td>${g1(a25.boosted)}</td><td>${g1(c25.distortion)}</td></tr>
+      <tr><th scope="row">Unlisted get no power</th><td>${g1(a0.boosted)}</td><td>${g1(c0.distortion)}</td></tr></tbody></table></div>
+    <ul class="lab-limits"><li><b>It helps against unknown wallets.</b> With no limits the attacker’s project takes ${g1(open.boosted)}; a strict allowlist takes that to ${g1(a0.boosted)}.</li>
+      <li><b>It costs real people who are not listed.</b> A stricter setting moves more of the pool away from honest, unlisted donors, so the setting is a trade-off the organizer chooses.</li>
+      <li><b>It moves trust, it does not remove it.</b> The result is only as good as the person keeping the list, and who is on the list in each scenario is an <i>assumption</i> stated above, not a finding.</li>
+      <li><b>It does not stop collusion</b> between listed, real people (see the ring).</li></ul></section>`;
+}
 function labView() {
-  const cards = SCENARIOS().map((scn) => `<section class="card-white lab-card"><h3>${esc(scn.title)}</h3><p class="muted">${esc(scn.story)}</p>${labTable(runScenario(scn))}</section>`).join("");
+  const cards = SCENARIOS().map((scn) => `<section class="card-white lab-card"><h3>${esc(scn.title)}</h3><p class="muted">${esc(scn.story)}</p>${scn.listing ? `<p class="lab-listing"><b>Allowlist assumption.</b> ${esc(scn.listing)}</p>` : ""}${labTable(runScenario(scn))}</section>`).join("");
   return `<main class="wrap section narrow"><div class="center"><span class="pill">Fairness Lab</span><h1 class="h-md">Try to cheat quadratic funding</h1>
     <p class="lead">Quadratic funding rewards many independent backers, so the obvious attack is to look like many. These are simulations with <b>invented wallets</b>, run through the same integer math the realm uses. Nothing here is read from the chain.</p></div>
     <section class="card-white lab-card"><h3>Sandbox: one person, many wallets</h3>
@@ -640,6 +655,7 @@ function labView() {
         <label class="lab-chk"><input type="checkbox" id="lab-stealth" ${labState.stealth ? "checked" : ""}> Stealth: each wallet also gives dust to a different mix of honest projects</label></div>
       <div id="lab-out">${sandboxOut()}</div></section>
     ${cards}
+    ${allowlistCard()}
     ${labMechCard()}
     <section class="card-white lab-card"><h3>What this does not show</h3><ul class="lab-limits">
       <li><b>On-chain today</b> means the rules a Versura round really enforces: a minimum, a per-person cap per project, an optional per-project cap, free registered names, and no gift from a project's own payout address. Everything tagged <b>what-if</b> or <b>reference</b> is not implemented in the realm.</li>

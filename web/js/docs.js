@@ -327,6 +327,8 @@ function limitsPage() {
     <li><b>Collusion is not detected.</b> A ring of real, separate friends who coordinate is not stopped. The <a class="link" href="#/lab">Fairness Lab</a> shows what each defence does and does not catch, including its false positives.</li>
     <li><b>A pass on Verify means consistent with the rules</b>, not that donors are genuine.</li>
   </ul>
+  <h3>Proposed, not built: an organizer allowlist</h3>
+  <p>The <a class="link" href="#/lab">Fairness Lab</a> simulates an option where the organizer lists trusted wallets and unlisted wallets earn less matching power. In the simulations it removes the plain and stealth Sybil's gain, and it costs honest people who are simply not listed. It does not stop collusion between listed people. It is <b>not in the deployed realm</b>.</p>
   <h3>For organizers</h3>
   <ul>
     <li><b>Projects cannot be edited or removed.</b> Check payout addresses before you add them.</li>
