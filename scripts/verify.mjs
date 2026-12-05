@@ -8,7 +8,7 @@ import { parseDonorRows } from "../web/js/audit.js";
 const args = process.argv.slice(2), flag = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const id = Number(args.find((a) => /^\d+$/.test(a)));
 const RPC = flag("--rpc", "https://rpc.onyx.testnets.gno.land");
-const REALM = flag("--realm", "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1");
+const REALM = flag("--realm", "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v2");
 if (!id) { console.error("usage: node scripts/verify.mjs <roundId> [--rpc URL] [--realm PATH]"); process.exit(2); }
 
 async function query(path, data) {

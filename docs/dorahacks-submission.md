@@ -4,7 +4,7 @@
 
 **One line:** Quadratic funding on Gno: a matching pool split by how many people back each project, computed and paid on-chain.
 
-**Live:** https://versura-web.vercel.app · Realm: `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1` (Onyx testnet) · Source: https://github.com/samuel025/versura
+**Live:** https://versura-web.vercel.app · Realm: `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v2` (Onyx testnet) · Source: https://github.com/samuel025/versura
 
 **What it is.** Anyone with a registered name can start a round, put up a matching pool and list projects. People give small amounts; the realm splits the pool by the number of different backers, not the size of the biggest gift. Anyone can finalize the round and pay out. Every figure comes from public on-chain state, so anyone can recompute it.
 

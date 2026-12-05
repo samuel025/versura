@@ -5,9 +5,10 @@
 Built in Gno, deployed on the Onyx testnet (`onyx-1`) for the Gnome Tavern hackathon.
 
 - **Try it:** https://versura-web.vercel.app
-- **Live round (on-chain page):** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1:round/1
-- **A finished round, paid out on-chain:** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1:round/2/results (Finalize and Distribute transactions are in [`deployments/onyx.md`](deployments/onyx.md))
-- **Realm (current, v1):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1`
+- **Demo round (on-chain page):** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v2:round/1
+- **A finished round, paid out on-chain:** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v2:round/1/results (Finalize and Distribute transactions are in [`deployments/onyx.md`](deployments/onyx.md))
+- **Realm (current, v2):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v2` (open project submissions: a round can let teams add their own project)
+- **Realm v1 (kept, holds earlier demo rounds):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1`
 - **Earlier realm (v0, kept as history):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura` with its Demo Round #1
 - **Second realm that reuses the engine:** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/grants` (settled demo round: https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/grants:round/1)
 - **Math package:** `gno.land/p/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/qf`
@@ -21,7 +22,7 @@ Built in Gno, deployed on the Onyx testnet (`onyx-1`) for the Gnome Tavern hacka
 3. Ran a short third round end to end: create, 8 gifts plus one author test gift and one top-up, **Finalize**, **Distribute**. Pool 20 GNOT + gifts 9.5 GNOT = payouts 29.499999 GNOT + refund 0.000001 GNOT. Payouts arrived at the project wallets.
 
 4. Deployed a second, independent realm (`r/grants`) that imports the same `qf` package, and settled a demo round on it: 3 GNOT pool, 7.5 GNOT backed, payouts 2.62132 + 4 + 3.878679 GNOT, rounding dust 0.000001 GNOT back to the sponsor.
-5. Checked round 2 with the independent verifier (`node scripts/verify.mjs 2`): 11 of 11 checks pass.
+5. Checked round 2 with the independent verifier (`node scripts/verify.mjs 2 --realm gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1`): 11 of 11 checks pass.
 
 Heights and transaction hashes: [`deployments/onyx.md`](deployments/onyx.md). The author's own Adena test wallet made one extra gift and one pool top-up in round 2; those are not organic usage either.
 
@@ -75,7 +76,7 @@ Every round has a **Verify** page (`#/verify/<id>`) that reads each project's do
 The same checks run from the command line against the public RPC, without our website:
 
 ```
-node scripts/verify.mjs 2        # round 2, the finished demo round: 11 of 11 checks pass
+node scripts/verify.mjs 1 --replay   # round 1 on v2, the finished short demo round: 11 of 11 checks pass
 ```
 
 Add `--replay` to print every donor's term, each project's S, D, excess and the final split, step by step (the Verify page shows the same replay under the checks, with each project expandable). It exits 1 on a mismatch. A pass means the numbers are consistent with the published rules. It does not prove donors are different people (see the limits above). The checks are tested against tampered rounds (changed match, score, refund, cap violations) in `web/test/verify.test.mjs`.
@@ -120,7 +121,7 @@ Versura offers **Sybil mitigation, not Sybil resistance**. A registered name is 
 ## Give with `gnokey`
 
 ```sh
-gnokey maketx call -pkgpath gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1 -func Donate \
+gnokey maketx call -pkgpath gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v2 -func Donate \
   -args 1 -args <PROJECT_ID> -send 1000000ugnot \
   -gas-fee 300000ugnot -gas-wanted 40000000 \
   -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 <YOUR_KEY>

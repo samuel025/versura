@@ -158,9 +158,9 @@ const NS = CONFIG.realm.split("/")[2];
 const exp = (path) => `${esc(CONFIG.explorer)}/r/${esc(path)}`;
 
 function trustChips(round) {
-  const done = state.count >= 2;
+  const done = state.count >= 1;
   return `<ul class="chips" aria-label="Why you can trust it">
-    ${done ? `<li><a href="#/round/2/results"><b>✓</b> A round paid out on-chain</a></li>` : ""}
+    ${done ? `<li><a href="#/round/1/results"><b>✓</b> A round paid out on-chain</a></li>` : ""}
     <li><a href="#/verify/${round.id}"><b>✓</b> Recompute any round yourself</a></li>
     <li><a href="#/lab"><b>✓</b> Attack-tested in public</a></li>
     <li><a href="${esc(CONFIG.repo)}" target="_blank" rel="noopener"><b>✓</b> Open source, MIT</a></li></ul>`;
@@ -171,7 +171,7 @@ function whySection(round) {
   return `<section class="wrap section why"><div class="center narrow"><span class="pill">Why Versura</span><h2>Funding that rewards who is <i>behind</i> a project, not who is loudest.</h2>
     <p class="lead">Public goods are usually funded by whoever has the biggest wallet, or by a small group behind closed doors. Versura lets many people decide, and lets anyone check the result.</p></div>
     <div class="why-grid">
-      ${card("＋", "Your gift is amplified", "A shared matching pool is added on top of projects with real breadth. In our finished demo round, the project backed by four wallets giving 4 GNOT in total received 10.79 GNOT of matching on top.", state.count >= 2 ? `<a class="link small" href="#/round/2/results">See that round →</a><span class="tag">demo round, author-controlled wallets</span>` : `<span class="tag">demo data</span>`)}
+      ${card("＋", "Your gift is amplified", "A shared matching pool is added on top of projects with real breadth. In our finished demo round, the project backed by three wallets giving 3 GNOT in total received 5.54 GNOT of matching on top, while a project with one 2 GNOT backer received none.", state.count >= 1 ? `<a class="link small" href="#/round/1/results">See that round →</a><span class="tag">demo round, author-controlled wallets</span>` : `<span class="tag">demo data</span>`)}
       ${card("◎", "Breadth beats big checks", "One large gift can’t buy the pool. The square-root rule and a per-person limit mean support from many people counts for more than one deep pocket.")}
       ${card("⚖", "No committee, no black box", "Rules are fixed when a round starts. Funds sit in a Gno realm, payouts are computed by code, and anyone can finalize and pay out when it ends.")}
       ${card("✓", "Check every payout", "Open Verify and your browser recomputes the whole round from chain data: every donor total, score, match, the refund, and the books to the last unit.", `<a class="link small" href="#/verify/${round.id}">Verify this round →</a>`)}
@@ -208,7 +208,7 @@ function proofSection(round) {
   const link = (h, t, href, ext = true) => `<a class="card-white proof" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ""}><b>${h}</b><span>${t}</span></a>`;
   return `<section class="band-sky"><div class="wrap section"><h2 class="center">Proof, not promises</h2>
     <div class="grid4 proofs">
-      ${state.count >= 2 ? link("A round, paid out", "Create, give, finalize, distribute: on Onyx, with the transaction record.", `${exp(`${NS}/versura/v1:round/2/results`)}`) : ""}
+      ${state.count >= 1 ? link("A round, paid out", "Create, give, finalize, distribute: on Onyx, with the transaction record.", `${exp(`${NS}/versura/v2:round/1/results`)}`) : ""}
       ${link("Recompute it yourself", "Every check, step by step, in your browser or one command.", `#/verify/${round.id}`, false)}
       ${link("A second realm, same engine", "An independent realm that settles a round with the shared math.", `${exp(`${NS}/grants:round/1`)}`)}
       ${link("Source and deployment record", "Open source (MIT), with every deploy and transaction hash.", `${esc(CONFIG.repo)}/blob/main/deployments/onyx.md`)}
