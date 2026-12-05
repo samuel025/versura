@@ -25,8 +25,29 @@ SEND_FEE="${SEND_FEE:-30000ugnot}"; SEND_GAS=3000000
 addr() { awk -v k="$1" '$1==k{print $2}' "$ADDRS"; }
 read -r -s -p "Password for key '$KEY' (typed here only, not stored): " PW; echo
 
-run() { printf '%s\n' "$PW" | "$@" -insecure-password-stdin "$KEY" 2>&1; }
-ok_or_die() { echo "$1" | grep -q "^OK!" || { echo "$1"; echo "FAILED"; exit 1; }; }
+# Never let a failed command end the script silently: capture its output and show it.
+run() { printf '%s\n' "$PW" | "$@" -insecure-password-stdin "$KEY" 2>&1 || true; }
+ok_or_die() { echo "$1" | grep -q "^OK!" || { echo "$1"; echo "FAILED (nothing further was sent)"; exit 1; }; }
+
+# Read-only chain queries, so the script can be re-run safely after a failure.
+qeval() { python3 - "$RPC" "$PKG.$1" <<'PY'
+import json, sys, base64, urllib.request
+R, expr = sys.argv[1], sys.argv[2]
+u = R + '/abci_query?path=%22vm%2Fqeval%22&data=0x' + expr.encode().hex()
+r = json.load(urllib.request.urlopen(u, timeout=30))["result"]["response"]
+d = r.get("ResponseBase", r).get("Data")
+print(base64.b64decode(d).decode() if d else "")
+PY
+}
+balance() { python3 - "$RPC" "$1" <<'PY'
+import json, sys, base64, urllib.request
+R, a = sys.argv[1], sys.argv[2]
+r = json.load(urllib.request.urlopen(R + '/abci_query?path=%22auth%2Faccounts%2F' + a + '%22', timeout=30))["result"]["response"]
+d = r.get("ResponseBase", r).get("Data")
+c = json.loads(base64.b64decode(d))["BaseAccount"]["coins"] if d else ""
+print(c.split("ugnot")[0] or 0)
+PY
+}
 hash_of() { echo "$1" | awk '/^TX HASH:/{print $3}'; }
 height_of() { echo "$1" | awk '/^HEIGHT:/{print $2}'; }
 
@@ -48,6 +69,7 @@ echo "Round will end at block $END (~$DAYS days)."
 
 echo "==> Funding 10 demo donor wallets ($((FUND/1000000)) GNOT each)"
 for i in $(seq 1 10); do
+  if [ "$(balance "$(addr demo-donor$i)")" -ge "$FUND" ]; then echo "  donor $i already funded, skipping"; continue; fi
   out=$(run gnokey maketx send -send "${FUND}ugnot" -to "$(addr demo-donor$i)" \
     -gas-fee "$SEND_FEE" -gas-wanted "$SEND_GAS" -broadcast -chainid "$CHAIN" -remote "$REMOTE")
   ok_or_die "$out"; echo "  donor $i funded"
@@ -55,15 +77,20 @@ for i in $(seq 1 10); do
 done
 
 echo "==> CreateRound"
+if [ "$(qeval 'RoundCount()' | tr -dc 0-9)" -ge 1 ]; then echo "  a round already exists, skipping"; else
 out=$(run gnokey maketx call -pkgpath "$PKG" -func CreateRound \
   -args "Demo Round #1 (seeded by the author)" -args "$END" -args 100000 -args 5000000 -args 0 -args true \
   -send "${POOL}ugnot" -gas-fee "$CALL_FEE" -gas-wanted "$CALL_GAS" -broadcast -chainid "$CHAIN" -remote "$REMOTE")
 ok_or_die "$out"; echo "$out" | grep -E "OK!|GAS USED|HEIGHT|TX HASH"
 echo "- CreateRound: pool $((POOL/1000000)) GNOT, ends at block $END, height $(height_of "$out") tx \`$(hash_of "$out")\`" >> "$LOG"
+fi
+HAVE=$(qeval 'RoundInfo(1)' | grep -oE '[0-9]+ int\)?' | tail -1 | tr -dc 0-9); HAVE=${HAVE:-0}
+echo "  round 1 has $HAVE project(s)"
 
 NAMES=("Example: Docs tooling" "Example: Test helpers" "Example: Block explorer" "Example: Gas profiler" "Example: Starter templates" "Example: Realm monitoring")
 DESCS=("A placeholder project. Demo payout address held by the Versura author." "A placeholder project. Demo payout address held by the Versura author." "A placeholder project. Demo payout address held by the Versura author." "A placeholder project. Demo payout address held by the Versura author." "A placeholder project. Demo payout address held by the Versura author." "A placeholder project. Demo payout address held by the Versura author.")
 for i in 0 1 2 3 4 5; do
+  if [ "$i" -lt "$HAVE" ]; then continue; fi
   echo "==> AddProject ${NAMES[$i]}"
   out=$(run gnokey maketx call -pkgpath "$PKG" -func AddProject \
     -args 1 -args "${NAMES[$i]}" -args "${DESCS[$i]}" -args "$(addr demo-payout$((i+1)))" \
