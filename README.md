@@ -163,7 +163,8 @@ Adena signing was tested with the real extension: a donation signed in Adena lan
 
 ```sh
 cd p/versura/qf && gno test .
-cd r/versura_v1 && gno test . && gno lint .
+cd p/versura/qfw && gno test . && gno lint .
+cd r/versura_v3 && gno test . && gno lint .
 cd r/grants && gno test . && gno lint .
 cd examples/qf-starter && gno test . && gno lint .
 ```
