@@ -4,6 +4,8 @@ import { validate, buildPrompt, askGemini } from "./_core.js";
 
 const last = new Map(); // best-effort rate limit per instance: one call per IP every 4 seconds
 
+export const config = { maxDuration: 20 };
+
 export default async function handler(req, res) {
   res.setHeader("cache-control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });

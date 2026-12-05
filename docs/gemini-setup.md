@@ -25,4 +25,4 @@ The reply is shown as plain text (escaped), labelled as AI-written, with the not
 
 - One request per IP every 4 seconds (best effort), a short timeout, and a capped reply length.
 - Local `python -m http.server` does not run the function, so locally you see the built-in explanation.
-- I could not call the live Gemini API while building this (no key), so the function is tested against a stand-in for the API, not the real one. Try it once after setting the variables.
+- Tested against the real API with `gemini-3.5-flash`: the call needs `thinkingLevel: "low"` (without it the model spends its tokens thinking and the reply is cut off; `minimal` hung). A typical reply takes about 5 seconds, but some calls hang, so the function gives up after 15 seconds and the page shows the built-in explanation instead.

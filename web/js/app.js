@@ -435,7 +435,7 @@ async function explainAdvice() {
   const a = state.advice, round = state.round; if (!a || !round) return;
   a.ai = { loading: true }; render();
   try {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 18000);
     const res = await fetch("/api/explain", { method: "POST", headers: { "content-type": "application/json" }, signal: ctl.signal,
       body: JSON.stringify({ round: round.name, amount: gn(a.amount), rows: a.rows.slice(0, 8).map((r) => ({ name: r.name, backers: r.donors, added: gn(r.added), needsSecond: !!r.needsSecond })) }) });
     clearTimeout(t);

@@ -30,13 +30,13 @@ export function buildPrompt(v) {
   ].join("\n");
 }
 
-export async function askGemini(prompt, { key, model, fetchImpl = fetch, timeoutMs = 12000 }) {
+export async function askGemini(prompt, { key, model, fetchImpl = fetch, timeoutMs = 15000 }) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), timeoutMs);
   try {
     const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST", signal: ctl.signal,
       headers: { "content-type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 260, temperature: 0.3 } }),
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 1024, temperature: 0.3, thinkingConfig: { thinkingLevel: "low" } } }),
     });
     if (!res.ok) throw new Error(`gemini ${res.status}`);
     const data = await res.json();
