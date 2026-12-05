@@ -226,3 +226,12 @@ select.input { appearance: auto; }
 .lab-listing { margin: 4px 0 10px; font-size: 14px; background: #f3f6fb; border-radius: 10px; padding: 8px 12px; }
 
 .allow-note { padding: 14px 18px; margin: 14px 0; border-left: 4px solid #2e96ff; } .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+
+/* Fairness Lab: use the width, two cards side by side on large screens */
+.lab-page { max-width: 1200px; }
+.lab-head { max-width: 760px; margin: 0 auto 8px; }
+.lab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; margin: 18px 0; }
+.lab-grid > .lab-card { margin: 0; height: 100%; }
+@media (max-width: 900px) { .lab-grid { grid-template-columns: minmax(0, 1fr); } }
+.lab-page > .lab-card { margin: 18px 0; }
+.lab-limits { max-width: 90ch; }

@@ -662,8 +662,8 @@ function allowlistCard() {
   const row = (scn, id) => runScenario(scn).rows.find((r) => r.policy.id === id);
   const syb = sybilScenario(), nc = newcomersScenario();
   const open = row(syb, "open"), a25 = row(syb, "allow25"), a0 = row(syb, "allow0"), c25 = row(nc, "allow25"), c0 = row(nc, "allow0");
-  return `<section class="card-white lab-card"><h3>What an allowlist would buy, and what it costs</h3>
-    <p class="muted">An option on rounds created in the current realm (v3): the organizer lists trusted wallets, and wallets that are not listed earn less matching power (their direct gifts still reach the project in full). Each wallet’s weight would be frozen on-chain at its first gift, so a round can still be recomputed exactly. These figures come from the scenarios above.</p>
+  return `<section class="card-white lab-card"><h3>What an allowlist buys, and what it costs</h3>
+    <p class="muted">An option on rounds created in the current realm (v3): the organizer lists trusted wallets, and wallets that are not listed earn less matching power (their direct gifts still reach the project in full). Each wallet’s weight is frozen on-chain at its first gift, so a round can still be recomputed exactly. These figures come from the scenarios on this page.</p>
     <div class="cmp-wrap"><table class="cmp doc-table"><thead><tr><th></th><th>Sybil attacker’s project gets</th><th>Honest newcomers: pool that lands wrongly</th></tr></thead><tbody>
       <tr><th scope="row">No allowlist (on-chain caps only)</th><td>${g1(row(syb, "today").boosted)} (held at the 40% cap)</td><td>${g1(row(nc, "today").distortion)}</td></tr>
       <tr><th scope="row">Unlisted keep 25% power</th><td>${g1(a25.boosted)}</td><td>${g1(c25.distortion)}</td></tr>
@@ -675,16 +675,16 @@ function allowlistCard() {
 }
 function labView() {
   const cards = SCENARIOS().map((scn) => `<section class="card-white lab-card"><h3>${esc(scn.title)}</h3><p class="muted">${esc(scn.story)}</p>${scn.listing ? `<p class="lab-listing"><b>Allowlist assumption.</b> ${esc(scn.listing)}</p>` : ""}${labTable(runScenario(scn))}</section>`).join("");
-  return `<main class="wrap section narrow"><div class="center"><span class="pill">Fairness Lab</span><h1 class="h-md">Try to cheat quadratic funding</h1>
+  return `<main class="wrap section lab-page"><div class="center lab-head"><span class="pill">Fairness Lab</span><h1 class="h-md">Try to cheat quadratic funding</h1>
     <p class="lead">Quadratic funding rewards many independent backers, so the obvious attack is to look like many. These are simulations with <b>invented wallets</b>, run through the same integer math the realm uses. Nothing here is read from the chain.</p></div>
-    <section class="card-white lab-card"><h3>Sandbox: one person, many wallets</h3>
+    <div class="lab-grid"><section class="card-white lab-card"><h3>Sandbox: one person, many wallets</h3>
       <p class="muted small">The honest crowd is 24 people giving 1 GNOT each to five projects. The cheater backs a sixth project with a budget split over wallets.</p>
       <div class="lab-ctl"><label>Budget <b id="lab-bv">${labState.budget}</b> GNOT<input type="range" id="lab-budget" min="5" max="50" step="5" value="${labState.budget}"></label>
         <label>Wallets <b id="lab-wv">${labState.wallets}</b><input type="range" id="lab-wallets" min="1" max="30" value="${labState.wallets}"></label>
         <label class="lab-chk"><input type="checkbox" id="lab-stealth" ${labState.stealth ? "checked" : ""}> Stealth: each wallet also gives dust to a different mix of honest projects</label></div>
       <div id="lab-out">${sandboxOut()}</div></section>
-    ${cards}
     ${allowlistCard()}
+    ${cards}</div>
     ${labMechCard()}
     <section class="card-white lab-card"><h3>What this does not show</h3><ul class="lab-limits">
       <li><b>On-chain today</b> means the rules a Versura round really enforces: a minimum, a per-person cap per project, an optional per-project cap, free registered names, no gift from a project's own payout address, and (on v3 rounds, if the organizer chooses it) an allowlist that down-weights unlisted wallets. Everything tagged <b>what-if</b> or <b>reference</b> is not implemented in the realm.</li>
