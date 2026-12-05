@@ -121,3 +121,26 @@ Wallets other than the organizer are DEMO wallets held by the project author. No
 Round 2 outcome (read from chain after Distribute): status Distributed, pool 20 GNOT (10 GNOT created + 10 GNOT topped up by the author's Adena test account, confirmed by the author), gifts 9.5 GNOT, payouts 29.499999 GNOT, refund 0.000001 GNOT (rounding dust, not yet claimed). Pool + gifts = payouts + refund.
 Cinderfall Lantern Club: 4 backers, gifts 4, match 10.790086, payout 14.790086. Bramble Hill Seed Swap: 4 backers, gifts 3.5, match 9.209913, payout 12.709913. Nettlewick Radio: 1 backer, gifts 2, match 0, payout 2.
 The round had one gift and one top-up beyond the scripted ones; both came from the author's own Adena test wallet (confirmed), so neither is organic usage.
+
+## Deploy grants realm 2026-12-05T15:57Z
+- `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/grants`
+  - block height: 1646081
+  - gas used: 21751919
+  - tx hash: `tb8+EPfu1hYws+WDirhRDybXA9FhdxHnc8g7485Gizo=`
+
+## Community-grants demo 2026-12-05T15:58Z (demo wallets, author-controlled; realm gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/grants)
+- demo-donor8 OpenRound pool 3 GNOT, ends at block 1646228, height 1646101 tx `jKdaP+HOPvspDVZkPeBbidamSwdTiqzGjIJht4YwS9g=`
+- round id 1
+- demo-donor10 Propose "Lamplight Library Nights" (payout demo-payout4), height 1646103 tx `/iKG8479Pl2Yn7DjNhGjDdhZb400aTP5dwO8DM0Qctk=`
+- demo-donor10 Propose "Tidewater Tool Share" (payout demo-payout5), height 1646104 tx `QTaMJlKdFVkxqJc93ek7/c1my743OVgrs5M75RDxark=`
+- demo-donor10 Propose "Orchard Row Radio" (payout demo-payout6), height 1646105 tx `LbvNpyNc/VF3U3i/IWxJBKsL4+5C1xq3TqbZWKNerPQ=`
+- demo-donor1 Back project 1 with 1000000 ugnot, height 1646106 tx `7yRJcsJgQG1iGW+bMXEgD9tY0Z8n7RhlCBUdMvfi6zc=`
+- demo-donor2 Back project 1 with 1000000 ugnot, height 1646107 tx `J0gIQXMO4EvDECVvdxtwYTzs01mtRYQMNQMrTX0bBYY=`
+- demo-donor4 Back project 2 with 1000000 ugnot, height 1646109 tx `T5Qf7u/WuRKfPBjB1jLzQ7fG+6TYrQgCFSSJI0/agZ4=`
+- demo-donor5 Back project 2 with 1000000 ugnot, height 1646110 tx `wyHqdXisSKvS8yj/LzrzdVYe70QmhMTlJJcPnjWtsCI=`
+- demo-donor6 Back project 2 with 500000 ugnot, height 1646111 tx `3av9Oj9xXh2m5IayuMRJf9R5e0yB4aWcEqzuDrcg0Fk=`
+- demo-donor7 Back project 3 with 2000000 ugnot, height 1646112 tx `cuuBZrczI0M7CT/svuDb0ebOcIh31xEasaof6fmdIYw=`
+- demo-donor8 Back project 3 with 1000000 ugnot, height 1646113 tx `f8K7GikBATmer25PsVU2Y40ilkQUcuUH/BQvrVCIbNc=`
+- Settle (called by demo-donor1; anyone may), height 1646231 tx `paqaw/b27M7bdYNnG6K4geKgmwcXOwB2VubWQXEFZkg=`
+
+Grants round 1 outcome (read from chain after Settle): status Settled, pool 3 GNOT, backed 7.5 GNOT, 3 projects. Lamplight Library Nights: 2 backers, 2 + 0.62132 match = 2.62132 GNOT. Tidewater Tool Share: 3 backers, 2.5 + 1.5 = 4 GNOT. Orchard Row Radio: 2 backers, 3 + 0.878679 = 3.878679 GNOT. Matches sum to 2.999999 GNOT, rounding dust 0.000001 GNOT returned to the sponsor. Payout wallets hold 2.62132, 4 and 3.878679 GNOT. Pool + backed (10.5) = payouts (10.499999) + refund (0.000001). One scripted backing (demo-donor3 to project 1) failed, probably a low balance, so project 1 has 2 backers instead of 3. All wallets are demo wallets held by the author; invented projects; not organic usage.

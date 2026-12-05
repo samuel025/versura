@@ -59,7 +59,7 @@ Read helpers: `RoundInfo`, `ProjectInfo`, `DonorTotal`, `RoundCount`, and `Rende
 
 ## Reuse the engine
 
-The matching math is a pure Gno package that any realm can import. `r/grants` is a second, independent realm that does exactly that: its own rounds and funds, matching done by `qf`, and a test that replays the main realm's vector to show both give the same answer. How to integrate, in four calls: [`docs/integrating-qf.md`](docs/integrating-qf.md).
+The matching math is a pure Gno package that any realm can import. `r/grants` is a second, independent realm that does exactly that: its own rounds and funds, matching done by `qf`, and a test that replays the main realm's vector to show both give the same answer. It is deployed on Onyx at `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/grants` and has settled a demo round (hashes in [`deployments/onyx.md`](deployments/onyx.md)): https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/grants:round/1 . How to integrate, in four calls: [`docs/integrating-qf.md`](docs/integrating-qf.md).
 
 ## Verify a round yourself
 

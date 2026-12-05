@@ -13,6 +13,7 @@
 - A static web app (no backend): live preview of what a gift unlocks, My support, All rounds, Start a round, and a public audit panel that flags wallets with identical donation patterns.
 - A public verifier (web page and `node scripts/verify.mjs <round>`) that recomputes any round from chain data and checks the books to the last unit; the finished demo round passes 11 of 11 checks.
 - A Fairness Lab that attacks the mechanism in public (Sybil, stealth Sybil, whale, collusion ring) and states what the on-chain rules do and do not stop.
+- A second, independent realm (`r/grants`, deployed) that imports the `qf` engine for its own rounds and funds, with a settled demo round, to show the engine is reusable.
 - A full lifecycle on Onyx: create, gifts, Finalize, Distribute. Pool 20 + gifts 9.5 = payouts 29.499999 + refund 0.000001 GNOT. Hashes: `deployments/onyx.md`.
 
 **Honest data note.** The rounds shown are demo rounds seeded by the author with author-controlled wallets and invented projects. They are not organic usage and are labeled so on-chain and in the app. No other team's project is listed without consent.
