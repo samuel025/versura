@@ -5,11 +5,20 @@
 Built in Gno, deployed on the Onyx testnet (`onyx-1`) for the Gnome Tavern hackathon.
 
 - **Live round (on-chain page):** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1:round/1
+- **A finished round, paid out on-chain:** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1:round/2/results (Finalize and Distribute transactions are in [`deployments/onyx.md`](deployments/onyx.md))
 - **Realm (current, v1):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1`
 - **Earlier realm (v0, kept as history):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura` with its Demo Round #1
 - **Math package:** `gno.land/p/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/qf`
 - **Web app:** `web/` (plain static files; hosted link to be added here)
 - **Deployment record** (heights, tx hashes): [`deployments/onyx.md`](deployments/onyx.md)
+
+## What happened on Onyx
+
+1. Deployed the math package and the realm.
+2. Seeded two demo rounds (author-controlled wallets, invented projects).
+3. Ran a short third round end to end: create, 8 gifts plus one author test gift and one top-up, **Finalize**, **Distribute**. Pool 20 GNOT + gifts 9.5 GNOT = payouts 29.499999 GNOT + refund 0.000001 GNOT. Payouts arrived at the project wallets.
+
+Heights and transaction hashes: [`deployments/onyx.md`](deployments/onyx.md).
 
 ## Honest data note
 

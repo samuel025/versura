@@ -118,6 +118,6 @@ Wallets other than the organizer are DEMO wallets held by the project author. No
 - Finalize (called by demo-donor1; anyone may), height 1645083 tx `cnhVWAJS97MA5bQN/ISoH9gsyfPZEogS1qihevaEHrY=`
 - Distribute (called by demo-donor2; anyone may), height 1645084 tx `Gin237WkRY5cVYfzboT82lYAQv/7/2wDaLa3Cv72XHA=`
 
-Round 2 outcome (read from chain after Distribute): status Distributed, pool 20 GNOT (10 GNOT created + 10 GNOT topped up by another wallet, most likely the author's Adena test account), gifts 9.5 GNOT, payouts 29.499999 GNOT, refund 0.000001 GNOT (rounding dust, not yet claimed). Pool + gifts = payouts + refund.
+Round 2 outcome (read from chain after Distribute): status Distributed, pool 20 GNOT (10 GNOT created + 10 GNOT topped up by the author's Adena test account, confirmed by the author), gifts 9.5 GNOT, payouts 29.499999 GNOT, refund 0.000001 GNOT (rounding dust, not yet claimed). Pool + gifts = payouts + refund.
 Cinderfall Lantern Club: 4 backers, gifts 4, match 10.790086, payout 14.790086. Bramble Hill Seed Swap: 4 backers, gifts 3.5, match 9.209913, payout 12.709913. Nettlewick Radio: 1 backer, gifts 2, match 0, payout 2.
-The round had one gift and one top-up beyond the scripted ones; both came from a wallet the author controls, so neither is organic usage.
+The round had one gift and one top-up beyond the scripted ones; both came from the author's own Adena test wallet (confirmed), so neither is organic usage.
