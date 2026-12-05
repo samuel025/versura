@@ -14,7 +14,14 @@ export const getAddress = () => account?.address ?? "";
 export async function connect() {
   if (!hasWallet()) throw new Error("Adena wallet not found. Install it from adena.app, then reload.");
   const est = await window.adena.AddEstablish("Versura");
-  if (est && est.status === "failure") throw new Error("Connection was declined in Adena.");
+  if (est && est.status === "failure") {
+    // Adena answers "failure" with type ALREADY_CONNECTED when this site is already approved: that is fine.
+    const kind = String(est.type || est.code || "");
+    if (!/ALREADY_CONNECTED/i.test(kind)) {
+      console.warn("Adena AddEstablish reply:", est);
+      throw new Error(/REJECT|DENIED|CANCEL/i.test(kind) ? "Connection was declined in Adena." : `Adena could not connect (${kind || est.message || "unknown reason"}). Unlock Adena, then try again.`);
+    }
+  }
   const acc = await window.adena.GetAccount();
   if (!acc || acc.status === "failure") throw new Error("Could not read your Adena account.");
   account = acc.data;
