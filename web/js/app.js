@@ -7,13 +7,14 @@ import {
 } from "./qf.js";
 import { heroScene, iconGive, iconCrowd, iconCheck, logoMark, emptyArt } from "./art.js";
 import { sampleRound, sampleTip } from "./fixture.js";
+import { enhance, snapshot, initGlobal, burst, demoSection } from "./motion.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
 const app = $("#app");
 
-const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "" };
+const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true };
 
 /* ---------- data ---------- */
 async function loadRound(id) {
@@ -162,6 +163,7 @@ function homeView() {
       <div class="section-head"><h2>${esc(round.name)}</h2><a class="link" href="#/round/${round.id}">All ${round.projects.length} projects →</a></div>
       ${ps.length ? `<div class="grid3">${ps.slice(0, 6).map((p) => projectCard(round, p, max, open)).join("")}</div>` : `<div class="empty small">${emptyArt()}<p class="muted">The organizer hasn’t added projects yet.</p></div>`}
     </section>
+    ${demoSection()}
     <section class="band-sky"><div class="wrap section">
       <h2 class="center">Three steps. No trust required.</h2>
       <div class="grid3 steps">
@@ -356,6 +358,7 @@ async function confirmDonate() {
     setTimeout(() => refresh(true), 1500);
   } catch (e) { d.err = explain(e.message); }
   d.busy = false; renderDonate();
+  if (d.done) burst(dlg);
 }
 
 /* ---------- actions ---------- */
@@ -420,9 +423,13 @@ function render() {
   if (state.loading && !state.round && r.name !== "how") body = skeleton();
   else if (state.error && r.name !== "how") body = errorView(state.error);
   else body = r.name === "how" ? howView() : r.name === "round" ? roundView() : r.name === "results" ? resultsView() : homeView();
+  const skel = state.loading && !state.round && r.name !== "how";
+  snapshot(app);
   app.innerHTML = header() + body + footer();
   document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (r.name === "how" ? "how" : "home")));
   if (r.name === "how") wireExplorer();
+  enhance(app, state.fresh && !skel);
+  if (!skel) state.fresh = false;
   if (dlg.open) renderDonate();
 }
 
@@ -441,7 +448,7 @@ async function refresh(force = false) {
 }
 
 function onRoute() {
-  state.route = parseRoute(); state.round = null; state.compare = false;
+  state.route = parseRoute(); state.round = null; state.compare = false; state.fresh = true;
   window.scrollTo(0, 0);
   refresh(true);
 }
@@ -453,4 +460,5 @@ onAccount(async (acc) => {
 
 window.addEventListener("hashchange", onRoute);
 setInterval(() => { if (!document.hidden && !dlg.open && state.route?.name !== "how") refresh(false); }, CONFIG.pollMs);
+initGlobal(app);
 onRoute();
