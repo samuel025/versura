@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 KEY="${KEY:-versura-dev}"; NS="g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96"
 PKG="gno.land/r/$NS/versura/v3"; CHAIN="onyx-1"; REMOTE="https://rpc.onyx.testnets.gno.land:443"; RPC="https://rpc.onyx.testnets.gno.land"
 DEMO_HOME="${DEMO_HOME:-$HOME/.versura-demo}"; ADDRS="$DEMO_HOME/addresses.txt"; LOG="deployments/onyx.md"
-MINUTES="${MINUTES:-6}"; POOL="${POOL:-10000000}"
+MINUTES="${MINUTES:-6}"; POOL="${POOL:-5000000}"
 FEE="${CALL_FEE:-300000ugnot}"; GAS=50000000
 addr() { awk -v k="$1" '$1==k{print $2}' "$ADDRS"; }
 # Right after a deploy the node's query side can lag for a few seconds: wait until the realm answers.

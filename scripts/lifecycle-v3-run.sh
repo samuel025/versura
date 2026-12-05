@@ -22,29 +22,40 @@ height() { curl -s -m 20 "$RPC/status" | python3 -I -c "import sys,json;print(js
 END=$(q "$PKG.RoundJSON($RID)" | grep -oE 'endHeight\\?":[0-9]+' | grep -oE '[0-9]+' | head -1)
 echo "Round $RID ends at block $END; now $(height)"
 echo "" >> "$LOG"; echo "## Lifecycle run, round $RID $(date -u +%Y-%m-%dT%H:%MZ) (demo wallets, author-controlled)" >> "$LOG"
-# Refuse to start if a wallet cannot afford its gift plus fees: a half-run round is worse than none.
-bal() { python3 -I - "$RPC" "$1" <<'PY'
-import json, sys, base64, urllib.request
-r = json.load(urllib.request.urlopen(sys.argv[1] + '/abci_query?path=%22auth%2Faccounts%2F' + sys.argv[2] + '%22', timeout=30))["result"]["response"]
-d = r.get("ResponseBase", r).get("Data"); c = json.loads(base64.b64decode(d))["BaseAccount"]["coins"] if d else ""
-print(c.split("ugnot")[0] or 0)
-PY
-}
-GIVES="1 1 1000000
-2 1 1000000
-5 2 1000000
-6 2 1000000
-8 2 500000
-4 3 1000000
-7 3 2000000"
+# --- Gifts. Half-scale amounts (the split between projects is the same) so the demo wallets can afford the storage deposits.
+GIVES="1 1 500000
+2 1 500000
+5 2 500000
+6 2 500000
+8 2 250000
+4 3 500000
+7 3 1000000"
+dtotal() { q "$PKG.DonorTotal($RID,$2,\"$1\")" | grep -oE '[0-9]+' | head -1; }
+addr_of() { awk -v k="demo-donor$1" '$1==k{print $2}' "$D/addresses.txt"; }
+# gnokey simulates every transaction first and refuses to broadcast if the simulation fails, so a failure here sends nothing.
+sim() { local key=$1 fn=$2 send=$3; shift 3; local a=(); for x in "$@"; do a+=(-args "$x"); done
+  printf '%s\n' "$PW" | gnokey maketx call -home "$D/gnohome" -insecure-password-stdin -pkgpath "$PKG" -func "$fn" "${a[@]}" -send "$send" \
+    -gas-fee 300000ugnot -gas-wanted 80000000 -simulate only -chainid "$CHAIN" -remote "$REMOTE" "$key" 2>&1; }
+echo "Checking every gift with a simulation first (nothing is sent)..."
 while read -r d p amt; do
-  a=$(awk -v k="demo-donor$d" '$1==k{print $2}' "$D/addresses.txt"); need=$((amt + 800000)); have=$(bal "$a")
-  if [ "$have" -lt "$need" ]; then echo "demo-donor$d has $have ugnot but needs about $need (gift + fees). Refill first: bash scripts/refill-demo-donors.sh"; exit 1; fi
+  [ "$(dtotal "$(addr_of $d)" $p)" -ge "$amt" ] 2>/dev/null && continue   # already given (re-run)
+  out=$(sim demo-donor$d Donate "${amt}ugnot" $RID $p)
+  if ! echo "$out" | grep -q "GAS USED" || echo "$out" | grep -q "Error"; then
+    echo "demo-donor$d -> project $p would fail:"; echo "$out" | grep -m3 -E "Data:|insufficient|rror" ; echo "Nothing was sent. Fix that first (for example: bash scripts/refill-demo-donors.sh)."; exit 1; fi
 done <<< "$GIVES"
+echo "All gifts simulate fine."
 while read -r d p amt; do
-  out=$(call demo-donor$d Donate "${amt}ugnot" $RID $p)
-  if echo "$out" | grep -q "^OK!"; then echo "donor $d -> project $p: $amt ugnot"; echo "- demo-donor$d gave ${amt}ugnot to project $p, height $(height_of "$out") tx \`$(hash_of "$out")\`" >> "$LOG"
-  else echo "donor $d -> project $p FAILED: $(echo "$out" | grep -m1 -E 'Data:|rror|timed')"; fi
+  if [ "$(dtotal "$(addr_of $d)" $p)" -ge "$amt" ] 2>/dev/null; then echo "donor $d -> project $p: already given, skipping"; continue; fi
+  ok=0
+  for try in 1 2 3; do
+    out=$(call demo-donor$d Donate "${amt}ugnot" $RID $p)
+    if echo "$out" | grep -q "^OK!"; then ok=1; break; fi
+    echo "  donor $d attempt $try failed: $(echo "$out" | grep -m1 -E 'Data:' )"
+    echo "$out" | grep -qE '^TX HASH: +[A-Za-z0-9+/=]+' && break   # it reached the chain: do not retry blindly
+    sleep 6
+  done
+  if [ "$ok" = 1 ]; then echo "donor $d -> project $p: $amt ugnot"; echo "- demo-donor$d gave ${amt}ugnot to project $p, height $(height_of "$out") tx \`$(hash_of "$out")\`" >> "$LOG"
+  else echo "donor $d -> project $p FAILED after retries"; fi
 done <<< "$GIVES"
 echo "Waiting for block $END ..."
 while [ "$(height)" -le "$END" ]; do sleep 20; done

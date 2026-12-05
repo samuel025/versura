@@ -21,21 +21,23 @@ read -r -s -p "Password for key '$KEY' (typed here only, not stored): " PW; echo
 run() { printf '%s\n' "$PW" | "$@" -insecure-password-stdin "$KEY" 2>&1 || true; }
 ok_or_die() { echo "$1" | grep -q "^OK!" || { echo "$1"; echo "FAILED"; exit 1; }; }
 hash_of() { echo "$1" | awk '/^TX HASH:/{print $3}'; }; height_of() { echo "$1" | awk '/^HEIGHT:/{print $2}'; }
-{ echo ""; echo "## Refill of demo wallets $(date -u +%Y-%m-%dT%H:%MZ) (demo wallets, author-controlled)"; echo "Reason: four demo gifts in the first v3 allowlist demo round failed because those wallets had run out of GNOT. That round's pool was refunded in full."; } >> "$LOG"
+{ echo ""; echo "## Refill of demo wallets $(date -u +%Y-%m-%dT%H:%MZ) (demo wallets, author-controlled)"; echo "Reason: gifts in the first two v3 allowlist demo rounds failed (wallets short of GNOT for gift, fee and storage deposit), so those rounds matched nothing and their pools were refunded in full."; } >> "$LOG"
 
-echo "==> Claim the refund of v3 round 1 (the whole 10 GNOT pool, nothing was matched)"
-out=$(run gnokey maketx call -pkgpath "$PKG" -func RefundRemainder -args 1 -gas-fee "$CALL_FEE" -gas-wanted "$CALL_GAS" -broadcast -chainid "$CHAIN" -remote "$REMOTE")
-if echo "$out" | grep -q "^OK!"; then echo "  refund claimed"; echo "- RefundRemainder v3 round 1 height $(height_of "$out") tx \`$(hash_of "$out")\`" >> "$LOG"
-elif echo "$out" | grep -q "refund already paid"; then echo "  already claimed, skipping"; else echo "$out"; echo "FAILED"; exit 1; fi
+for RID in 1 2; do
+  echo "==> Claim the refund of v3 round $RID (nothing was matched, so the whole pool comes back)"
+  out=$(run gnokey maketx call -pkgpath "$PKG" -func RefundRemainder -args $RID -gas-fee "$CALL_FEE" -gas-wanted "$CALL_GAS" -broadcast -chainid "$CHAIN" -remote "$REMOTE")
+  if echo "$out" | grep -q "^OK!"; then echo "  refund claimed"; echo "- RefundRemainder v3 round $RID height $(height_of "$out") tx \`$(hash_of "$out")\`" >> "$LOG"
+  elif echo "$out" | grep -qE "refund already paid|distribute first|nothing"; then echo "  nothing to claim, skipping"; else echo "$out" | grep -m2 -E "Data:|rror"; echo "  (could not claim round $RID; continuing)"; fi
+done
 
 # target balance per demo donor, in ugnot: enough for the gift, fees and a margin
-TARGETS="1 1800000
-2 1800000
-4 1800000
-5 2200000
-6 2400000
-7 3000000
-8 1300000"
+TARGETS="1 1700000
+2 1700000
+4 1700000
+5 2000000
+6 2000000
+7 2200000
+8 1500000"
 echo "==> Top up demo donors"
 while read -r n target; do
   have=$(balance "$(addr demo-donor$n)")

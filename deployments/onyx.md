@@ -198,3 +198,31 @@ Wallets other than the organizer are DEMO wallets held by the project author. No
 - demo-donor4 gave 1000000ugnot to project 3, height 1650769 tx `DeqLc//cCysfrFPCxs5WllT8qq14PD2nSnuj3sTAQ78=`
 - Finalize (called by demo-donor1; anyone may), height 1650835 tx `I7o9aaxGLWYbedAo/P71E1eBdz1ICH+K0qziIEjXEI0=`
 - Distribute (called by demo-donor2; anyone may), height 1650837 tx `ZBt43yf63RWoyOKL7sC1JgTuriAy8Gvd0lSmoo/X/SU=`
+
+## Refill of demo wallets 2026-12-05T21:10Z (demo wallets, author-controlled)
+Reason: four demo gifts in the first v3 allowlist demo round failed because those wallets had run out of GNOT. That round's pool was refunded in full.
+- RefundRemainder v3 round 1 height 1651145 tx `3H++bH0Rr2mmqrKlxzSMphDWdiTH/bHIOhY5qI5YB5Y=`
+- sent 1074100ugnot to demo-donor1 height 1651147 tx `/rFyiy1/OakdE3QMxB7goOjGr9CuRI6dJlPeHOITO+U=`
+- sent 1665700ugnot to demo-donor2 height 1651150 tx `snHa4WkhqNCxf/gs2o0uFWaTdKXBdx7Xbq/csUCymig=`
+- sent 477800ugnot to demo-donor4 height 1651152 tx `qAg/11zlP8NiYP9u11ocWNY14TMa29GFFilbClqUtsE=`
+- sent 577500ugnot to demo-donor5 height 1651154 tx `OQRFTSLCtw8JnUDsO/HbLUXMJuLuVJEJT7wnDeyUPPw=`
+- sent 577100ugnot to demo-donor6 height 1651156 tx `Qszj4SKnqm+r/Q180Nx9SfgguoVOPSHbG4SfhNiQfM8=`
+- sent 2584700ugnot to demo-donor7 height 1651158 tx `VGlXqMfrBDwMWJ4FGWuvyfEcwCbDagpZcxuoN+YkZR8=`
+- sent 782999ugnot to demo-donor8 height 1651160 tx `NxPXBE7kK5uicWEVIsTKAdUD1ajDznfTTq4CGtXtuWg=`
+
+## Allowlist demo round (short, v3) 2026-12-05T21:13Z
+Wallets other than the organizer are DEMO wallets held by the project author. Not organic usage.
+- CreateRound: pool 10 GNOT, ends at block 1651292, height 1651197 tx `GTL1Aeta/WEGUImXEHMWFNPjQ0DfTPgWiy3ss8i8X+o=`
+- round id 2
+- ListWallets (demo-donor1, 2, 4, 7) height 1651199 tx `JbfiDgZytsKVwc5ZcGPMT95UU60gzz7xrbSInaIAXDA=`
+- AddProject Cinderfall Lantern Club height 1651200 tx `Om1FiKwVVex89pKxdhop6/1ekQgwC3Sdmp0abd7t/IE=`
+- AddProject Bramble Hill Seed Swap height 1651201 tx `4BVHn6ai+U76w7uJhpUyHoNY7tP5mKvR1dIR7zMLOfk=`
+- AddProject Nettlewick Radio height 1651202 tx `1aSNGi/GetKxXJDdx6gluGJmyWPdTyfrOoQqYDOM8Gg=`
+
+## Lifecycle run, round 2 2026-12-05T21:18Z (demo wallets, author-controlled)
+- demo-donor1 gave 1000000ugnot to project 1, height 1651279 tx `Pn0c/VNxjGEswzX6iV6ym2V/trrlmnEKVME/ywmpbGo=`
+- demo-donor5 gave 1000000ugnot to project 2, height 1651282 tx `Z4pnlopG24bsRPkK1ncOMIeN7nOiQCvvK0SoYFKF7g0=`
+- demo-donor6 gave 1000000ugnot to project 2, height 1651284 tx `8cIapUt8Bc6OFjWy8EruyT0K+xhVCMImsPCJPLlTJyc=`
+- demo-donor7 gave 2000000ugnot to project 3, height 1651286 tx `cUtmEx1HJE5nTwq8n1hv+uP+aVMhgAie22uzb8bVhX0=`
+- Finalize (called by demo-donor6; anyone may), height 1651301 tx `Cw/WQdb/11XafysH44++1husgeNWjUZdIpwnhdrxtQI=`
+- Distribute (called by demo-donor5; anyone may), height 1651302 tx `WKh7oYX+Ie7BEiHNaHfWqY5l/8e5Cmw6wsrkKmUBC6U=`
