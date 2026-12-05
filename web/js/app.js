@@ -1,0 +1,456 @@
+import { CONFIG, COSTS } from "./config.js";
+import { roundCount, getRound, getTip, donorTotal } from "./chain.js";
+import { hasWallet, connect, disconnect, onAccount, getAddress, callRealm, explain } from "./wallet.js";
+import {
+  fmtGnot, parseGnot, allocate, excess, proportional, projectScore,
+  checkDonation, previewDonation, UGNOT,
+} from "./qf.js";
+import { heroScene, iconGive, iconCrowd, iconCheck, logoMark, emptyArt } from "./art.js";
+import { sampleRound, sampleTip } from "./fixture.js";
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
+const app = $("#app");
+
+const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "" };
+
+/* ---------- data ---------- */
+async function loadRound(id) {
+  if (CONFIG.sample) return { round: sampleRound(), tip: sampleTip(), count: 1 };
+  const [tip, count] = await Promise.all([getTip(), roundCount()]);
+  if (!id) id = count;
+  if (!id || id < 1) return { round: null, tip, count };
+  return { round: await getRound(id), tip, count };
+}
+
+function sorted(round) {
+  const ex = round.projects.map((p) => excess(p.s, p.d));
+  const est = round.status === "Open" ? allocate(round.pool, ex, round.maxMatchBps).matches : round.projects.map((p) => p.match);
+  return round.projects.map((p, i) => ({ ...p, est: est[i] })).sort((a, b) => (b.est > a.est ? 1 : b.est < a.est ? -1 : a.id - b.id));
+}
+
+function timeLeft(round, tip) {
+  const blocks = round.endHeight - tip.height;
+  if (blocks <= 0) return null;
+  const sec = blocks * tip.secPerBlock;
+  const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.max(1, Math.round((sec % 3600) / 60));
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+}
+
+function phase(round, tip) {
+  const left = timeLeft(round, tip);
+  if (round.status === "Open") return left ? { key: "open", label: `Open · ends in ~${left}` } : { key: "ended", label: "Ended · ready to finalize" };
+  if (round.status === "Finalized") return { key: "final", label: "Finalized · ready to pay out" };
+  return { key: "done", label: "Complete" };
+}
+
+const gk = (func, args, send) =>
+  `gnokey maketx call -pkgpath ${CONFIG.realm} -func ${func} ${args.map((a) => `-args ${a}`).join(" ")} ${send ? `-send ${send} ` : ""}` +
+  `-gas-fee 1000000ugnot -gas-wanted 100000000 -broadcast -chainid ${CONFIG.chainId} -remote ${CONFIG.rpc.replace(/^https?:\/\//, "")}:443 <YOUR_KEY>`;
+
+/* ---------- shared pieces ---------- */
+const demoBanner = (r) => (r && r.demo ? `<div class="demo-note" role="note"><strong>Demo round seeded by the project author. Not organic usage.</strong></div>` : "");
+
+function header() {
+  const a = state.me;
+  return `
+  <header class="site-header"><div class="wrap bar-row">
+    <a class="brand" href="#/" aria-label="Versura home">${logoMark()}<span>Versura</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#/" data-nav="home">Round</a>
+      <a href="#/how" data-nav="how">How it works</a>
+      <a href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}" target="_blank" rel="noopener">On-chain</a>
+    </nav>
+    <button class="btn btn-primary btn-sm" data-action="${a ? "wallet-menu" : "connect"}">${a ? `<span class="dot"></span>${esc(state.name || short(a))}` : "Connect wallet"}</button>
+  </div></header>
+  ${CONFIG.sample ? `<div class="sample-note" role="alert"><strong>Sample data.</strong> This view shows fictional numbers for design review. It is not read from the chain. <a href="${location.pathname}">Show live data</a></div>` : ""}`;
+}
+
+function footer() {
+  return `
+  <footer class="site-footer"><div class="wrap">
+    <div class="foot-grid">
+      <div><a class="brand" href="#/">${logoMark(28)}<span>Versura</span></a>
+        <p class="muted small">Quadratic funding for Gno public goods. The matching is computed and paid on-chain, so anyone can recompute it. Built for the Gnome Tavern hackathon.</p></div>
+      <div><h4>Product</h4><a href="#/">Current round</a><a href="#/how">How it works</a><a href="${esc(CONFIG.faucet)}" target="_blank" rel="noopener">Testnet faucet</a></div>
+      <div><h4>Verify</h4><a href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}" target="_blank" rel="noopener">Realm page on Onyx</a>
+        ${CONFIG.repo ? `<a href="${esc(CONFIG.repo)}" target="_blank" rel="noopener">Source code</a>` : ""}<a href="#/how">Limits we state openly</a></div>
+    </div>
+    <p class="fine">Versura is Sybil <em>mitigation</em>, not Sybil resistance: a registered name is not proof of one human, and collusion is not detected. Testnet GNOT has no monetary value.</p>
+  </div></footer>`;
+}
+
+function stat(label, value) { return `<div class="stat"><div class="stat-v">${value}</div><div class="stat-l">${esc(label)}</div></div>`; }
+
+function bar(p, max) {
+  const pct = max > 0n ? Number((p.est * 1000n) / max) / 10 : 0;
+  return `<div class="meter" role="img" aria-label="Estimated match ${esc(fmtGnot(p.est))}"><span style="width:${Math.max(pct, p.est > 0n ? 3 : 0)}%"></span></div>`;
+}
+
+function projectCard(round, p, max, open) {
+  const label = round.status === "Open" ? "Estimated match" : "Match";
+  return `
+  <article class="card-navy project" data-project="${p.id}">
+    <h3>${esc(p.name)}</h3>
+    <p class="desc">${esc(p.description) || "&nbsp;"}</p>
+    <div class="kv"><div><b>${p.donors}</b><span>${p.donors === 1 ? "backer" : "backers"}</span></div><div><b>${esc(fmtGnot(p.donations, { unit: false }))}</b><span>GNOT given</span></div></div>
+    <div class="match"><div class="match-top"><span>${label}</span><b>${esc(fmtGnot(p.est))}</b></div>${bar(p, max)}</div>
+    ${open ? `<button class="btn btn-primary btn-block" data-action="donate" data-project="${p.id}">Back this project</button>`
+           : `<a class="btn btn-ghost-light btn-block" href="#/round/${round.id}/results">See result</a>`}
+  </article>`;
+}
+
+function liveCard(round, tip) {
+  const ph = phase(round, tip), list = sorted(round).slice(0, 3), max = list[0]?.est ?? 0n;
+  return `
+  <div class="live-card" aria-label="Live round">
+    <div class="live-top"><span class="pill pill-live"><i></i>${esc(ph.key === "open" ? "Live" : ph.key === "done" ? "Complete" : "Round")}</span><span class="muted small">${esc(round.name)}</span></div>
+    <div class="live-label">Matching pool</div>
+    <div class="live-num">${esc(fmtGnot(round.pool, { unit: false }))}<small> GNOT</small></div>
+    <div class="live-sub">${esc(ph.label)}</div>
+    <ul class="live-list">${list.map((p) => `<li><span>${esc(p.name)}</span>${bar(p, max)}</li>`).join("") || `<li class="muted small">No projects yet.</li>`}</ul>
+    <div class="live-foot"><b>${round.projects.reduce((a, p) => a + p.donors, 0)}</b> backers across <b>${round.projects.length}</b> projects</div>
+  </div>`;
+}
+
+const faq = [
+  ["Why does my project with many small gifts beat one with a big gift?", "Matching is based on how many different people back a project, not how much money each gave. Ten people giving 1 GNOT show broader support than one person giving 10 GNOT, so the first earns the match."],
+  ["Can someone cheat by splitting a gift across several names?", "They can raise a project's weight, and we say so openly. A registered name, a minimum gift and a per-person cap raise the cost of fake accounts, which is Sybil mitigation, not a cure. Everything is public, so anyone can audit a round."],
+  ["Where does my money go?", "Gifts are held by the Versura realm on-chain. When the round ends, anyone can finalize it and pay out: each project receives its gifts plus its match. Unused matching pool goes back to the organizer."],
+  ["What does it cost to give?", `About ${COSTS.gasGnot} GNOT in network fees, plus a refundable storage deposit of roughly ${COSTS.storageGnot} GNOT the first time you back a project (measured on a local network, approximate).`],
+  ["Do I need a name?", "Yes. Giving requires a name registered in the Gno user registry. It is free and takes one transaction; the app can do it for you."],
+];
+const faqHtml = () => `<div class="faq">${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>`;
+
+/* ---------- pages ---------- */
+function skeleton() { return `<main class="wrap section"><div class="skeleton" style="height:320px"></div><div class="grid3" style="margin-top:28px">${"<div class=skeleton style='height:300px'></div>".repeat(3)}</div></main>`; }
+
+function errorView(msg) {
+  return `<main class="wrap section center"><div class="empty">${emptyArt()}<h2>We couldn’t reach the network</h2>
+  <p class="muted">${esc(msg)}</p><button class="btn btn-primary" data-action="retry">Try again</button></div></main>`;
+}
+
+function homeView() {
+  const { round, tip } = state;
+  if (!round) {
+    return `<main class="wrap section center"><div class="empty">${emptyArt()}<h2>No round is open yet</h2>
+    <p class="muted">Rounds appear here as soon as an organizer opens one. Read how matching works while you wait.</p><a class="btn btn-primary" href="#/how">How it works</a></div></main>`;
+  }
+  const ph = phase(round, tip), ps = sorted(round), max = ps[0]?.est ?? 0n, open = ph.key === "open";
+  const backers = round.projects.reduce((a, p) => a + p.donors, 0);
+  return `
+  <main>
+    <section class="hero"><div class="wrap hero-grid">
+      <div class="hero-copy">
+        <span class="pill"><span class="dot-sm"></span>Quadratic funding · computed on-chain</span>
+        <h1>Many small gifts beat one big check.</h1>
+        <p class="lead">Back the Gno projects you believe in. A shared matching pool is split by <b>how many people</b> support each one, so your voice counts as much as anyone’s.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary btn-lg" href="#/round/${round.id}">${open ? "Back a project" : "See the round"}</a>
+          <a class="btn btn-ghost btn-lg" href="#/how">How it works</a>
+        </div>
+        <p class="fine-left">${esc(ph.label)} · Gifts and payouts are enforced by a Gno realm, not by us.</p>
+      </div>
+      <div class="hero-art">${heroScene()}<div class="hero-float">${liveCard(round, tip)}</div></div>
+    </div></section>
+    ${round.demo ? `<div class="wrap">${demoBanner(round)}</div>` : ""}
+    <section class="band-cream"><div class="wrap stats">
+      ${stat("in the matching pool", esc(fmtGnot(round.pool)))}${stat("backers", backers)}${stat("projects", round.projects.length)}${stat("given so far", esc(fmtGnot(round.totalDonated)))}
+    </div></section>
+    <section class="wrap section">
+      <div class="section-head"><h2>${esc(round.name)}</h2><a class="link" href="#/round/${round.id}">All ${round.projects.length} projects →</a></div>
+      ${ps.length ? `<div class="grid3">${ps.slice(0, 6).map((p) => projectCard(round, p, max, open)).join("")}</div>` : `<div class="empty small">${emptyArt()}<p class="muted">The organizer hasn’t added projects yet.</p></div>`}
+    </section>
+    <section class="band-sky"><div class="wrap section">
+      <h2 class="center">Three steps. No trust required.</h2>
+      <div class="grid3 steps">
+        <div class="card-navy step"><div class="ico">${iconGive()}</div><h3>1 · Give a little</h3><p>Pick a project and give any amount above the minimum. Your wallet signs; the realm holds the funds.</p></div>
+        <div class="card-navy step"><div class="ico">${iconCrowd()}</div><h3>2 · Breadth wins</h3><p>The matching pool is split by the number of different backers, not the size of the biggest gift.</p></div>
+        <div class="card-navy step"><div class="ico">${iconCheck()}</div><h3>3 · Check the math</h3><p>Every figure is computed from public on-chain state. Re-run it yourself and you get the same payouts.</p></div>
+      </div>
+    </div></section>
+    <section class="wrap section narrow"><h2 class="center">Questions, answered plainly</h2>${faqHtml()}</section>
+  </main>`;
+}
+
+function roundView() {
+  const { round, tip } = state;
+  if (!round) return errorView("That round doesn’t exist yet.");
+  const ph = phase(round, tip), ps = sorted(round), max = ps[0]?.est ?? 0n, open = ph.key === "open";
+  const act = state.me;
+  const cap = round.maxMatchBps > 0n ? ` · one project gets at most ${Number(round.maxMatchBps) / 100}% of the pool` : "";
+  let action = "";
+  if (ph.key === "ended") action = `<div class="action-bar"><div><b>This round has ended.</b><span>Anyone can finalize it to lock in the matching.</span></div><button class="btn btn-primary" data-action="finalize">Finalize round</button></div>`;
+  else if (ph.key === "final") action = `<div class="action-bar"><div><b>Matching is locked in.</b><span>Anyone can pay out the projects. ${round.paidProjects}/${round.projects.length} paid.</span></div><button class="btn btn-primary" data-action="distribute">Pay out projects</button></div>`;
+  else if (ph.key === "done" && !round.refundPaid && round.refund > 0n && act && act === round.organizer)
+    action = `<div class="action-bar"><div><b>Unused pool: ${esc(fmtGnot(round.refund))}</b><span>As the organizer you can take it back.</span></div><button class="btn btn-primary" data-action="refund">Claim refund</button></div>`;
+  return `
+  <main class="wrap section">
+    <a class="back" href="#/">← Home</a>
+    <div class="round-head">
+      <div><span class="pill ${open ? "pill-live" : ""}">${open ? "<i></i>" : ""}${esc(ph.label)}</span><h1 class="h-md">${esc(round.name)}</h1>
+        <p class="muted">Gifts from ${esc(fmtGnot(round.minDonation))} up to ${esc(fmtGnot(round.perDonorCap))} per person for each project${esc(cap)}.</p></div>
+      <div class="round-stats">${stat("matching pool", esc(fmtGnot(round.pool)))}${stat("given so far", esc(fmtGnot(round.totalDonated)))}${stat("projects", round.projects.length)}</div>
+    </div>
+    ${demoBanner(round)}${action}
+    ${ps.length ? `<div class="grid3">${ps.map((p) => projectCard(round, p, max, open)).join("")}</div>` : `<div class="empty">${emptyArt()}<p class="muted">No projects have been added yet.</p></div>`}
+    <p class="fine-left" style="margin-top:20px">Estimated matches update as people give and are final only after the round is finalized. ${round.status !== "Open" ? `<a class="link" href="#/round/${round.id}/results">See the results →</a>` : ""}</p>
+    ${nameHelp()}
+  </main>`;
+}
+
+function nameHelp() {
+  return `<section class="help card-white"><div><h3>Register your name (free)</h3>
+    <p class="muted">Giving needs a name in the Gno registry: <code>nym-</code>, then 5–13 lowercase letters, then 3 digits, like <code>nym-bluefox123</code>. You only do this once.</p></div>
+    <form class="inline-form" data-form="register"><input class="input" name="nym" placeholder="nym-yourname123" autocomplete="off" aria-label="Name to register" pattern="nym-[a-z]{5,13}[0-9]{3}" required><button class="btn btn-primary btn-sm">Register</button></form></section>`;
+}
+
+function resultsView() {
+  const { round } = state;
+  if (!round) return errorView("That round doesn’t exist yet.");
+  if (round.status === "Open") return `<main class="wrap section center"><div class="empty">${emptyArt()}<h2>Results appear after the round is finalized</h2><a class="btn btn-primary" href="#/round/${round.id}">Back to the round</a></div></main>`;
+  const ps = round.projects.map((p) => ({ ...p, payout: p.donations + p.match }));
+  ps.sort((a, b) => (b.payout > a.payout ? 1 : -1));
+  const maxPay = ps.reduce((m, p) => (p.payout > m ? p.payout : m), 1n);
+  const prop = proportional(round.pool, round.projects.map((p) => p.donations));
+  const propById = new Map(round.projects.map((p, i) => [p.id, prop[i]]));
+  const totalPaid = ps.reduce((a, p) => a + p.payout, 0n);
+  const compare = state.compare;
+  return `
+  <main class="wrap section">
+    <a class="back" href="#/round/${round.id}">← Round</a>
+    <div class="round-head"><div><span class="pill">${round.status === "Distributed" ? "Complete" : "Finalized"}</span><h1 class="h-md">Results: ${esc(round.name)}</h1>
+      <p class="muted">Each project receives what it was given plus its share of the matching pool.</p></div>
+      <div class="round-stats">${stat("paid to projects", esc(fmtGnot(totalPaid)))}${stat("returned to organizer", esc(fmtGnot(round.refund)))}</div></div>
+    ${demoBanner(round)}
+    <div class="toolbar"><button class="btn btn-ghost btn-sm" data-action="toggle-compare">${compare ? "Hide" : "Show"}: what if money alone decided?</button>
+      <button class="btn btn-ghost btn-sm" data-action="share">Share this page</button></div>
+    <div class="results">
+      ${ps.map((p) => `
+      <div class="res-row card-navy">
+        <div class="res-name"><b>${esc(p.name)}</b><span>${p.donors} ${p.donors === 1 ? "backer" : "backers"}</span></div>
+        <div class="stack" role="img" aria-label="${esc(p.name)}: ${esc(fmtGnot(p.donations))} given plus ${esc(fmtGnot(p.match))} match">
+          <span class="seg given" style="width:${Number((p.donations * 1000n) / maxPay) / 10}%"></span><span class="seg matched" style="width:${Number((p.match * 1000n) / maxPay) / 10}%"></span></div>
+        <div class="res-eq"><span>${esc(fmtGnot(p.donations))}</span> + <span class="m">${esc(fmtGnot(p.match))}</span> = <b>${esc(fmtGnot(p.payout))}</b></div>
+        ${compare ? `<div class="res-cmp">Money-only split would give <b>${esc(fmtGnot(propById.get(p.id)))}</b> (${p.match >= propById.get(p.id) ? "+" : "−"}${esc(fmtGnot(p.match >= propById.get(p.id) ? p.match - propById.get(p.id) : propById.get(p.id) - p.match))} difference)</div>` : ""}
+      </div>`).join("")}
+    </div>
+    <div class="legend"><span><i class="given"></i>Given by backers</span><span><i class="matched"></i>Matching</span></div>
+    <div class="card-white check"><b>The books balance, to the last micro-GNOT.</b> Pool ${esc(fmtGnot(round.pool, { maxFrac: 6 }))} + gifts ${esc(fmtGnot(round.totalDonated, { maxFrac: 6 }))} = payouts ${esc(fmtGnot(totalPaid, { maxFrac: 6 }))} + returned ${esc(fmtGnot(round.refund, { maxFrac: 6 }))}.
+      <a class="link" target="_blank" rel="noopener" href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}:round/${round.id}/results">Verify on-chain →</a></div>
+  </main>`;
+}
+
+function howView() {
+  return `
+  <main class="wrap section">
+    <div class="center narrow"><span class="pill">How it works</span><h1 class="h-md">Why many small gifts beat one big one</h1>
+    <p class="lead">Quadratic funding asks a simple question: how many people care? Try it below.</p></div>
+    <section class="explorer card-white" aria-label="Try quadratic matching">
+      <div class="ex-grid">
+        <div class="ex-col"><h3>Project A</h3><label>Backers <output id="ex-a-n">10</output><input type="range" id="ex-a-nr" min="1" max="30" value="10"></label>
+          <label>Each gives <output id="ex-a-g">1</output> GNOT<input type="range" id="ex-a-gr" min="1" max="10" value="1"></label></div>
+        <div class="ex-col"><h3>Project B</h3><label>Backers <output id="ex-b-n">1</output><input type="range" id="ex-b-nr" min="1" max="30" value="1"></label>
+          <label>Each gives <output id="ex-b-g">10</output> GNOT<input type="range" id="ex-b-gr" min="1" max="30" value="10"></label></div>
+      </div>
+      <div id="ex-out" class="ex-out" aria-live="polite"></div>
+    </section>
+    <div class="grid3 steps" style="margin-top:36px">
+      <div class="card-navy step"><div class="ico">${iconGive()}</div><h3>The round</h3><p>An organizer funds a matching pool and lists projects. People give within a minimum and a per-person limit.</p></div>
+      <div class="card-navy step"><div class="ico">${iconCrowd()}</div><h3>The match</h3><p>For each project we add up the square roots of each person’s total, square that sum, and subtract the money given. The extra is its weight.</p></div>
+      <div class="card-navy step"><div class="ico">${iconCheck()}</div><h3>The proof</h3><p>The same integer math runs in the realm and in this page. Everything rounds down, and the books always balance.</p></div>
+    </div>
+    <section class="card-white limits"><h3>Limits we state openly</h3><ul>
+      <li>A registered name is not proof of one human. One person can register several names.</li>
+      <li>Collusion between real donors is not detected.</li>
+      <li>Caps and minimums reduce the damage but do not remove it. This is Sybil mitigation, not Sybil resistance.</li>
+      <li>Anyone can recompute any round from on-chain state, so cheating leaves a public trail.</li></ul></section>
+    <section class="narrow" style="margin-top:44px"><h2 class="center">Questions</h2>${faqHtml()}</section>
+    <section class="narrow">${nameHelp()}</section>
+  </main>`;
+}
+
+/* ---------- explorer (how page) ---------- */
+function wireExplorer() {
+  if (!$("#ex-out")) return;
+  const val = (id) => BigInt($(id).value);
+  const update = () => {
+    const A = { n: val("#ex-a-nr"), g: val("#ex-a-gr") }, B = { n: val("#ex-b-nr"), g: val("#ex-b-gr") };
+    $("#ex-a-n").textContent = A.n; $("#ex-a-g").textContent = A.g; $("#ex-b-n").textContent = B.n; $("#ex-b-g").textContent = B.g;
+    const mk = (x) => projectScore(Array.from({ length: Number(x.n) }, () => x.g * UGNOT));
+    const sa = mk(A), sb = mk(B), pool = 100n * UGNOT;
+    const { matches } = allocate(pool, [excess(sa.s, sa.d), excess(sb.s, sb.d)]);
+    const total = (x, m) => x.n * x.g * UGNOT + m;
+    const row = (name, x, m) => `<div class="ex-row"><b>${name}</b><span>${x.n} × ${x.g} GNOT = ${x.n * x.g} GNOT given</span><span class="m">+ ${esc(fmtGnot(m))} match</span><b>${esc(fmtGnot(total(x, m)))}</b></div>`;
+    $("#ex-out").innerHTML = `<p class="muted small">Matching pool: 100 GNOT</p>${row("Project A", A, matches[0])}${row("Project B", B, matches[1])}
+      <p class="ex-say">${matches[0] === 0n && matches[1] === 0n ? "Nobody has more than one backer, so nobody earns a match and the pool is returned." : matches[0] > matches[1] ? "Project A wins more matching: more people backed it." : matches[1] > matches[0] ? "Project B wins more matching: more people backed it." : "Even support, even split."}</p>`;
+  };
+  document.querySelectorAll("#ex-out ~ *, .explorer input").forEach(() => {});
+  document.querySelectorAll(".explorer input[type=range]").forEach((el) => el.addEventListener("input", update));
+  update();
+}
+
+/* ---------- donate flow ---------- */
+const dlg = $("#donate");
+const dstate = { project: 0, amount: "1", before: 0n, busy: false, done: null, err: "" };
+
+async function openDonate(projectId) {
+  const round = state.round;
+  if (!round || phase(round, state.tip).key !== "open") return;
+  dstate.project = projectId || sorted(round)[0]?.id; dstate.amount = "1"; dstate.done = null; dstate.err = ""; dstate.busy = false;
+  renderDonate(); dlg.showModal();
+  refreshBefore();
+}
+
+async function refreshBefore() {
+  dstate.before = 0n;
+  if (state.me && !CONFIG.sample && state.round) {
+    try { dstate.before = await donorTotal(state.round.id, dstate.project, state.me); } catch { /* keep 0 */ }
+  }
+  renderDonate();
+}
+
+function renderDonate() {
+  const round = state.round, d = dstate;
+  if (!round) return;
+  const proj = round.projects.find((p) => p.id === d.project);
+  const amt = parseGnot(d.amount);
+  const problem = amt == null ? "Enter an amount like 1 or 2.5." : checkDonation({ amount: amt, before: d.before, min: round.minDonation, cap: round.perDonorCap });
+  let prev = null;
+  if (amt != null && !problem && proj) {
+    prev = previewDonation({ pool: round.pool, maxBps: round.maxMatchBps, projects: round.projects.map((p) => ({ id: p.id, s: p.s, d: p.d })), projectId: proj.id, before: d.before, amount: amt });
+  }
+  const send = amt != null ? `${amt}ugnot` : "";
+  const content = d.done ? `
+    <div class="success"><div class="check-big">✓</div><h2>Thank you!</h2>
+      <p>Your gift of <b>${esc(fmtGnot(amt))}</b> to <b>${esc(proj?.name)}</b> is in.</p>
+      <p class="muted small">The numbers on the page refresh in a moment.${d.done.hash ? ` Transaction <code>${esc(d.done.hash.slice(0, 10))}…</code>` : ""}</p>
+      <button class="btn btn-primary" data-action="close-donate">Done</button></div>` : `
+    <h2 id="donate-title">Back a project</h2>
+    ${demoBanner(round)}
+    <label class="field"><span>Project</span><select id="d-project" class="input">${sorted(round).map((p) => `<option value="${p.id}" ${p.id === d.project ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
+    <label class="field"><span>Amount (GNOT)</span><input id="d-amount" class="input" inputmode="decimal" value="${esc(d.amount)}" autocomplete="off" aria-describedby="d-help"></label>
+    <div class="presets">${["1", "2", "5"].map((v) => `<button type="button" class="chip" data-action="preset" data-v="${v}">${v} GNOT</button>`).join("")}</div>
+    <p id="d-help" class="help-line ${problem ? "bad" : ""}" role="status">${problem ? esc(problem) : d.before > 0n ? `You have already given ${esc(fmtGnot(d.before))} here.` : `Gifts from ${esc(fmtGnot(round.minDonation))} to ${esc(fmtGnot(round.perDonorCap))}.`}</p>
+    ${prev ? `<div class="preview"><b>Your ${esc(fmtGnot(amt))} adds about ${esc(fmtGnot(prev.added))} of matching</b>
+      <span>${esc(proj.name)} goes from ${esc(fmtGnot(prev.matchBefore))} to ${esc(fmtGnot(prev.matchAfter))}${prev.rankAfter < prev.rankBefore ? ` and moves from #${prev.rankBefore} to #${prev.rankAfter} of ${prev.count}` : ` (#${prev.rankAfter} of ${prev.count})`}.</span>
+      <em>An estimate: it changes as others give.</em></div>` : ""}
+    <p class="fees muted small">Network fee ≈ ${COSTS.gasGnot} GNOT, plus a refundable storage deposit of ≈ ${COSTS.storageGnot} GNOT the first time you back a project. Approximate.</p>
+    ${d.err ? `<p class="help-line bad" role="alert">${esc(d.err)}</p>` : ""}
+    <div class="dlg-actions"><button class="btn btn-ghost" data-action="close-donate">Cancel</button>
+      <button class="btn btn-primary" data-action="confirm-donate" ${problem || d.busy ? "disabled" : ""}>${d.busy ? "Waiting for wallet…" : state.me ? `Give ${esc(fmtGnot(amt ?? 0n))}` : "Connect wallet to give"}</button></div>
+    <details class="cmd"><summary>No wallet? Use gnokey</summary><code>${esc(gk("Donate", [round.id, d.project], send))}</code></details>`;
+  $("#donate-body").innerHTML = content;
+}
+
+async function confirmDonate() {
+  const d = dstate, round = state.round, amt = parseGnot(d.amount);
+  if (amt == null) return;
+  if (CONFIG.sample) { d.err = "Sample mode is read-only."; return renderDonate(); }
+  d.busy = true; d.err = ""; renderDonate();
+  try {
+    if (!state.me) await connect();
+    const res = await callRealm("Donate", [round.id, d.project], `${amt}ugnot`);
+    d.done = { hash: res?.data?.hash || "" }; toast("Gift sent. Thank you!");
+    setTimeout(() => refresh(true), 1500);
+  } catch (e) { d.err = explain(e.message); }
+  d.busy = false; renderDonate();
+}
+
+/* ---------- actions ---------- */
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 3600);
+}
+
+async function chainAction(label, func, args) {
+  if (CONFIG.sample) return toast("Sample mode is read-only.");
+  try { await callRealm(func, args); toast(`${label} sent.`); setTimeout(() => refresh(true), 1500); }
+  catch (e) { toast(explain(e.message)); }
+}
+
+document.addEventListener("click", async (ev) => {
+  const el = ev.target.closest("[data-action]"); if (!el) return;
+  const a = el.dataset.action, round = state.round;
+  if (a === "connect") { try { await connect(); } catch (e) { toast(e.message); } }
+  else if (a === "wallet-menu") { if (confirm("Disconnect this wallet from Versura?")) disconnect(); }
+  else if (a === "donate") openDonate(Number(el.dataset.project));
+  else if (a === "close-donate") dlg.close();
+  else if (a === "preset") { dstate.amount = el.dataset.v; renderDonate(); }
+  else if (a === "confirm-donate") confirmDonate();
+  else if (a === "retry") refresh(true);
+  else if (a === "finalize") chainAction("Finalize", "Finalize", [round.id]);
+  else if (a === "distribute") chainAction("Payout", "Distribute", [round.id, 25]);
+  else if (a === "refund") chainAction("Refund", "RefundRemainder", [round.id]);
+  else if (a === "toggle-compare") { state.compare = !state.compare; render(); }
+  else if (a === "share") {
+    const url = location.href;
+    try { if (navigator.share) await navigator.share({ title: "Versura results", url }); else { await navigator.clipboard.writeText(url); toast("Link copied."); } } catch { /* cancelled */ }
+  }
+});
+
+dlg.addEventListener("input", (ev) => {
+  if (ev.target.id === "d-amount") { dstate.amount = ev.target.value; const pos = ev.target.selectionStart; renderDonate(); const i = $("#d-amount"); i.focus(); i.setSelectionRange(pos, pos); }
+});
+dlg.addEventListener("change", (ev) => { if (ev.target.id === "d-project") { dstate.project = Number(ev.target.value); renderDonate(); refreshBefore(); } });
+dlg.addEventListener("click", (ev) => { if (ev.target === dlg) dlg.close(); });
+
+document.addEventListener("submit", async (ev) => {
+  const f = ev.target.closest("[data-form=register]"); if (!f) return;
+  ev.preventDefault();
+  const nym = f.nym.value.trim();
+  if (!/^nym-[a-z]{5,13}\d{3}$/.test(nym)) return toast("Use nym-, 5–13 lowercase letters, then 3 digits.");
+  if (CONFIG.sample) return toast("Sample mode is read-only.");
+  try { await callRealm("Register", [nym], "", "gno.land/r/sys/namereg/v0"); toast(`Registered ${nym}.`); state.name = nym; render(); }
+  catch (e) { toast(explain(e.message)); }
+});
+
+/* ---------- routing and render ---------- */
+function parseRoute() {
+  const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  if (parts[0] === "how") return { name: "how" };
+  if (parts[0] === "round" && parts[1]) return { name: parts[2] === "results" ? "results" : "round", id: Number(parts[1]) };
+  return { name: "home" };
+}
+
+function render() {
+  const r = state.route;
+  let body;
+  if (state.loading && !state.round && r.name !== "how") body = skeleton();
+  else if (state.error && r.name !== "how") body = errorView(state.error);
+  else body = r.name === "how" ? howView() : r.name === "round" ? roundView() : r.name === "results" ? resultsView() : homeView();
+  app.innerHTML = header() + body + footer();
+  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (r.name === "how" ? "how" : "home")));
+  if (r.name === "how") wireExplorer();
+  if (dlg.open) renderDonate();
+}
+
+async function refresh(force = false) {
+  const r = state.route;
+  if (r.name === "how") return render();
+  if (force) { state.loading = !state.round; render(); }
+  try {
+    const { round, tip, count } = await loadRound(r.name === "home" ? 0 : r.id);
+    Object.assign(state, { round, tip, count, error: "", loading: false });
+  } catch (e) {
+    state.error = CONFIG.realm.includes("versura") ? "The network or realm didn’t answer. Check your connection and try again." : String(e.message);
+    state.loading = false;
+  }
+  render();
+}
+
+function onRoute() {
+  state.route = parseRoute(); state.round = null; state.compare = false;
+  window.scrollTo(0, 0);
+  refresh(true);
+}
+
+onAccount(async (acc) => {
+  state.me = acc?.address || ""; state.name = "";
+  render();
+});
+
+window.addEventListener("hashchange", onRoute);
+setInterval(() => { if (!document.hidden && !dlg.open && state.route?.name !== "how") refresh(false); }, CONFIG.pollMs);
+onRoute();

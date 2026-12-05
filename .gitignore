@@ -1,0 +1,4 @@
+.ref/
+.env
+*.mnemonic
+node_modules/

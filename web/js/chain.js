@@ -1,0 +1,84 @@
+// Read-only access to the realm over the node's RPC. No backend, no database:
+// every number on screen is read from chain state.
+import { CONFIG } from "./config.js";
+
+async function rpc(path) {
+  const res = await fetch(CONFIG.rpc + path, { headers: { accept: "application/json" } });
+  if (!res.ok) throw new Error(`RPC ${res.status}`);
+  const json = await res.json();
+  if (json.error) throw new Error(json.error.message || "RPC error");
+  return json.result;
+}
+
+/** Evaluate a Gno expression in a package, e.g. qeval("gno.land/r/versura", "RoundJSON(1)"). */
+export async function qeval(pkg, expr) {
+  const hex = Array.from(new TextEncoder().encode(`${pkg}.${expr}`), (b) => b.toString(16).padStart(2, "0")).join("");
+  const r = await rpc(`/abci_query?path=${encodeURIComponent('"vm/qeval"')}&data=0x${hex}`);
+  const resp = r.response;
+  if (resp.ResponseBase?.Error || resp.Error) throw new Error("not found");
+  const b64 = resp.ResponseBase?.Data ?? resp.Data;
+  if (b64 == null) throw new Error("empty response");
+  return new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
+}
+
+/** qeval output looks like `("..." string)` or `(3 int)`; return the JS value. */
+export function parseGno(out) {
+  const s = out.trim();
+  const str = /^\(("(?:[^"\\]|\\.)*") string\)$/s.exec(s);
+  if (str) return JSON.parse(str[1]);
+  const num = /^\((-?\d+) (?:u?int\d*)\)$/.exec(s);
+  if (num) return BigInt(num[1]);
+  throw new Error("unexpected response");
+}
+
+const call = async (expr) => parseGno(await qeval(CONFIG.realm, expr));
+
+/** Number of rounds; ids run from 1. */
+export async function roundCount() { return Number(await call("RoundCount()")); }
+
+/** One round with its projects, as built by the realm's RoundJSON. Amounts become BigInt. */
+export async function getRound(id) {
+  const raw = JSON.parse(await call(`RoundJSON(${Number(id)})`));
+  const big = (v) => BigInt(v);
+  return {
+    ...raw,
+    pool: big(raw.pool), minDonation: big(raw.minDonation), perDonorCap: big(raw.perDonorCap),
+    maxMatchBps: big(raw.maxMatchBps), totalDonated: big(raw.totalDonated), refund: big(raw.refund),
+    projects: raw.projects.map((p) => ({
+      ...p, donations: big(p.donations), score: big(p.score), match: big(p.match),
+      s: big(p.score), d: big(p.donations),
+    })),
+  };
+}
+
+/** How much `donor` has already given to a project (ugnot BigInt). */
+export async function donorTotal(round, project, donor) {
+  if (!/^g1[a-z0-9]{38}$/.test(donor)) return 0n;
+  return BigInt(await call(`DonorTotal(${Number(round)},${Number(project)},"${donor}")`));
+}
+
+/** Chain tip and an estimate of seconds per block (from the last 100 blocks). */
+export async function getTip() {
+  const st = await rpc("/status");
+  const height = Number(st.sync_info.latest_block_height);
+  const now = Date.parse(st.sync_info.latest_block_time);
+  let secPerBlock = 4;
+  try {
+    const back = Math.max(1, height - 100);
+    const b = await rpc(`/block?height=${back}`);
+    const dt = (now - Date.parse(b.block.header.time)) / 1000;
+    if (height > back && dt > 0) secPerBlock = Math.min(30, Math.max(0.5, dt / (height - back)));
+  } catch { /* keep the default */ }
+  return { height, secPerBlock, chainId: st.node_info.network };
+}
+
+/** Current GNOT balance (ugnot BigInt) of an address, via the auth account query. */
+export async function balanceOf(addr) {
+  const r = await rpc(`/abci_query?path=${encodeURIComponent(`"auth/accounts/${addr}"`)}`);
+  const b64 = r.response.ResponseBase?.Data ?? r.response.Data;
+  if (!b64) return 0n;
+  const acc = JSON.parse(atob(b64));
+  const coins = acc?.BaseAccount?.coins ?? "";
+  const m = /(\d+)ugnot/.exec(coins);
+  return m ? BigInt(m[1]) : 0n;
+}

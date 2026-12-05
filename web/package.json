@@ -1,0 +1,8 @@
+{
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/qf.test.mjs",
+    "serve": "python3 -m http.server 8080"
+  }
+}
