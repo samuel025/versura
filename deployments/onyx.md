@@ -144,3 +144,9 @@ The round had one gift and one top-up beyond the scripted ones; both came from t
 - Settle (called by demo-donor1; anyone may), height 1646231 tx `paqaw/b27M7bdYNnG6K4geKgmwcXOwB2VubWQXEFZkg=`
 
 Grants round 1 outcome (read from chain after Settle): status Settled, pool 3 GNOT, backed 7.5 GNOT, 3 projects. Lamplight Library Nights: 2 backers, 2 + 0.62132 match = 2.62132 GNOT. Tidewater Tool Share: 3 backers, 2.5 + 1.5 = 4 GNOT. Orchard Row Radio: 2 backers, 3 + 0.878679 = 3.878679 GNOT. Matches sum to 2.999999 GNOT, rounding dust 0.000001 GNOT returned to the sponsor. Payout wallets hold 2.62132, 4 and 3.878679 GNOT. Pool + backed (10.5) = payouts (10.499999) + refund (0.000001). One scripted backing (demo-donor3 to project 1) failed, probably a low balance, so project 1 has 2 backers instead of 3. All wallets are demo wallets held by the author; invented projects; not organic usage.
+
+## Deploy v2 2026-12-05T17:32Z
+- `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v2`
+  - block height: 1647612
+  - gas used: 58167124
+  - tx hash: `2E+VgZ+ZljRBL7BRZXf2cA2Pc3SU2eacg7XeDY3gMr4=`
