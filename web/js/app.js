@@ -101,6 +101,7 @@ function projectCard(round, p, max, open) {
     <p class="desc">${esc(p.description) || "&nbsp;"}</p>
     <div class="kv"><div><b>${p.donors}</b><span>${p.donors === 1 ? "backer" : "backers"}</span></div><div><b>${esc(fmtGnot(p.donations, { unit: false }))}</b><span>GNOT given</span></div></div>
     <div class="match"><div class="match-top"><span>${label}</span><b>${esc(fmtGnot(p.est))}</b></div>${bar(p, max)}</div>
+    ${open && p.donors < 2 ? `<p class="card-hint">${p.donors === 0 ? "No backers yet. A project needs two different backers to earn a match." : "Needs a second backer to earn a match."}</p>` : ""}
     ${open ? `<button class="btn btn-primary btn-block" data-action="donate" data-project="${p.id}">Back this project</button>`
            : `<a class="btn btn-ghost-light btn-block" href="#/round/${round.id}/results">See result</a>`}
   </article>`;
@@ -122,6 +123,8 @@ function liveCard(round, tip) {
 const faq = [
   ["Why does my project with many small gifts beat one with a big gift?", "Matching is based on how many different people back a project, not how much money each gave. Ten people giving 1 GNOT show broader support than one person giving 10 GNOT, so the first earns the match."],
   ["Can someone cheat by splitting a gift across several names?", "They can raise a project's weight, and we say so openly. A registered name, a minimum gift and a per-person cap raise the cost of fake accounts, which is Sybil mitigation, not a cure. Everything is public, so anyone can audit a round."],
+  ["Why does my project show a match of 0?", "A project earns a match only when at least two different people back it. Matching rewards how many people give, so one backer, even with a large gift, adds nothing to the match. The gift itself still reaches the project in full. Ask a friend to back it too."],
+  ["Why is there a limit on how much I can give?", "Each round sets the most one person can give to one project. It stops a single wallet from swinging the result, which is the point of quadratic funding. The organizer picks the limit when the round starts."],
   ["Where does my money go?", "Gifts are held by the Versura realm on-chain. When the round ends, anyone can finalize it and pay out: each project receives its gifts plus its match. Unused matching pool goes back to the organizer."],
   ["What does it cost to give?", `About ${COSTS.gasGnot} GNOT in network fees, plus a refundable storage deposit of roughly ${COSTS.storageGnot} GNOT the first time you back a project (measured on a local network, approximate).`],
   ["Do I need a name?", "Yes. Giving requires a name registered in the Gno user registry. It is free and takes one transaction; the app can do it for you."],
@@ -470,6 +473,7 @@ function renderDonate() {
   if (amt != null && !problem && proj) {
     prev = previewDonation({ pool: round.pool, maxBps: round.maxMatchBps, projects: round.projects.map((p) => ({ id: p.id, s: p.s, d: p.d })), projectId: proj.id, before: d.before, amount: amt });
   }
+  const backersAfter = proj ? proj.donors + (d.before > 0n ? 0 : 1) : 0;
   const send = amt != null ? `${amt}ugnot` : "";
   const content = d.done ? `
     <div class="success"><div class="check-big">✓</div><h2>Thank you!</h2>
@@ -481,8 +485,10 @@ function renderDonate() {
     <label class="field"><span>Project</span><select id="d-project" class="input">${sorted(round).map((p) => `<option value="${p.id}" ${p.id === d.project ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
     <label class="field"><span>Amount (GNOT)</span><input id="d-amount" class="input" inputmode="decimal" value="${esc(d.amount)}" autocomplete="off" aria-describedby="d-help"></label>
     <div class="presets">${["1", "2", "5"].map((v) => `<button type="button" class="chip" data-action="preset" data-v="${v}">${v} GNOT</button>`).join("")}</div>
-    <p id="d-help" class="help-line ${problem ? "bad" : ""}" role="status">${problem ? esc(problem) : d.before > 0n ? `You have already given ${esc(fmtGnot(d.before))} here.` : `Gifts from ${esc(fmtGnot(round.minDonation))} to ${esc(fmtGnot(round.perDonorCap))}.`}</p>
-    ${prev ? `<div class="preview"><b>Your ${esc(fmtGnot(amt))} adds about ${esc(fmtGnot(prev.added))} of matching</b>
+    <p id="d-help" class="help-line ${problem ? "bad" : ""}" role="status">${problem ? esc(problem) : d.before > 0n ? `You have already given ${esc(fmtGnot(d.before))} here.` : `Gifts from ${esc(fmtGnot(round.minDonation))} to ${esc(fmtGnot(round.perDonorCap))} per person for each project. The limit keeps any one wallet from deciding the result.`}</p>
+    ${prev && backersAfter < 2 ? `<div class="preview preview-hint"><b>This project needs a second backer to earn a match</b>
+      <span>${proj.donors === 0 ? "You would be its first backer." : "You would be its only backer."} Matching rewards how many different people give, so with one backer the match stays at 0. Your gift still reaches the project in full.</span></div>` : ""}
+    ${prev && backersAfter >= 2 ? `<div class="preview"><b>Your ${esc(fmtGnot(amt))} adds about ${esc(fmtGnot(prev.added))} of matching</b>
       <span>${esc(proj.name)} goes from ${esc(fmtGnot(prev.matchBefore))} to ${esc(fmtGnot(prev.matchAfter))}${prev.rankAfter < prev.rankBefore ? ` and moves from #${prev.rankBefore} to #${prev.rankAfter} of ${prev.count}` : ` (#${prev.rankAfter} of ${prev.count})`}.</span>
       <em>An estimate: it changes as others give.</em></div>` : ""}
     <p class="fees muted small">Network fee ≈ ${COSTS.gasGnot} GNOT, plus a refundable storage deposit of ≈ ${COSTS.storageGnot} GNOT the first time you back a project. Approximate.</p>

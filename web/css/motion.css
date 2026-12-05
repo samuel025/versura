@@ -139,3 +139,6 @@ dialog[open]::backdrop { animation: fadeIn .3s ease; }
 .stack-form { display: grid; gap: 10px; margin-top: 10px; } .tool .inline-form { display: flex; gap: 10px; margin-top: 10px; } .tool .inline-form .input { flex: 1; }
 .round-card { display: block; } .round-card:hover { text-decoration: none; }
 @media (max-width: 760px) { .form-row, .tools { grid-template-columns: 1fr; } }
+
+.preview-hint { background: #fff3cd; color: #5c4400; } .preview-hint b { color: #5c4400; } .preview-hint span { color: #5c4400; }
+.card-hint { margin: 0 0 10px; font-size: 13px; color: var(--tint); background: rgba(255,255,255,.08); border-radius: 12px; padding: 8px 12px; }
