@@ -169,3 +169,16 @@ Wallets other than the organizer are DEMO wallets held by the project author. No
 - demo-donor7 gave 2000000ugnot to project 3, height 1647690 tx `nsiAhDVryNpH6W3BF1Vz2conkUeAhmybB2GVVZ2FfwA=`
 - Finalize (called by demo-donor1; anyone may), height 1647761 tx `3cy0hzKBeE5q2T5dh9JLBOXuA78uKn14Qw2ctEKXjDY=`
 - Distribute (called by demo-donor2; anyone may), height 1647762 tx `JOX5Jo1DzpakgbsOeLOJbqUNtJ1z0KQr2nCR2qwvct8=`
+
+## Deploy v3 2026-12-05T20:43Z
+- `gno.land/p/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/qfw`
+  - block height: 1650706
+  - gas used: 39232910
+  - tx hash: `D95iKhW8Ej5Mx45aGwRGyp39RXV04mmVYBPtoyA93bY=`
+- `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v3`
+  - block height: 1650708
+  - gas used: 71510551
+  - tx hash: `QgRfLsWapTWGcCHrqf5D2A/BwEDizO3/oaUJel2z6u4=`
+
+## Allowlist demo round (short, v3) 2026-12-05T20:43Z
+Wallets other than the organizer are DEMO wallets held by the project author. Not organic usage.

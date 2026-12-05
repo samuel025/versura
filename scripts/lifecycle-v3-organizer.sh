@@ -11,6 +11,19 @@ DEMO_HOME="${DEMO_HOME:-$HOME/.versura-demo}"; ADDRS="$DEMO_HOME/addresses.txt";
 MINUTES="${MINUTES:-6}"; POOL="${POOL:-10000000}"
 FEE="${CALL_FEE:-300000ugnot}"; GAS=50000000
 addr() { awk -v k="$1" '$1==k{print $2}' "$ADDRS"; }
+# Right after a deploy the node's query side can lag for a few seconds: wait until the realm answers.
+for i in $(seq 1 30); do
+  if python3 - "$RPC" "$PKG" <<'PY'
+import json, sys, urllib.request
+R, pkg = sys.argv[1], sys.argv[2]
+u = R + '/abci_query?path=%22vm%2Fqeval%22&data=0x' + (pkg + ".RoundCount()").encode().hex()
+r = json.load(urllib.request.urlopen(u, timeout=30))["result"]["response"]
+sys.exit(0 if r.get("ResponseBase", r).get("Data") else 1)
+PY
+  then break; fi
+  [ "$i" = 30 ] && { echo "The v3 realm is not answering yet. Deploy it first (bash scripts/deploy-v3.sh) or wait a minute."; exit 1; }
+  echo "Waiting for the v3 realm to become queryable ($i)..."; sleep 4
+done
 read -r -s -p "Password for key '$KEY' (typed here only, not stored): " PW; echo
 run() { printf '%s\n' "$PW" | "$@" -insecure-password-stdin "$KEY" 2>&1 || true; }
 ok_or_die() { echo "$1" | grep -q "^OK!" || { echo "$1"; echo "FAILED (nothing further was sent)"; exit 1; }; }
