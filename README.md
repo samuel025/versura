@@ -69,6 +69,16 @@ node scripts/verify.mjs 2        # round 2, the finished demo round: 11 of 11 ch
 
 It exits 1 on a mismatch. A pass means the numbers are consistent with the published rules. It does not prove donors are different people (see the limits above). The checks are tested against tampered rounds (changed match, score, refund, cap violations) in `web/test/verify.test.mjs`.
 
+## Fairness Lab
+
+`#/lab` tries to cheat the mechanism in public: an interactive "one person, many wallets" sandbox plus fixed scenarios (organic crowd, Sybil, stealth Sybil, whale, a ring of colluding friends). Each is run through the realm's own matching math under five policies and reports where the 100 GNOT pool goes. Everything is simulated with invented wallets; nothing is read from the chain.
+
+Findings it states plainly:
+- Versura's on-chain rules (minimum, per-person cap, per-project cap, free names) **bound** a Sybil attack but do not stop it.
+- A "count look-alike wallets as one" heuristic removes the plain attack but also merges honest single-project backers, and a stealth attacker slips past it.
+- A ring of real, separate friends is not stopped by any policy here.
+- Only policies tagged "on-chain today" exist in the realm; the rest are labelled what-if trust assumptions. Logic: `web/js/lab.js`, tests: `web/test/lab.test.mjs`.
+
 ## Where would my gift help most?
 
 On an open round, a panel ranks projects by how much matching your gift would add to each, using the realm's own math in the browser. It is an estimate: matches change as others give. An optional AI explanation (Gemini, through a server-side function with the key kept out of the browser) can put the numbers in plain words. The numbers are never computed by the AI. Setup: [`docs/gemini-setup.md`](docs/gemini-setup.md).

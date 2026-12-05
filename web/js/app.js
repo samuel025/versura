@@ -9,6 +9,7 @@ import { iconGive, iconCrowd, iconCheck, logoMark, emptyArt } from "./art.js";
 import { sampleRound, sampleTip } from "./fixture.js";
 import { rankProjects } from "./advisor.js";
 import { verifyRound } from "./verify.js";
+import { SCENARIOS, sybilScenario, runScenario, POOL } from "./lab.js";
 import { parseDonorRows, findClusters, clusterImpact } from "./audit.js";
 import { enhance, snapshot, initGlobal, burst, demoSection } from "./motion.js";
 
@@ -17,6 +18,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
 const app = $("#app");
 
+const isStatic = (r) => r?.name === "how" || r?.name === "lab";
 const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null, all: null, advice: null, verify: null };
 
 /* ---------- data ---------- */
@@ -66,6 +68,7 @@ function header() {
       <a href="#/rounds" data-nav="rounds">All rounds</a>
       <a href="#/new" data-nav="new">Start a round</a>
       <a href="#/how" data-nav="how">How it works</a>
+      <a href="#/lab" data-nav="lab">Fairness Lab</a>
       <a href="#/me" data-nav="me">My support</a>
       <a href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}" target="_blank" rel="noopener">On-chain</a>
     </nav>
@@ -80,7 +83,7 @@ function footer() {
     <div class="foot-grid">
       <div><a class="brand" href="#/">${logoMark(28)}<span>Versura</span></a>
         <p class="muted small">Quadratic funding for Gno public goods. The matching is computed and paid on-chain, so anyone can recompute it. Built for the Gnome Tavern hackathon.</p></div>
-      <div><h4>Product</h4><a href="#/">Current round</a><a href="#/how">How it works</a><a href="${esc(CONFIG.faucet)}" target="_blank" rel="noopener">Testnet faucet</a></div>
+      <div><h4>Product</h4><a href="#/">Current round</a><a href="#/how">How it works</a><a href="#/lab">Fairness Lab</a><a href="${esc(CONFIG.faucet)}" target="_blank" rel="noopener">Testnet faucet</a></div>
       <div><h4>Verify</h4><a href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}" target="_blank" rel="noopener">Realm page on Onyx</a>
         ${CONFIG.repo ? `<a href="${esc(CONFIG.repo)}" target="_blank" rel="noopener">Source code</a>` : ""}<a href="#/how">Limits we state openly</a></div>
     </div>
@@ -488,6 +491,53 @@ function verifyView() {
     <div class="center" style="margin-top:14px"><button class="btn btn-ghost btn-sm" data-action="verify">Run it again</button></div>`);
 }
 
+/* ---------- fairness lab: invented scenarios through the realm's own math ---------- */
+const labState = { budget: 20, wallets: 10, stealth: false };
+const g1 = (u) => esc(fmtGnot(u, { maxFrac: 1 }));
+function labTable(res) {
+  const hasB = res.scenario.boosted.length > 0, pool = Number(POOL);
+  const w = (x) => `${Math.max(0, Math.min(100, (Number(x) / pool) * 100)).toFixed(2)}%`;
+  const verdict = (r) => r.verdict === "gain" ? `<span class="lab-v gain">Cheater gains ${g1(r.delta)} of matching</span>`
+    : r.verdict === "distorts" ? `<span class="lab-v dist">${g1(r.distortion)} lands differently than with perfect identity</span>` : `<span class="lab-v fair">Matches perfect identity</span>`;
+  return `<div class="lab-table">${res.rows.map((r) => `
+    <div class="lab-row"><div class="lab-pol"><b>${esc(r.policy.name)}</b><span class="lab-tag ${/on-chain/.test(r.policy.tag) ? "real" : /baseline/.test(r.policy.tag) ? "" : "whatif"}">${esc(r.policy.tag)}</span><small>${esc(r.policy.note)}</small></div>
+      <div class="lab-bar" role="img" aria-label="Boosted ${g1(r.boosted)}, others ${g1(r.others)}, returned ${g1(r.refund)}">
+        ${hasB ? `<i class="b" style="width:${w(r.boosted)}"></i>` : ""}<i class="o" style="width:${w(r.others + (hasB ? 0n : 0n))}"></i><i class="r" style="width:${w(r.refund)}"></i></div>
+      <div class="lab-nums">${hasB ? `<span class="nb">boosted ${g1(r.boosted)}</span>` : ""}<span class="no">others ${g1(r.others)}</span><span class="nr">returned ${g1(r.refund)}</span></div>
+      <div class="lab-verdict">${verdict(r)}</div></div>`).join("")}</div>
+    <div class="lab-legend">${hasB ? `<span><i class="b"></i>the cheater's (or boosted) projects</span>` : ""}<span><i class="o"></i>everyone else</span><span><i class="r"></i>returned to the organizer</span> of a 100 GNOT matching pool</div>`;
+}
+function sandboxOut() {
+  const { budget, wallets, stealth } = labState, res = runScenario(sybilScenario({ budget, n: wallets, stealth }));
+  const open = res.rows[0];
+  return `<p class="lab-headline">${wallets === 1 ? `One wallet giving ${budget} GNOT earns <b>nothing</b>: a project needs two different backers.` : `Splitting ${budget} GNOT over <b>${wallets} wallets</b> earns <b>${g1(open.boosted)}</b> of matching with no limits (a single wallet earns ${g1(open.boostedFair)}).`}</p>${labTable(res)}`;
+}
+function labView() {
+  const cards = SCENARIOS().map((scn) => `<section class="card-white lab-card"><h3>${esc(scn.title)}</h3><p class="muted">${esc(scn.story)}</p>${labTable(runScenario(scn))}</section>`).join("");
+  return `<main class="wrap section narrow"><div class="center"><span class="pill">Fairness Lab</span><h1 class="h-md">Try to cheat quadratic funding</h1>
+    <p class="lead">Quadratic funding rewards many independent backers, so the obvious attack is to look like many. These are simulations with <b>invented wallets</b>, run through the same integer math the realm uses. Nothing here is read from the chain.</p></div>
+    <section class="card-white lab-card"><h3>Sandbox: one person, many wallets</h3>
+      <p class="muted small">The honest crowd is 24 people giving 1 GNOT each to five projects. The cheater backs a sixth project with a budget split over wallets.</p>
+      <div class="lab-ctl"><label>Budget <b id="lab-bv">${labState.budget}</b> GNOT<input type="range" id="lab-budget" min="5" max="50" step="5" value="${labState.budget}"></label>
+        <label>Wallets <b id="lab-wv">${labState.wallets}</b><input type="range" id="lab-wallets" min="1" max="30" value="${labState.wallets}"></label>
+        <label class="lab-chk"><input type="checkbox" id="lab-stealth" ${labState.stealth ? "checked" : ""}> Stealth: each wallet also gives dust to a different mix of honest projects</label></div>
+      <div id="lab-out">${sandboxOut()}</div></section>
+    ${cards}
+    <section class="card-white lab-card"><h3>What this does not show</h3><ul class="lab-limits">
+      <li><b>On-chain today</b> means the rules a Versura round really enforces: a minimum, a per-person cap per project, an optional per-project cap, free registered names, and no gift from a project's own payout address. Everything tagged <b>what-if</b> or <b>reference</b> is not implemented in the realm.</li>
+      <li>Free registered names do <b>not</b> make wallets cost anything, so the on-chain rules only <i>bound</i> a Sybil attack, they do not stop it.</li>
+      <li>The look-alike discount is the audit panel's heuristic. It catches the plain attack but also merges honest people who each backed a single project, and the stealth version slips past it.</li>
+      <li>A group of real, separate friends backing each other (the ring) is not a Sybil attack and no policy here stops it. Only human review or a different mechanism could.</li>
+      <li>No policy proves unique humanity. Each row is a different trust assumption, with the cost of being wrong shown next to it.</li></ul></section></main>`;
+}
+function wireLab() {
+  const out = $("#lab-out"); if (!out) return;
+  const upd = () => { $("#lab-bv").textContent = labState.budget; $("#lab-wv").textContent = labState.wallets; out.innerHTML = sandboxOut(); };
+  $("#lab-budget").addEventListener("input", (e) => { labState.budget = Number(e.target.value); upd(); });
+  $("#lab-wallets").addEventListener("input", (e) => { labState.wallets = Number(e.target.value); upd(); });
+  $("#lab-stealth").addEventListener("change", (e) => { labState.stealth = e.target.checked; upd(); });
+}
+
 function howView() {
   return `
   <main class="wrap section">
@@ -727,6 +777,7 @@ document.addEventListener("submit", async (ev) => {
 function parseRoute() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (parts[0] === "how") return { name: "how" };
+  if (parts[0] === "lab") return { name: "lab" };
   if (parts[0] === "me") return { name: "me" };
   if (parts[0] === "rounds") return { name: "rounds" };
   if (parts[0] === "new") return { name: "new" };
@@ -738,14 +789,15 @@ function parseRoute() {
 function render() {
   const r = state.route;
   let body;
-  if (state.loading && !state.round && r.name !== "how") body = skeleton();
-  else if (state.error && r.name !== "how") body = errorView(state.error);
-  else body = r.name === "how" ? howView() : r.name === "me" ? meView() : r.name === "rounds" ? roundsView() : r.name === "new" ? newRoundView() : r.name === "round" ? roundView() : r.name === "results" ? resultsView() : r.name === "verify" ? verifyView() : homeView();
-  const skel = state.loading && !state.round && r.name !== "how";
+  if (state.loading && !state.round && !isStatic(r)) body = skeleton();
+  else if (state.error && !isStatic(r)) body = errorView(state.error);
+  else body = r.name === "lab" ? labView() : r.name === "how" ? howView() : r.name === "me" ? meView() : r.name === "rounds" ? roundsView() : r.name === "new" ? newRoundView() : r.name === "round" ? roundView() : r.name === "results" ? resultsView() : r.name === "verify" ? verifyView() : homeView();
+  const skel = state.loading && !state.round && !isStatic(r);
   snapshot(app);
   app.innerHTML = header() + body + footer();
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (["how", "me", "rounds", "new"].includes(r.name) ? r.name : "home")));
+  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (["how", "me", "rounds", "new", "lab"].includes(r.name) ? r.name : "home")));
   if (r.name === "how") wireExplorer();
+  if (r.name === "lab") wireLab();
   enhance(app, state.fresh && !skel);
   if (!skel) state.fresh = false;
   if (dlg.open) renderDonate();
@@ -753,7 +805,7 @@ function render() {
 
 async function refresh(force = false) {
   const r = state.route;
-  if (r.name === "how") return render();
+  if (isStatic(r)) return render();
   if (force) { state.loading = !state.round; render(); }
   try {
     const { round, tip, count } = await loadRound(["home", "me", "rounds", "new"].includes(r.name) ? 0 : r.id);
@@ -786,6 +838,6 @@ onAccount(async (acc) => {
 });
 
 window.addEventListener("hashchange", onRoute);
-setInterval(() => { if (!document.hidden && !dlg.open && state.route?.name !== "how") refresh(false); }, CONFIG.pollMs);
+setInterval(() => { if (!document.hidden && !dlg.open && !isStatic(state.route)) refresh(false); }, CONFIG.pollMs);
 initGlobal(app);
 onRoute();
