@@ -69,15 +69,12 @@ function header() {
   <header class="site-header"><div class="wrap bar-row">
     <a class="brand" href="#/" aria-label="Versura home">${logoMark()}<span>Versura</span></a>
     <nav class="nav" aria-label="Main">
-      <a href="#/" data-nav="home">Round</a>
       <a href="#/rounds" data-nav="rounds">Rounds</a>
       <a href="#/submit" data-nav="submit">Submit</a>
       <a href="#/new" data-nav="new">Start a round</a>
-      <a href="#/how" data-nav="how">How it works</a>
       <a href="#/docs" data-nav="docs">Docs</a>
       <a href="#/lab" data-nav="lab">Fairness Lab</a>
       <a href="#/me" data-nav="me">My support</a>
-      <a href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}" target="_blank" rel="noopener">On-chain</a>
     </nav>
     <button class="btn btn-primary btn-sm" data-action="${a ? "wallet-menu" : "connect"}">${a ? `<span class="dot"></span>${esc(state.name || short(a))}` : "Connect wallet"}</button>
   </div></header>

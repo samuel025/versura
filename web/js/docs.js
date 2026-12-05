@@ -129,7 +129,7 @@ function startPage(ctx) {
   </ol>
   ${note("<b>This is a testnet.</b> The rounds in the app are demos seeded by the project author with invented projects, labelled that way. They are not organic usage.", "warn")}
   <h3>Where to go next</h3>
-  <ul><li><a class="link" href="#/docs/matching">How matching works</a>, if you want to know why breadth wins.</li><li><a class="link" href="#/lab">Fairness Lab</a>, to try to cheat it.</li><li><a class="link" href="#/docs/reference">Contract reference</a>, for every function.</li></ul>`;
+  <ul><li><a class="link" href="#/docs/matching">How matching works</a>, if you want to know why breadth wins.</li><li><a class="link" href="#/how">The interactive explorer</a>, where you move the sliders and watch the match change.</li><li><a class="link" href="#/lab">Fairness Lab</a>, to try to cheat it.</li><li><a class="link" href="#/docs/reference">Contract reference</a>, for every function.</li></ul>`;
 }
 
 function givePage(ctx) {
