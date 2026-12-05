@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Step 1 of the full-lifecycle demo: open a SHORT round (default 40 minutes) with invented projects.
+# Step 1 of the full-lifecycle demo: open a SHORT round (default 12 minutes) with invented projects.
 # Run it yourself so only you type the key password:   bash scripts/lifecycle-organizer.sh
 # Afterwards the demo wallets give, anyone finalizes and pays out (scripts/lifecycle-run.sh).
 # Demo wallets are held by the project author. Not organic usage.
@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 KEY="${KEY:-versura-dev}"; NS="g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96"
 PKG="gno.land/r/$NS/versura/v1"; CHAIN="onyx-1"; REMOTE="https://rpc.onyx.testnets.gno.land:443"; RPC="https://rpc.onyx.testnets.gno.land"
 DEMO_HOME="${DEMO_HOME:-$HOME/.versura-demo}"; ADDRS="$DEMO_HOME/addresses.txt"; LOG="deployments/onyx.md"
-MINUTES="${MINUTES:-40}"; POOL="${POOL:-10000000}"
+MINUTES="${MINUTES:-12}"; POOL="${POOL:-10000000}"
 FEE="${CALL_FEE:-300000ugnot}"; GAS=50000000
 addr() { awk -v k="$1" '$1==k{print $2}' "$ADDRS"; }
 read -r -s -p "Password for key '$KEY' (typed here only, not stored): " PW; echo
