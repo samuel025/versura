@@ -251,3 +251,14 @@ select.input { appearance: auto; }
 .lab-page table, .lab-page th, .lab-page td { font-size: 16px; }
 .lab-page .lab-row { padding: 14px 18px; gap: 8px; }
 .lab-page .mc-row { font-size: 16px; }
+/* Fairness Lab: masonry columns so a short card never leaves a gap beside a tall one */
+.lab-grid { display: block; column-count: 2; column-gap: 18px; }
+.lab-grid > .lab-card { display: inline-block; width: 100%; height: auto; margin: 0 0 18px; break-inside: avoid; -webkit-column-break-inside: avoid; box-sizing: border-box; }
+@media (max-width: 900px) { .lab-grid { column-count: 1; } }
+/* Fairness Lab v3 layout: sandbox full width (policy rows in two columns), then pairs of equal cards */
+.lab-grid { display: grid; column-count: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: stretch; margin: 18px 0; }
+.lab-grid > .lab-card { display: block; width: auto; height: auto; margin: 0; break-inside: auto; }
+.lab-wide { margin: 18px 0; }
+.lab-wide .lab-table { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) { .lab-grid, .lab-wide .lab-table { grid-template-columns: minmax(0, 1fr); } }
+.lab-wide .lab-table > .lab-row:last-child:nth-child(odd) { grid-column: 1 / -1; }

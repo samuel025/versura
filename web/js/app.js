@@ -677,21 +677,21 @@ function labView() {
   const cards = SCENARIOS().map((scn) => `<section class="card-white lab-card"><h3>${esc(scn.title)}</h3><p class="muted">${esc(scn.story)}</p>${scn.listing ? `<p class="lab-listing"><b>Allowlist assumption.</b> ${esc(scn.listing)}</p>` : ""}${labTable(runScenario(scn))}</section>`).join("");
   return `<main class="wrap section lab-page"><div class="center lab-head"><span class="pill">Fairness Lab</span><h1 class="h-md">Try to cheat quadratic funding</h1>
     <p class="lead">Quadratic funding rewards many independent backers, so the obvious attack is to look like many. These are simulations with <b>invented wallets</b>, run through the same integer math the realm uses. Nothing here is read from the chain.</p></div>
-    <div class="lab-grid"><section class="card-white lab-card"><h3>Sandbox: one person, many wallets</h3>
+    <section class="card-white lab-card lab-wide"><h3>Sandbox: one person, many wallets</h3>
       <p class="muted small">The honest crowd is 24 people giving 1 GNOT each to five projects. The cheater backs a sixth project with a budget split over wallets.</p>
       <div class="lab-ctl"><label>Budget <b id="lab-bv">${labState.budget}</b> GNOT<input type="range" id="lab-budget" min="5" max="50" step="5" value="${labState.budget}"></label>
         <label>Wallets <b id="lab-wv">${labState.wallets}</b><input type="range" id="lab-wallets" min="1" max="30" value="${labState.wallets}"></label>
         <label class="lab-chk"><input type="checkbox" id="lab-stealth" ${labState.stealth ? "checked" : ""}> Stealth: each wallet also gives dust to a different mix of honest projects</label></div>
       <div id="lab-out">${sandboxOut()}</div></section>
-    ${allowlistCard()}
-    ${cards}</div>
-    ${labMechCard()}
+    <div class="lab-grid lab-pair">${allowlistCard()}
     <section class="card-white lab-card"><h3>What this does not show</h3><ul class="lab-limits">
       <li><b>On-chain today</b> means the rules a Versura round really enforces: a minimum, a per-person cap per project, an optional per-project cap, free registered names, no gift from a project's own payout address, and (on v3 rounds, if the organizer chooses it) an allowlist that down-weights unlisted wallets. Everything tagged <b>what-if</b> or <b>reference</b> is not implemented in the realm.</li>
       <li>Free registered names do <b>not</b> make wallets cost anything, so the on-chain rules only <i>bound</i> a Sybil attack, they do not stop it.</li>
       <li>The look-alike discount is the audit panel's heuristic. It catches the plain attack but also merges honest people who each backed a single project, and the stealth version slips past it.</li>
       <li>A group of real, separate friends backing each other (the ring) is not a Sybil attack and no policy here stops it. Only human review or a different mechanism could.</li>
-      <li>No policy proves unique humanity. Each row is a different trust assumption, with the cost of being wrong shown next to it.</li></ul></section></main>`;
+      <li>No policy proves unique humanity. Each row is a different trust assumption, with the cost of being wrong shown next to it.</li></ul></section></div>
+    <div class="lab-grid">${cards}</div>
+    ${labMechCard()}</main>`;
 }
 function wireLab() {
   const out = $("#lab-out"); if (!out) return;
