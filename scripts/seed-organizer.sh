@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Seed Versura's demo round on Onyx: the steps that need the organizer key.
+# Run it yourself so only you type the key password:   bash scripts/seed-organizer.sh
+#
+# Honesty: every wallet funded here is a DEMO wallet held by the project author. The round is
+# created with demo=true, so the app and Render() label it "Demo round seeded by the project
+# author. Not organic usage." Demo wallets do not count as adoption or retention.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+KEY="${KEY:-versura-dev}"
+NS="g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96"
+PKG="gno.land/r/$NS/versura"
+CHAIN="onyx-1"; REMOTE="https://rpc.onyx.testnets.gno.land:443"; RPC="https://rpc.onyx.testnets.gno.land"
+DEMO_HOME="${DEMO_HOME:-$HOME/.versura-demo}"
+ADDRS="$DEMO_HOME/addresses.txt"
+POOL="${POOL:-50000000}"          # ugnot: 50 GNOT matching pool
+FUND="${FUND:-12000000}"          # ugnot given to each demo donor
+DAYS="${DAYS:-9}"                 # round length
+LOG="deployments/onyx.md"
+CALL_FEE="${CALL_FEE:-200000ugnot}"; CALL_GAS=50000000
+SEND_FEE="${SEND_FEE:-30000ugnot}"; SEND_GAS=3000000
+
+[ -f "$ADDRS" ] || { echo "missing $ADDRS"; exit 1; }
+addr() { awk -v k="$1" '$1==k{print $2}' "$ADDRS"; }
+read -r -s -p "Password for key '$KEY' (typed here only, not stored): " PW; echo
+
+run() { printf '%s\n' "$PW" | "$@" -insecure-password-stdin "$KEY" 2>&1; }
+ok_or_die() { echo "$1" | grep -q "^OK!" || { echo "$1"; echo "FAILED"; exit 1; }; }
+hash_of() { echo "$1" | awk '/^TX HASH:/{print $3}'; }
+height_of() { echo "$1" | awk '/^HEIGHT:/{print $2}'; }
+
+# End height = current height + DAYS of blocks, from the measured block time.
+END=$(python3 - "$RPC" "$DAYS" <<'PY'
+import json, sys, urllib.request, datetime
+R, days = sys.argv[1], float(sys.argv[2])
+g = lambda p: json.load(urllib.request.urlopen(R + p, timeout=30))["result"]
+st = g("/status"); h = int(st["sync_info"]["latest_block_height"]); t = st["sync_info"]["latest_block_time"]
+b = g(f"/block?height={h-500}")["block"]["header"]["time"]
+p = lambda s: datetime.datetime.fromisoformat(s.replace("Z", "+00:00")[:26] + "+00:00")
+spb = (p(t) - p(b)).total_seconds() / 500
+print(int(h + days * 86400 / spb))
+PY
+)
+echo "Round will end at block $END (~$DAYS days)."
+
+{ echo ""; echo "## Demo round seeding $(date -u +%Y-%m-%dT%H:%MZ)"; echo "All wallets below except the organizer are DEMO wallets held by the project author."; } >> "$LOG"
+
+echo "==> Funding 10 demo donor wallets ($((FUND/1000000)) GNOT each)"
+for i in $(seq 1 10); do
+  out=$(run gnokey maketx send -send "${FUND}ugnot" -to "$(addr demo-donor$i)" \
+    -gas-fee "$SEND_FEE" -gas-wanted "$SEND_GAS" -broadcast -chainid "$CHAIN" -remote "$REMOTE")
+  ok_or_die "$out"; echo "  donor $i funded"
+  echo "- funded demo-donor$i \`$(addr demo-donor$i)\` height $(height_of "$out") tx \`$(hash_of "$out")\`" >> "$LOG"
+done
+
+echo "==> CreateRound"
+out=$(run gnokey maketx call -pkgpath "$PKG" -func CreateRound \
+  -args "Demo Round #1 (seeded by the author)" -args "$END" -args 100000 -args 5000000 -args 0 -args true \
+  -send "${POOL}ugnot" -gas-fee "$CALL_FEE" -gas-wanted "$CALL_GAS" -broadcast -chainid "$CHAIN" -remote "$REMOTE")
+ok_or_die "$out"; echo "$out" | grep -E "OK!|GAS USED|HEIGHT|TX HASH"
+echo "- CreateRound: pool $((POOL/1000000)) GNOT, ends at block $END, height $(height_of "$out") tx \`$(hash_of "$out")\`" >> "$LOG"
+
+NAMES=("Example: Docs tooling" "Example: Test helpers" "Example: Block explorer" "Example: Gas profiler" "Example: Starter templates" "Example: Realm monitoring")
+DESCS=("A placeholder project. Demo payout address held by the Versura author." "A placeholder project. Demo payout address held by the Versura author." "A placeholder project. Demo payout address held by the Versura author." "A placeholder project. Demo payout address held by the Versura author." "A placeholder project. Demo payout address held by the Versura author." "A placeholder project. Demo payout address held by the Versura author.")
+for i in 0 1 2 3 4 5; do
+  echo "==> AddProject ${NAMES[$i]}"
+  out=$(run gnokey maketx call -pkgpath "$PKG" -func AddProject \
+    -args 1 -args "${NAMES[$i]}" -args "${DESCS[$i]}" -args "$(addr demo-payout$((i+1)))" \
+    -gas-fee "$CALL_FEE" -gas-wanted "$CALL_GAS" -broadcast -chainid "$CHAIN" -remote "$REMOTE")
+  ok_or_die "$out"
+  echo "- AddProject ${NAMES[$i]} -> demo payout \`$(addr demo-payout$((i+1)))\` height $(height_of "$out") tx \`$(hash_of "$out")\`" >> "$LOG"
+done
+unset PW
+echo; echo "Done. Round page: https://onyx.testnets.gno.land/r/$NS/versura:round/1"
+echo "Details appended to $LOG. Tell Claude it finished; the demo donors can now register and give."
