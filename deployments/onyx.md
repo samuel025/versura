@@ -182,3 +182,19 @@ Wallets other than the organizer are DEMO wallets held by the project author. No
 
 ## Allowlist demo round (short, v3) 2026-12-05T20:43Z
 Wallets other than the organizer are DEMO wallets held by the project author. Not organic usage.
+
+## Allowlist demo round (short, v3) 2026-12-05T20:45Z
+Wallets other than the organizer are DEMO wallets held by the project author. Not organic usage.
+- CreateRound: pool 10 GNOT, ends at block 1650828, height 1650735 tx `NF1iBYjd6KtYpiaVjk9d+afIpR88+y+quO5zLc23raY=`
+- round id 1
+- ListWallets (demo-donor1, 2, 4, 7) height 1650737 tx `LMlturMaxg3ClWCQEouBWGalLwDbeE9FUvrU5luAiK4=`
+- AddProject Cinderfall Lantern Club height 1650738 tx `Fc6F20Sc9ACkNKZ5McbhIF+w2brtNqgWRRXuf22ET+4=`
+- AddProject Bramble Hill Seed Swap height 1650739 tx `0Wk/jbcFEN/IlcyX7YV8LC/G/XoshM0FULNk6FYh4As=`
+- AddProject Nettlewick Radio height 1650741 tx `48K1nE8QJz+UMzlTyA6rmn+FFioBTiaSwX97pIEObQc=`
+
+## Lifecycle run, round 1 2026-12-05T20:47Z (demo wallets, author-controlled)
+- demo-donor5 gave 1000000ugnot to project 2, height 1650766 tx `7x68Xcp5xRM5rC5DhcjDKcf3S5husNX/krItdE+6TUQ=`
+- demo-donor6 gave 1000000ugnot to project 2, height 1650767 tx `kQz75LmYeHfPrOb45MpO+PkfH7Fis4lk1N2oXWWHr7g=`
+- demo-donor4 gave 1000000ugnot to project 3, height 1650769 tx `DeqLc//cCysfrFPCxs5WllT8qq14PD2nSnuj3sTAQ78=`
+- Finalize (called by demo-donor1; anyone may), height 1650835 tx `I7o9aaxGLWYbedAo/P71E1eBdz1ICH+K0qziIEjXEI0=`
+- Distribute (called by demo-donor2; anyone may), height 1650837 tx `ZBt43yf63RWoyOKL7sC1JgTuriAy8Gvd0lSmoo/X/SU=`
