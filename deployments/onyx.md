@@ -65,3 +65,35 @@ All wallets below except the organizer are DEMO wallets held by the project auth
 
 ## Demo round #2 seeding (v1 realm) 2026-12-05T14:20Z
 All wallets below except the organizer are DEMO wallets held by the project author.
+
+## Deploy v1 2026-12-05T14:21Z
+- `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1`
+  - block height: 1644527
+  - gas used: 53041277
+  - tx hash: `5RSstDELFSyfo0YmSJwbh6XsXb1eBXTt+AnmGpJ0Asw=`
+
+## Demo round #2 seeding (v1 realm) 2026-12-05T14:23Z
+All wallets below except the organizer are DEMO wallets held by the project author.
+- CreateRound: pool 50 GNOT, ends at block 1830602, height 1644547 tx `WYGVPKDHiS+rMZ/h48qfMAiwg7EkbnCqZgtybY7bB+4=`
+- AddProject Mossgate Reading Room -> demo payout `g1feusrcv6t0jnhpsckzysz9wqs3d5kn0zrvhjvz` height 1644549 tx `OUU38GINWUOfXCcKiaj4GyIj55yITeELB/6PDwCuoLg=`
+- AddProject Harbor Lights Co-op -> demo payout `g1lxpqyecv5qsgzqadlk3yaezcayqx8d4gtc09af` height 1644551 tx `XrRyXzhSEiEcgfX8usKDDh87EQmGAbi6EPOKTD4BcUs=`
+- AddProject Quillbrook Press -> demo payout `g1873uncuzsl5qut8s6l64kakmxs6ehcdntegdxy` height 1644552 tx `JUCu3tGu5+3Ka4nbW/J8KMo4zsb6OICnBu8Md/crjzw=`
+- AddProject Saltmarsh Weather Station -> demo payout `g10fdm3rl7vr6jstglrn3vypqt4jn8clz8c00qna` height 1644553 tx `I4PZQU/RmED96YLb9fZtqqIL6MyOp5pkN1qZKYQrsAc=`
+- AddProject Tinderbox Repair Cafe -> demo payout `g1g85wqgasfqlnucltny3u6zctrg2fkc8m08fn3e` height 1644554 tx `prHugnFLV+KUkGgznNFEchoTOjzG+YZDcV6qebEIYgE=`
+- AddProject Wrenfield Orchard -> demo payout `g13xfgqgaut725k4mc202ukwtu2mh4280vuxm3yy` height 1644555 tx `N9ZNXfc2S4zak2OcBBPxP9fyguC+AeEZVzHdU+/W7Oo=`
+
+## Demo donations on v1 2026-12-05T14:23Z (demo wallets, author-controlled)
+- demo-donor2 gave 1000000ugnot to project 1, height 1644564
+- demo-donor3 gave 1000000ugnot to project 1, height 1644565
+- demo-donor4 gave 1000000ugnot to project 1, height 1644566
+- demo-donor5 gave 1000000ugnot to project 1, height 1644567
+- demo-donor6 gave 1000000ugnot to project 2, height 1644568
+- demo-donor7 gave 1000000ugnot to project 2, height 1644569
+- demo-donor8 gave 1000000ugnot to project 2, height 1644571
+- demo-donor9 gave 5000000ugnot to project 3, height 1644572
+- demo-donor10 gave 2000000ugnot to project 4, height 1644573
+- demo-donor1 gave 500000ugnot to project 4, height 1644575
+- demo-donor2 gave 500000ugnot to project 4, height 1644577
+- demo-donor3 gave 2000000ugnot to project 5, height 1644579
+
+- Note: demo-donor1's gift to project 1 on v1 was recorded as FAILED by the script (likely a confirmation timeout) but landed on-chain: DonorTotal(1,1,donor1) = 1000000 ugnot.

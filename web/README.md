@@ -21,4 +21,4 @@ Run locally: `npm run serve` then open http://localhost:8080 . Test the math: `n
 
 Local node (served from localhost only): `index.html?rpc=http://127.0.0.1:26657&chain=dev`.
 
-Deploy: any static host (GitHub Pages, Vercel). Before deploying set `realm` and `repo` in `js/config.js`.
+Deploy: any static host (GitHub Pages, Vercel). `realm` in `js/config.js` points at the v1 realm.

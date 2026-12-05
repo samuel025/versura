@@ -4,15 +4,16 @@
 
 Built in Gno, deployed on the Onyx testnet (`onyx-1`) for the Gnome Tavern hackathon.
 
-- **Live round (on-chain page):** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura:round/1
-- **Realm:** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura`
+- **Live round (on-chain page):** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1:round/1
+- **Realm (current, v1):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1`
+- **Earlier realm (v0, kept as history):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura` with its Demo Round #1
 - **Math package:** `gno.land/p/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/qf`
 - **Web app:** `web/` (plain static files; hosted link to be added here)
 - **Deployment record** (heights, tx hashes): [`deployments/onyx.md`](deployments/onyx.md)
 
 ## Honest data note
 
-The round linked above is a **demo round seeded by the project author**. Its 10 donor wallets (`nym-demodonor001` to `010`) and 6 placeholder "Example:" projects were created and funded by the author to show the mechanism. **It is not organic usage** and is labeled that way on-chain (the round has `demo=true`), in the app, and here. No other team's project is listed without their consent.
+The round linked above is a **demo round seeded by the project author**. Its 10 donor wallets (`nym-demodonor001` to `010`) and 6 invented projects (Mossgate Reading Room, Harbor Lights Co-op and so on) were created and funded by the author to show the mechanism. None of the projects is a real submission. One extra wallet belongs to the author's own Adena test account, so it is also not organic usage. **It is not organic usage** and is labeled that way on-chain (the round has `demo=true`), in the app, and here. No other team's project is listed without their consent.
 
 ## The idea in one example
 
@@ -37,14 +38,19 @@ For each project, take the square root of every donor's total gift, add those up
 
 ## Round lifecycle
 
-1. **`CreateRound`** (organizer, sends the pool): name, end block, min donation, per-donor cap, optional max match share.
+1. **`CreateRound`** (anyone with a registered name, sends the pool): name, description, optional https link, end block, min donation, per-donor cap, optional max match share.
 2. **`AddProject`** (organizer): name, description, payout address.
 3. **`Donate`** (anyone with a registered name, sends ugnot): gifts to the same project add up per donor.
-4. After the end block, **`Finalize`** (anyone) locks the matching.
-5. **`Distribute`** (anyone, batchable) pays every project its gifts plus its match.
-6. **`RefundRemainder`** (organizer) returns what was not allocated.
+4. **`TopUpPool`** (anyone with a name, sends ugnot) adds to an open round's pool; money the matching does not use goes back to the organizer.
+5. After the end block, **`Finalize`** (anyone) locks the matching.
+6. **`Distribute`** (anyone, batchable) pays every project its gifts plus its match.
+7. **`RefundRemainder`** (organizer) returns what was not allocated.
 
 Read helpers: `RoundInfo`, `ProjectInfo`, `DonorTotal`, `RoundCount`, and `Render()` pages (`round/<id>`, `round/<id>/results`, `round/<id>/json`, `how`).
+
+## Anyone can start a round
+
+The web app has **Start a round** and **All rounds** pages. Organizers write what their round funds (up to 800 characters, plus an optional https link) and add projects with a payout address. Versura does not vet organizers, so read a round before giving. All organizer-written text is escaped in the app and sanitized in the realm's `Render()` pages.
 
 ## Guards and limits
 
@@ -60,7 +66,7 @@ Versura offers **Sybil mitigation, not Sybil resistance**. A registered name is 
 ## Give with `gnokey`
 
 ```sh
-gnokey maketx call -pkgpath gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura -func Donate \
+gnokey maketx call -pkgpath gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1 -func Donate \
   -args 1 -args <PROJECT_ID> -send 1000000ugnot \
   -gas-fee 300000ugnot -gas-wanted 40000000 \
   -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 <YOUR_KEY>
@@ -91,7 +97,7 @@ Adena signing has not yet been tested with the real extension; everything else w
 
 ```sh
 cd p/versura/qf && gno test .
-cd r/versura && gno test . && gno lint .
+cd r/versura_v1 && gno test . && gno lint .
 ```
 
 Measured gas (local node) is in [`docs/gas.md`](docs/gas.md): Donate about 15 to 21M, Finalize 75M and Distribute 56M for 50 projects, against a 3B block limit.
@@ -100,7 +106,8 @@ Measured gas (local node) is in [`docs/gas.md`](docs/gas.md): Donate about 15 to
 
 ```
 p/versura/qf     integer quadratic funding math (pure package, tested)
-r/versura        the round realm and Render() pages
+r/versura_v1     the current round realm (v1) and Render() pages
+r/versura        the first realm (v0), kept as deployed history
 web/             static front end
 scripts/         deploy and demo-seeding scripts (read them before running)
 deployments/     what was deployed on Onyx, with heights and tx hashes
