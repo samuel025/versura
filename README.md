@@ -13,7 +13,7 @@ Built in Gno, deployed on the Onyx testnet (`onyx-1`) for the Gnome Tavern hacka
 
 ## Honest data note
 
-The round linked above is a **demo round seeded by the project author**. Its 10 donor wallets (`nym-demodonor001` to `010`) and 6 invented projects (Mossgate Reading Room, Harbor Lights Co-op and so on) were created and funded by the author to show the mechanism. None of the projects is a real submission. One extra wallet belongs to the author's own Adena test account, so it is also not organic usage. **It is not organic usage** and is labeled that way on-chain (the round has `demo=true`), in the app, and here. No other team's project is listed without their consent.
+The round linked above is a **demo round seeded by the project author**. Its 10 donor wallets (`nym-demodonor001` to `010`) and 6 invented projects (Mossgate Reading Room, Harbor Lights Co-op and so on) were created and funded by the author to show the mechanism. None of the projects is a real submission. The earlier v0 round also has one gift from the author's own Adena test account, which is not organic usage either. **It is not organic usage** and is labeled that way on-chain (the round has `demo=true`), in the app, and here. No other team's project is listed without their consent.
 
 ## The idea in one example
 
