@@ -465,6 +465,27 @@ async function runVerify() {
   render();
 }
 
+const nf = (b) => BigInt(b).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+function replaySection(rp, round) {
+  const proj = rp.rows.map((r) => {
+    const terms = r.donors.map((x) => `<tr><td class="mono">${esc(x.addr.slice(0, 10))}…${esc(x.addr.slice(-4))}</td><td>${esc(nf(x.total))}</td><td>${esc(nf(x.term))}</td></tr>`).join("");
+    return `<details class="rp"><summary><b>${esc(r.name)}</b> <span class="muted">match ${esc(fmtGnot(r.match, { maxFrac: 6 }))}</span> <span class="rp-ok ${r.agrees ? "ok" : "bad"}">${r.agrees ? "matches the realm" : `realm says ${esc(fmtGnot(r.realmMatch, { maxFrac: 6 }))}`}</span></summary>
+      ${r.complete ? "" : `<p class="help-line bad">Not every donor was read for this project, so S and D below are the realm’s reported values, not recomputed.</p>`}
+      <table class="rp-t"><thead><tr><th>Donor</th><th>Gave (ugnot)</th><th>floor(10⁶ × √gave)</th></tr></thead><tbody>${terms || `<tr><td colspan="3">No donors</td></tr>`}</tbody></table>
+      <ol class="rp-steps">
+        <li>S = sum of the right-hand column = <b>${esc(nf(r.s))}</b></li>
+        <li>S² ÷ 10¹² (rounded down) = <b>${esc(nf(r.sq))}</b></li>
+        <li>D = money given = <b>${esc(nf(r.d))}</b> ugnot</li>
+        <li>excess E = max(0, S² ÷ 10¹² − D) = <b>${esc(nf(r.excess))}</b></li>
+        <li>match = floor(pool × E ÷ total E) = floor(${esc(nf(rp.pool))} × ${esc(nf(r.excess))} ÷ ${esc(nf(rp.totalExcess))}) = <b>${esc(nf(r.raw))}</b>${r.capped ? `, then capped to <b>${esc(nf(rp.cap))}</b>` : ""}</li>
+      </ol></details>`;
+  }).join("");
+  return `<section class="card-white replay"><h3>Replay, step by step</h3>
+    <p class="muted small">Everything below is integer arithmetic, rounded down, exactly as the realm does it. Pool ${esc(fmtGnot(rp.pool, { maxFrac: 6 }))} (${esc(nf(rp.pool))} ugnot), total excess ${esc(nf(rp.totalExcess))}${rp.cap !== null ? `, per-project cap ${esc(nf(rp.cap))} ugnot` : ""}. Open a project to see every term.</p>
+    ${proj}
+    <p class="fine-left">${rp.wholePoolReturned ? "No project has excess, so the whole pool is returned. " : ""}Allocated ${esc(nf(rp.allocated))} ugnot; unallocated remainder (rounding dust${rp.cap !== null ? " and cap excess" : ""}) ${esc(nf(rp.refund))} ugnot returns to the organizer.</p></section>`;
+}
+
 function verifyView() {
   const { round } = state, v = state.verify;
   if (!round) return errorView("That round doesn’t exist yet.");
@@ -488,6 +509,7 @@ function verifyView() {
     `<div class="vt"><span>${esc(x.name)}</span><span>${x.reported}</span><span>${esc(fmtGnot(x.p.donations, { maxFrac: 6 }))}</span><span>${esc(fmtGnot(x.p.match, { maxFrac: 6 }))}</span><span class="mono">${esc(x.p.payout.slice(0, 10))}…${esc(x.p.payout.slice(-4))}</span></div>`).join("")}</div>`;
   return shell(`<div class="vbanner ${tone}">${head}</div><ul class="vlist">${lines}</ul>
     ${round.status === "Open" ? `<p class="fine-left">This round is still open, so the matches are estimates that change as people give. Check again after it is finalized.</p>` : ""}${table}
+    ${replaySection(r.replay, round)}
     <div class="center" style="margin-top:14px"><button class="btn btn-ghost btn-sm" data-action="verify">Run it again</button></div>`);
 }
 

@@ -75,7 +75,7 @@ The same checks run from the command line against the public RPC, without our we
 node scripts/verify.mjs 2        # round 2, the finished demo round: 11 of 11 checks pass
 ```
 
-It exits 1 on a mismatch. A pass means the numbers are consistent with the published rules. It does not prove donors are different people (see the limits above). The checks are tested against tampered rounds (changed match, score, refund, cap violations) in `web/test/verify.test.mjs`.
+Add `--replay` to print every donor's term, each project's S, D, excess and the final split, step by step (the Verify page shows the same replay under the checks, with each project expandable). It exits 1 on a mismatch. A pass means the numbers are consistent with the published rules. It does not prove donors are different people (see the limits above). The checks are tested against tampered rounds (changed match, score, refund, cap violations) in `web/test/verify.test.mjs`.
 
 ## Fairness Lab
 
@@ -132,7 +132,7 @@ Plain HTML, CSS and ES modules in [`web/`](web/): no build step, no backend. It 
 ```sh
 cd web && npm run dev     # http://localhost:8080 (also runs the optional AI-explanation function, reads web/.env.local)
 cd web && npm run serve   # static files only
-cd web && npm test        # 46 tests: math, audit, advisor, verifier, fairness lab, explain function
+cd web && npm test        # 50 tests: math, audit, advisor, verifier, fairness lab, explain function
 ```
 
 Adena signing was tested with the real extension: a donation signed in Adena landed on Onyx and the preview matched the result. The app was also tested against a mock wallet and a local chain. Wallet flows for round creation, top-up and name registration use the same signing path.

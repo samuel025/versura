@@ -2,7 +2,7 @@
 // project's donor totals, and it recomputes everything with the same integer math and compares.
 // It never changes anything. A pass means "the numbers are consistent with the published rules",
 // not "the donors are real people".
-import { projectScore, excess, allocate } from "./qf.js";
+import { K, sqrtScaled, projectScore, excess, allocate } from "./qf.js";
 
 
 /**
@@ -81,7 +81,34 @@ export function verifyRound(round, donors, complete = new Map()) {
   }
 
   const failed = checks.filter((c) => c.status === "fail").length, skipped = checks.filter((c) => c.status === "skip").length;
-  return { checks, rows, ok: failed === 0, failed, skipped, passed: checks.length - failed - skipped };
+  return { checks, rows, ok: failed === 0, failed, skipped, passed: checks.length - failed - skipped, replay: replayRound(round, donors, complete) };
 }
 
 
+
+/**
+ * Step-by-step reconstruction of a round's matching from donor totals, using the same integer arithmetic as the realm.
+ * For each project: every donor's term floor(K*sqrt(total)), S = sum of terms, S^2/K^2, D, excess = max(0, S^2/K^2 - D).
+ * Then match = floor(pool * excess / total excess), capped once at pool*maxBps/10000 when a cap is set.
+ * A project whose donor list is incomplete uses the realm's reported S and D and says so (`complete: false`).
+ */
+export function replayRound(round, donors, complete = new Map()) {
+  const rows = round.projects.map((p) => {
+    const list = [...(donors.get(p.id) ?? new Map())].map(([addr, total]) => ({ addr, total, term: sqrtScaled(total) }));
+    const read = complete.get(p.id) !== false && list.length === p.donors;
+    const s = read ? list.reduce((a, x) => a + x.term, 0n) : p.s, d = read ? list.reduce((a, x) => a + x.total, 0n) : p.d;
+    const sq = (s * s) / (K * K);
+    return { id: p.id, name: p.name, donors: list, complete: read, s, d, sq, excess: excess(s, d), realmMatch: p.match };
+  });
+  const totalExcess = rows.reduce((a, r) => a + r.excess, 0n);
+  const cap = round.maxMatchBps > 0n ? (round.pool * round.maxMatchBps) / 10000n : null;
+  let allocated = 0n;
+  for (const r of rows) {
+    r.raw = totalExcess > 0n ? (round.pool * r.excess) / totalExcess : 0n;
+    r.capped = cap !== null && r.raw > cap;
+    r.match = r.capped ? cap : r.raw;
+    r.agrees = r.match === r.realmMatch;
+    allocated += r.match;
+  }
+  return { rows, pool: round.pool, totalExcess, cap, allocated, refund: round.pool - allocated, wholePoolReturned: totalExcess === 0n };
+}

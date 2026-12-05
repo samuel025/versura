@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Verify a Versura round from public chain data, without trusting the website.
-//   node scripts/verify.mjs <roundId> [--rpc URL] [--realm gno.land/r/...]
+//   node scripts/verify.mjs <roundId> [--replay] [--rpc URL] [--realm gno.land/r/...]
 // Exit code 0 = every check that could run passed, 1 = a check failed, 2 = could not read the chain.
 import { verifyRound } from "../web/js/verify.js";
 import { parseDonorRows } from "../web/js/audit.js";
@@ -34,6 +34,17 @@ try {
   const rep = verifyRound(round, donors, complete);
   console.log(`Round ${id}: ${round.name}  [${round.status}]  realm ${REALM}\n`);
   for (const c of rep.checks) console.log(`${{ pass: "PASS", fail: "FAIL", skip: "SKIP" }[c.status]}  ${c.label}${c.detail ? `\n      ${c.detail}` : ""}`);
+  if (args.includes("--replay")) {
+    const n = (b) => b.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","), rp = rep.replay;
+    console.log(`\nReplay (integer math, rounded down). pool ${n(rp.pool)} ugnot, total excess ${n(rp.totalExcess)}${rp.cap !== null ? `, per-project cap ${n(rp.cap)}` : ""}`);
+    for (const r of rp.rows) {
+      console.log(`\n${r.name}${r.complete ? "" : "  [donor list incomplete: using the realm's reported S and D]"}`);
+      for (const x of r.donors) console.log(`  ${x.addr}  gave ${n(x.total)}  term floor(1e6*sqrt) = ${n(x.term)}`);
+      console.log(`  S = ${n(r.s)}   S^2/1e12 = ${n(r.sq)}   D = ${n(r.d)}   excess = ${n(r.excess)}`);
+      console.log(`  match = floor(${n(rp.pool)} * ${n(r.excess)} / ${n(rp.totalExcess)}) = ${n(r.raw)}${r.capped ? `, capped to ${n(rp.cap)}` : ""}   realm says ${n(r.realmMatch)}   ${r.agrees ? "AGREES" : "DIFFERS"}`);
+    }
+    console.log(`\nallocated ${n(rp.allocated)}, refund ${n(rp.refund)}`);
+  }
   console.log(`\n${rep.passed} passed, ${rep.failed} failed, ${rep.skipped} skipped.`);
   console.log(rep.ok ? (rep.skipped ? "No check failed. Some could not run (see SKIP)." : "Everything recomputes exactly.") : "MISMATCH: do not trust this round's numbers.");
   process.exit(rep.ok ? 0 : 1);

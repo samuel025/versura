@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { verifyRound } from "../js/verify.js";
+import { verifyRound, replayRound } from "../js/verify.js";
 import { projectScore, excess, allocate } from "../js/qf.js";
 
 const G = 1_000_000n, A = (n) => "g1" + String(n).padStart(38, "a").slice(-38).replace(/[^a-z0-9]/g, "b");
@@ -87,4 +87,29 @@ test("fewer donors listed than the realm reports counts as incomplete even if th
   const r = verifyRound(round, donors);
   assert.equal(by(r).lists, "skip"); for (const id of ["cap", "min", "self", "donations", "scores"]) assert.equal(by(r)[id], "skip", id);
   assert.equal(r.ok, true); assert.ok(r.skipped >= 5);
+});
+
+test("replay reproduces every project's match and the refund, step by step", () => {
+  const { round, donors } = build({ lists });
+  const rp = replayRound(round, donors);
+  assert.ok(rp.rows.every((r) => r.agrees && r.complete)); assert.equal(rp.refund, round.refund);
+  for (const r of rp.rows) { assert.equal(r.s, r.donors.reduce((a, x) => a + x.term, 0n)); assert.equal(r.excess, r.sq > r.d ? r.sq - r.d : 0n); }
+  assert.equal(rp.totalExcess, rp.rows.reduce((a, r) => a + r.excess, 0n));
+  assert.equal(verifyRound(round, donors).replay.allocated, rp.allocated);
+});
+test("replay applies the per-project cap once and reports it", () => {
+  const { round, donors } = build({ lists, maxBps: 4000n });
+  const rp = replayRound(round, donors); assert.equal(rp.cap, (round.pool * 4000n) / 10000n);
+  assert.ok(rp.rows.some((r) => r.capped)); assert.ok(rp.rows.every((r) => r.agrees)); assert.equal(rp.refund, round.refund);
+});
+test("replay with no excess returns the whole pool, and flags a tampered match as disagreeing", () => {
+  const solo = build({ lists: [[5], [5]] }); const rp = replayRound(solo.round, solo.donors);
+  assert.equal(rp.wholePoolReturned, true); assert.equal(rp.refund, solo.round.pool);
+  const { round, donors } = build({ lists }); round.projects[0].match += 1n;
+  assert.equal(replayRound(round, donors).rows[0].agrees, false);
+});
+test("replay marks a project with an unread donor list and falls back to the realm's reported S and D", () => {
+  const { round, donors } = build({ lists }); round.projects[0].donors = 60;
+  const rp = replayRound(round, donors, new Map([[1, false]]));
+  assert.equal(rp.rows[0].complete, false); assert.equal(rp.rows[0].s, round.projects[0].s); assert.equal(rp.rows[1].complete, true);
 });
