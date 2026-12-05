@@ -12,6 +12,7 @@ import { verifyRound } from "./verify.js";
 import { SCENARIOS, sybilScenario, runScenario, POOL, whaleScenario } from "./lab.js";
 import { METHODS, compareMechanisms } from "./compare.js";
 import { impactReport, reportText } from "./report.js";
+import { validateSubmission, encodePrefill, decodePrefill, buildMessage, LIMITS } from "./submit.js";
 import { parseDonorRows, findClusters, clusterImpact } from "./audit.js";
 import { enhance, snapshot, initGlobal, burst, demoSection } from "./motion.js";
 
@@ -21,7 +22,7 @@ const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
 const app = $("#app");
 
 const isStatic = (r) => r?.name === "how" || r?.name === "lab";
-const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null, all: null, advice: null, verify: null, mech: null, report: null, donorCache: null };
+const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null, all: null, advice: null, verify: null, mech: null, report: null, donorCache: null, sub: { roundId: null, name: "", desc: "", payout: "", contact: "", consent: false, errors: {}, out: null }, prefill: null };
 
 /* ---------- data ---------- */
 async function loadRound(id) {
@@ -68,6 +69,7 @@ function header() {
     <nav class="nav" aria-label="Main">
       <a href="#/" data-nav="home">Round</a>
       <a href="#/rounds" data-nav="rounds">All rounds</a>
+      <a href="#/submit" data-nav="submit">Submit a project</a>
       <a href="#/new" data-nav="new">Start a round</a>
       <a href="#/how" data-nav="how">How it works</a>
       <a href="#/lab" data-nav="lab">Fairness Lab</a>
@@ -85,7 +87,7 @@ function footer() {
     <div class="foot-grid">
       <div><a class="brand" href="#/">${logoMark(28)}<span>Versura</span></a>
         <p class="muted small">Quadratic funding for Gno public goods. The matching is computed and paid on-chain, so anyone can recompute it. Built for the Gnome Tavern hackathon.</p></div>
-      <div><h4>Product</h4><a href="#/">Current round</a><a href="#/how">How it works</a><a href="#/lab">Fairness Lab</a><a href="${esc(CONFIG.faucet)}" target="_blank" rel="noopener">Testnet faucet</a></div>
+      <div><h4>Product</h4><a href="#/">Current round</a><a href="#/submit">Submit a project</a><a href="#/how">How it works</a><a href="#/lab">Fairness Lab</a><a href="${esc(CONFIG.faucet)}" target="_blank" rel="noopener">Testnet faucet</a></div>
       <div><h4>Verify</h4><a href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}" target="_blank" rel="noopener">Realm page on Onyx</a>
         ${CONFIG.repo ? `<a href="${esc(CONFIG.repo)}" target="_blank" rel="noopener">Source code</a>` : ""}<a href="#/how">Limits we state openly</a></div>
     </div>
@@ -136,6 +138,7 @@ const faq = [
   ["What does it cost to give?", `About ${COSTS.gasGnot} GNOT in network fees, plus a refundable storage deposit of roughly ${COSTS.storageGnot} GNOT the first time you back a project (measured on a local network, approximate).`],
   ["Is this real money?", "No. This is a testnet: GNOT here has no monetary value. The rounds you see are demos seeded by the project author with invented projects, and they are labeled that way. The mechanism and the code are real, which is what you can check."],
   ["Why use this instead of just sending money to a project?", "A direct gift only counts as much as its size. Here, a shared matching pool adds to projects with broad support, so many small gifts together can outweigh one large one. You also get a public record you can recompute, which a plain transfer does not give you."],
+  ["How do I get my project into a round?", "Open Submit a project, choose the round, and fill in your project name, a short description and the address that should receive the money. The page prepares a message and a link for the organizer, who reviews it and adds your project. Nothing is added automatically and Versura stores nothing about you."],
   ["Who can start a round?", "Anyone with a registered name. You put up the matching pool, write what the round funds, set the minimum gift and the per-person limit, and list projects with payout addresses. The rules are fixed once the round starts, and unused pool is returned to you at the end."],
   ["Can I check that a payout was fair?", "Yes. Open Verify on any round: your browser reads every donor's total from the chain and recomputes scores, matches, the refund and the books. There is also a one-line command that does the same without this website."],
   ["Do I need a name?", "Yes. Giving requires a name registered in the Gno user registry. It is free and takes one transaction; the app can do it for you."],
@@ -181,8 +184,9 @@ function rolesSection(round) {
   const role = (h, sub, items, cta, href, ext = false) => `<div class="card-navy role"><h3>${h}</h3><p class="muted">${sub}</p><ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>
     <a class="btn btn-primary" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ""}>${cta}</a></div>`;
   return `<section class="band-cream"><div class="wrap section"><h2 class="center">Pick your role</h2>
-    <div class="grid3 roles">
+    <div class="grid4 roles">
       ${role("I want to give", "Back what you believe in and watch the match grow.", ["Small gifts welcome (the demo rounds start at 0.1 GNOT)", "A free name, registered in one click", "See what your gift adds before you sign"], open ? "Back a project" : "See the round", `#/round/${round.id}`)}
+      ${role("I have a project", "Get your project in front of backers.", ["Pick the round and send the organizer your details", "You choose the payout address; nothing is listed without your say-so", "The organizer reviews and adds it in one click"], "Submit your project", "#/submit")}
       ${role("I run a community or fund", "Open a round for the projects you care about.", ["You set the pool, the minimum and the per-person limit", "Rules can’t be changed after the round starts", "Get an impact report you can share"], "Start a round", "#/new")}
       ${role("I build on Gno", "Don’t rewrite the math. Import it.", ["Pure package, integer-only, tested", "Nine test vectors cross-checked in two languages", "A complete example realm to copy"], "Open the starter kit", `${esc(CONFIG.repo)}/tree/main/examples/qf-starter`, true)}
     </div></div></section>`;
@@ -292,7 +296,7 @@ function roundView() {
     <a class="back" href="#/">← Home</a>
     <div class="round-head">
       <div><span class="pill ${open ? "pill-live" : ""}">${open ? "<i></i>" : ""}${esc(ph.label)}</span><h1 class="h-md">${esc(round.name)}</h1>
-        <p class="muted">Gifts from ${esc(fmtGnot(round.minDonation))} up to ${esc(fmtGnot(round.perDonorCap))} per person for each project${esc(cap)}.</p></div>
+        <p class="muted">Gifts from ${esc(fmtGnot(round.minDonation))} up to ${esc(fmtGnot(round.perDonorCap))} per person for each project${esc(cap)}.</p>${open ? `<p class="fine-left"><a class="link" href="#/submit/${round.id}">Have a project? Submit it to this round →</a></p>` : ""}</div>
       <div class="round-stats">${stat("matching pool", esc(fmtGnot(round.pool)))}${stat("given so far", esc(fmtGnot(round.totalDonated)))}${stat("projects", round.projects.length)}</div>
     </div>
     ${demoBanner(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${action}${advisorPanel(round, open)}${organizerTools(round, open)}
@@ -476,11 +480,11 @@ function organizerTools(round, open) {
   const topup = `<section class="card-white tool"><div><h3>Add to the matching pool</h3><p class="muted small">Sponsors can grow a running round. More money in the pool means a bigger match for everyone. Money the matching does not use goes back to the organizer.</p></div>
     <form class="inline-form" data-form="topup"><input class="input" name="amount" inputmode="decimal" value="5" aria-label="Amount in GNOT"><button class="btn btn-primary btn-sm" ${state.me ? "" : 'data-action="connect" type="button"'}>${state.me ? "Add GNOT" : "Connect wallet"}</button></form></section>`;
   const add = mine ? `<section class="card-white tool"><div><h3>Add a project</h3><p class="muted small">You are the organizer. Projects can be added until the round ends. The payout address receives the project’s gifts and match.</p></div>
-    <form class="stack-form" data-form="add-project"><input class="input" name="pname" placeholder="Project name" maxlength="80" required aria-label="Project name">
-      <textarea class="input" name="pdesc" rows="2" maxlength="400" placeholder="What will this project do? (up to 400 characters)" aria-label="Project description"></textarea>
-      <input class="input" name="payout" placeholder="Payout address (g1…)" value="${esc(state.me)}" required pattern="g1[a-z0-9]{38}" aria-label="Payout address">
+    <form class="stack-form" data-form="add-project"><input class="input" name="pname" placeholder="Project name" maxlength="80" required aria-label="Project name" value="${esc(state.prefill?.name ?? "")}">
+      <textarea class="input" name="pdesc" rows="2" maxlength="400" placeholder="What will this project do? (up to 400 characters)" aria-label="Project description">${esc(state.prefill?.desc ?? "")}</textarea>
+      <input class="input" name="payout" placeholder="Payout address (g1…)" value="${esc(state.prefill?.payout ?? state.me)}" required pattern="g1[a-z0-9]{38}" aria-label="Payout address">
       <button class="btn btn-primary btn-sm">Add project</button></form></section>` : "";
-  return `<div class="tools">${add}${topup}</div>`;
+  return `${prefillBanner(round)}<div class="tools">${add}${topup}</div>`;
 }
 
 /* ---------- advisor: where would my gift help most? ---------- */
@@ -737,6 +741,71 @@ function labMechCard() {
     <p class="muted">The “whale plus community” donations, no limits, run through three ways to split 100 GNOT. Look at who wins under each, and at the stress tests below.</p>${mechTable(out)}</section>`;
 }
 
+/* ---------- submit your project ---------- */
+function prefillBanner(round) {
+  const pf = state.prefill; if (!pf) return "";
+  const open = round.status === "Open", mine = state.me && state.me === round.organizer;
+  const dup = round.projects.some((p) => p.payout === pf.payout);
+  const who = round.organizerName || short(round.organizer);
+  const next = !open ? `This round is no longer open, so the project can’t be added.`
+    : dup ? `A project with this payout address is already in the round.`
+    : mine ? `Check with the team that they control this payout address: <b>projects can’t be edited or removed</b> once added. Then press <b>Add project</b> below; the form is already filled in.`
+    : state.me ? `Only the organizer (${esc(who)}) can add it. Send them this link.`
+    : `Only the organizer (${esc(who)}) can add it. If that’s you, connect the organizer wallet to review and add it.`;
+  return `<section class="card-white prefill"><span class="pill">Project submission</span><h3>${esc(pf.name)}</h3>${pf.desc ? `<p>${esc(pf.desc)}</p>` : ""}
+    <p class="small">Payout address: <code>${esc(pf.payout)}</code></p><p class="${dup || !open ? "help-line bad" : "muted small"}">${next}</p>
+    ${!state.me && open && !dup ? `<button class="btn btn-primary btn-sm" data-action="connect">Connect wallet</button>` : ""}
+    <p class="fine-left">This came from a link, so treat it like any message from a stranger: it is not verified by Versura.</p></section>`;
+}
+
+function submitView() {
+  const all = state.all, tip = state.tip, s = state.sub;
+  const head = `<div class="center narrow"><span class="pill">Submit a project</span><h1 class="h-md">Get your project into a round</h1>
+    <p class="lead">Pick the round, tell us about your project, and send the organizer the message this page prepares. <b>Only the round’s organizer can add a project</b>, so nothing is listed until they do it. Nothing you type here is stored or sent anywhere by Versura.</p></div>`;
+  if (!all) return `<main class="wrap section narrow">${head}<p class="center muted" style="margin-top:28px">Loading rounds…</p></main>`;
+  const open = all.filter((r) => phase(r, tip).key === "open");
+  if (!open.length) return `<main class="wrap section narrow">${head}<div class="empty">${emptyArt()}<p class="muted">No round is open for projects right now. Rounds accept projects until they end.</p><a class="btn btn-primary" href="#/new">Start a round</a></div></main>`;
+  const wanted = s.roundId ?? state.route.id, chosen = open.find((r) => r.id === wanted) ?? open[0];
+  const missing = state.route.id && !open.some((r) => r.id === state.route.id) ? `<p class="help-line bad">Round #${state.route.id} isn’t open for submissions, so pick another below.</p>` : "";
+  const err = (k) => (s.errors[k] ? `<small class="field-err">${esc(s.errors[k])}</small>` : "");
+  const f = (label, input, k, help = "") => `<label class="field"><span>${label}</span>${input}${help ? `<small class="muted">${help}</small>` : ""}${err(k)}</label>`;
+  const opts = open.map((r) => `<option value="${r.id}" ${r.id === chosen.id ? "selected" : ""}>#${r.id} · ${esc(r.name)}${r.organizerName ? ` · by ${esc(r.organizerName)}` : ""}${r.demo ? " · demo" : ""} · ${esc(phase(r, tip).label.replace("Open · ", ""))}</option>`).join("");
+  const blurb = (chosen.description || "").length > 220 ? chosen.description.slice(0, 220) + "…" : chosen.description || "";
+  const link = s.out ? s.out.link : "";
+  const outBlock = s.out ? `<section class="card-white sub-out" id="sub-out"><h3>Ready to send</h3>
+      <p class="muted small">Send this to the organizer (${esc(chosen.organizerName || short(chosen.organizer))}), for example where the round was announced. They open the link, check it, and add your project.</p>
+      <textarea class="input" readonly rows="11" aria-label="Message for the organizer">${esc(s.out.message)}</textarea>
+      <div class="cta-row"><button class="btn btn-primary btn-sm" data-action="sub-copy-msg">Copy message</button><button class="btn btn-ghost btn-sm" data-action="sub-copy-link">Copy organizer link only</button></div>
+      <ol class="small sub-steps"><li>The organizer reviews your submission and adds the project.</li><li>Check the round page to see it listed, then tell people to back it.</li><li>Gifts and matching reach your payout address when the round is paid out. Double-check the address: <b>it can’t be changed afterwards</b>.</li></ol></section>` : "";
+  return `<main class="wrap section narrow">${head}${missing}
+    <form class="card-white form-card" data-form="submit" style="margin-top:24px" novalidate>
+      ${f("Round", `<select class="input" data-sub="round" name="round">${opts}</select>`, "round", "Only rounds that are still open can take projects.")}
+      <div class="sub-round"><b>${esc(chosen.name)}</b> <span class="muted small">· pool ${esc(fmtGnot(chosen.pool))} · gifts ${esc(fmtGnot(chosen.minDonation))} to ${esc(fmtGnot(chosen.perDonorCap))} per person · ${chosen.projects.length} ${chosen.projects.length === 1 ? "project" : "projects"} so far</span>
+        ${blurb ? `<p class="muted small">${esc(blurb)}</p>` : ""}${chosen.demo ? demoBanner(chosen) : `<p class="fine-left">Versura does not vet organizers. Make sure you know who runs this round before you submit.</p>`}</div>
+      ${f("Project name", `<input class="input" data-sub="name" name="name" maxlength="${LIMITS.name}" value="${esc(s.name)}" autocomplete="off" placeholder="e.g. Lamplight Library Nights">`, "name")}
+      ${f("What will it do?", `<textarea class="input" data-sub="desc" name="desc" rows="3" maxlength="${LIMITS.desc}" placeholder="One or two sentences backers will read.">${esc(s.desc)}</textarea>`, "desc", `Up to ${LIMITS.desc} characters.`)}
+      ${f("Payout address", `<input class="input mono" data-sub="payout" name="payout" value="${esc(s.payout)}" autocomplete="off" spellcheck="false" placeholder="g1…">`, "payout", "The address that receives your project’s gifts and matching. Use one you control; it can’t be changed after the project is added.")}
+      ${state.me ? `<div><button type="button" class="btn btn-ghost btn-sm" data-action="sub-use-me">Use my connected wallet (${esc(short(state.me))})</button></div>` : ""}
+      ${f("How can the organizer reach you? (optional)", `<input class="input" data-sub="contact" name="contact" maxlength="${LIMITS.contact}" value="${esc(s.contact)}" autocomplete="off" placeholder="e.g. a Discord handle">`, "contact", "Only included in the message you copy.")}
+      <label class="check"><input type="checkbox" data-sub="consent" name="consent" ${s.consent ? "checked" : ""}> <span>I control this payout address and agree to my project being listed in this round.</span></label>${err("consent")}${err("round")}
+      <button class="btn btn-primary btn-lg">Prepare my submission</button></form>${outBlock}</main>`;
+}
+
+function prepareSubmission() {
+  const s = state.sub, all = state.all || [], open = all.filter((r) => phase(r, state.tip).key === "open");
+  const round = open.find((r) => r.id === (s.roundId ?? state.route.id)) ?? open[0];
+  if (!round) return;
+  const v = validateSubmission({ name: s.name, desc: s.desc, payout: s.payout, contact: s.contact, consent: s.consent }, round);
+  s.roundId = round.id; s.errors = v.errors; s.out = null;
+  if (v.ok) {
+    const link = `${location.origin}${location.pathname}#/round/${round.id}?${encodePrefill(v.clean)}`;
+    s.out = { link, message: buildMessage({ round, sub: v.clean, link }) };
+  }
+  render();
+  if (v.ok) $("#sub-out")?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+async function copyText(text, ok) { try { await navigator.clipboard.writeText(text); toast(ok); } catch { toast("Could not copy. Select the text and copy it by hand."); } }
+
 function howView() {
   return `
   <main class="wrap section">
@@ -911,6 +980,9 @@ document.addEventListener("click", async (ev) => {
   else if (a === "mech") runMech();
   else if (a === "report") runReport();
   else if (a === "report-copy") copyReport();
+  else if (a === "sub-use-me") { state.sub.payout = state.me; state.sub.out = null; render(); }
+  else if (a === "sub-copy-msg") copyText(state.sub.out?.message ?? "", "Message copied.");
+  else if (a === "sub-copy-link") copyText(state.sub.out?.link ?? "", "Link copied.");
   else if (a === "advisor-explain") explainAdvice();
   else if (a === "reload-mine") { state.mine = null; render(); }
   else if (a === "register-inline") registerInline();
@@ -925,6 +997,16 @@ document.addEventListener("click", async (ev) => {
   }
 });
 
+document.addEventListener("input", (ev) => {
+  const k = ev.target?.dataset?.sub; if (!k || k === "round") return;
+  state.sub[k] = ev.target.type === "checkbox" ? ev.target.checked : ev.target.value;
+  if (state.sub.out) { state.sub.out = null; $("#sub-out")?.remove(); } // edited after preparing: the old message is stale
+  if (state.sub.errors[k]) { delete state.sub.errors[k]; ev.target.closest(".field")?.querySelector(".field-err")?.remove(); }
+});
+document.addEventListener("change", (ev) => {
+  if (ev.target?.dataset?.sub !== "round") return;
+  state.sub.roundId = Number(ev.target.value); state.sub.out = null; state.sub.errors = {}; render();
+});
 dlg.addEventListener("input", (ev) => {
   if (ev.target.id === "d-amount") { dstate.amount = ev.target.value; const pos = ev.target.selectionStart; renderDonate(); const i = $("#d-amount"); i.focus(); i.setSelectionRange(pos, pos); }
 });
@@ -957,13 +1039,14 @@ async function handleForms(form) {
       await callRealm("TopUpPool", [state.round.id], `${amt}ugnot`); toast("Added to the pool. Thank you!"); setTimeout(() => refresh(true), 1500);
     } else if (kind === "add-project") {
       if (!/^g1[a-z0-9]{38}$/.test(v("payout"))) return toast("The payout address should start with g1 and be 40 characters.");
-      await callRealm("AddProject", [state.round.id, v("pname"), v("pdesc"), v("payout")]); toast("Project added."); form.reset(); setTimeout(() => refresh(true), 1500);
+      await callRealm("AddProject", [state.round.id, v("pname"), v("pdesc"), v("payout")]); toast("Project added."); form.reset(); if (state.prefill) { state.prefill = null; history.replaceState(null, "", `${location.pathname}#/round/${state.round.id}`); } setTimeout(() => refresh(true), 1500);
     }
   } catch (e) { fail(explain(e.message)); }
 }
 
 document.addEventListener("submit", async (ev) => {
   const adv = ev.target.closest("[data-form=advisor]"); if (adv) { ev.preventDefault(); return runAdvisor(adv); }
+  const sf = ev.target.closest("[data-form=submit]"); if (sf) { ev.preventDefault(); return prepareSubmission(); }
   const nf = ev.target.closest("[data-form=new-round]"), tf = ev.target.closest("[data-form=topup]"), af = ev.target.closest("[data-form=add-project]");
   if (nf || tf || af) { ev.preventDefault(); return handleForms(nf || tf || af); }
   const f = ev.target.closest("[data-form=register]"); if (!f) return;
@@ -977,8 +1060,13 @@ document.addEventListener("submit", async (ev) => {
 
 /* ---------- routing and render ---------- */
 function parseRoute() {
-  const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  const raw = location.hash.replace(/^#\/?/, ""), qi = raw.indexOf("?");
+  const parts = (qi < 0 ? raw : raw.slice(0, qi)).split("/").filter(Boolean);
+  return { ...routeFor(parts), q: new URLSearchParams(qi < 0 ? "" : raw.slice(qi + 1)) };
+}
+function routeFor(parts) {
   if (parts[0] === "how") return { name: "how" };
+  if (parts[0] === "submit") return { name: "submit", id: Number(parts[1]) || 0 };
   if (parts[0] === "lab") return { name: "lab" };
   if (parts[0] === "me") return { name: "me" };
   if (parts[0] === "rounds") return { name: "rounds" };
@@ -993,11 +1081,11 @@ function render() {
   let body;
   if (state.loading && !state.round && !isStatic(r)) body = skeleton();
   else if (state.error && !isStatic(r)) body = errorView(state.error);
-  else body = r.name === "lab" ? labView() : r.name === "how" ? howView() : r.name === "me" ? meView() : r.name === "rounds" ? roundsView() : r.name === "new" ? newRoundView() : r.name === "round" ? roundView() : r.name === "results" ? resultsView() : r.name === "verify" ? verifyView() : homeView();
+  else body = r.name === "submit" ? submitView() : r.name === "lab" ? labView() : r.name === "how" ? howView() : r.name === "me" ? meView() : r.name === "rounds" ? roundsView() : r.name === "new" ? newRoundView() : r.name === "round" ? roundView() : r.name === "results" ? resultsView() : r.name === "verify" ? verifyView() : homeView();
   const skel = state.loading && !state.round && !isStatic(r);
   snapshot(app);
   app.innerHTML = header() + body + footer();
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (["how", "me", "rounds", "new", "lab"].includes(r.name) ? r.name : "home")));
+  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (["how", "me", "rounds", "new", "lab", "submit"].includes(r.name) ? r.name : "home")));
   if (r.name === "how") wireExplorer();
   if (r.name === "lab") wireLab();
   enhance(app, state.fresh && !skel);
@@ -1010,8 +1098,8 @@ async function refresh(force = false) {
   if (isStatic(r)) return render();
   if (force) { state.loading = !state.round; render(); }
   try {
-    const { round, tip, count } = await loadRound(["home", "me", "rounds", "new"].includes(r.name) ? 0 : r.id);
-    if (r.name === "rounds") state.all = await getRounds();
+    const { round, tip, count } = await loadRound(["home", "me", "rounds", "new", "submit"].includes(r.name) ? 0 : r.id);
+    if (r.name === "rounds" || r.name === "submit") state.all = await getRounds();
     // Background polls only redraw when the data really changed, and never while the visitor is typing.
     const sig = JSON.stringify([round, round ? phase(round, tip).key : "", count, state.all], (_, v) => (typeof v === "bigint" ? v.toString() : v));
     const typing = document.activeElement?.closest?.("#app") && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
@@ -1029,6 +1117,8 @@ async function refresh(force = false) {
 
 function onRoute() {
   state.route = parseRoute(); state.round = null; state.compare = false; state.fresh = true; state.mine = null; state.audit = null; state.advice = null; state.verify = null; state.mech = null; state.report = null; state.donorCache = null;
+  state.prefill = state.route.name === "round" ? decodePrefill(state.route.q) : null;
+  if (state.route.name === "submit" && state.route.id) { state.sub.roundId = state.route.id; state.sub.out = null; }
   window.scrollTo(0, 0);
   refresh(true);
 }
