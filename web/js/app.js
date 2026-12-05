@@ -8,6 +8,7 @@ import {
 import { iconGive, iconCrowd, iconCheck, logoMark, emptyArt } from "./art.js";
 import { sampleRound, sampleTip } from "./fixture.js";
 import { rankProjects } from "./advisor.js";
+import { verifyRound } from "./verify.js";
 import { parseDonorRows, findClusters, clusterImpact } from "./audit.js";
 import { enhance, snapshot, initGlobal, burst, demoSection } from "./motion.js";
 
@@ -16,7 +17,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
 const app = $("#app");
 
-const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null, all: null, advice: null };
+const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null, all: null, advice: null, verify: null };
 
 /* ---------- data ---------- */
 async function loadRound(id) {
@@ -239,7 +240,7 @@ function resultsView() {
       <div class="round-stats">${stat("paid to projects", esc(fmtGnot(totalPaid)))}${stat("returned to organizer", esc(fmtGnot(round.refund)))}</div></div>
     ${demoBanner(round)}
     <div class="toolbar"><button class="btn btn-ghost btn-sm" data-action="toggle-compare">${compare ? "Hide" : "Show"}: what if money alone decided?</button>
-      <button class="btn btn-ghost btn-sm" data-action="share">Share this page</button></div>
+      <a class="btn btn-ghost btn-sm" href="#/verify/${round.id}">Verify this round</a><button class="btn btn-ghost btn-sm" data-action="share">Share this page</button></div>
     <div class="results">
       ${ps.map((p) => `
       <div class="res-row card-navy">
@@ -253,7 +254,7 @@ function resultsView() {
     <div class="legend"><span><i class="given"></i>Given by backers</span><span><i class="matched"></i>Matching</span></div>
     ${auditPanel()}
     <div class="card-white check"><b>The books balance, to the last micro-GNOT.</b> Pool ${esc(fmtGnot(round.pool, { maxFrac: 6 }))} + gifts ${esc(fmtGnot(round.totalDonated, { maxFrac: 6 }))} = payouts ${esc(fmtGnot(totalPaid, { maxFrac: 6 }))} + returned ${esc(fmtGnot(round.refund, { maxFrac: 6 }))}.
-      <a class="link" target="_blank" rel="noopener" href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}:round/${round.id}/results">Verify on-chain →</a></div>
+      <a class="link" target="_blank" rel="noopener" href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}:round/${round.id}/results">Verify on-chain →</a> <a class="link" href="#/verify/${round.id}">Recompute it yourself →</a></div>
   </main>`;
 }
 
@@ -446,6 +447,47 @@ async function explainAdvice() {
   render();
 }
 
+/* ---------- verify: recompute a round from public data ---------- */
+async function runVerify() {
+  const round = state.round; if (!round) return;
+  state.verify = { roundId: round.id, loading: true }; render();
+  try {
+    const donors = new Map(), complete = new Map();
+    await Promise.all(round.projects.map(async (p) => {
+      const { rows, partial } = parseDonorRows(await qrender(`round/${round.id}/project/${p.id}`));
+      donors.set(p.id, new Map(rows)); complete.set(p.id, !partial);
+    }));
+    state.verify = { roundId: round.id, loading: false, report: verifyRound(round, donors, complete), at: round.endHeight };
+  } catch { state.verify = { roundId: round.id, loading: false, error: "Could not read the donor lists from the chain. Try again in a moment." }; }
+  render();
+}
+
+function verifyView() {
+  const { round } = state, v = state.verify;
+  if (!round) return errorView("That round doesn’t exist yet.");
+  const cmd = `node scripts/verify.mjs ${round.id}`;
+  const shell = (inner) => `<main class="wrap section narrow"><a class="back" href="#/round/${round.id}${round.status !== "Open" ? "/results" : ""}">← ${round.status !== "Open" ? "Results" : "Round"}</a>
+    <div class="center"><span class="pill">Verify</span><h1 class="h-md">Check the numbers yourself</h1>
+    <p class="lead">${esc(round.name)}: every donor’s total is read from the chain and the whole payout is recomputed in your browser with the same integer math the realm uses.</p></div>${demoBanner(round)}${inner}
+    <section class="card-white verify-how"><h3>Do it without trusting this website</h3>
+      <p class="muted small">The same checks run from a command line, straight against the public RPC. It exits with an error if anything does not match.</p>
+      <pre class="code">git clone ${esc(CONFIG.repo)}\ncd versura\n${esc(cmd)}</pre>
+      <p class="fine-left">A pass means the numbers are consistent with the published rules. It does not prove the donors are different people: that is the limit of any registered-name gate (Sybil mitigation, not Sybil resistance).
+      The <a class="link" href="#/round/${round.id}">audit panel</a> looks at that side.</p></section></main>`;
+  if (!v || v.roundId !== round.id || v.loading) return shell(`<p class="center muted">Reading every project’s donor list and recomputing…</p>`);
+  if (v.error) return shell(`<p class="help-line bad center">${esc(v.error)}</p><div class="center"><button class="btn btn-ghost" data-action="verify">Try again</button></div>`);
+  const r = v.report, tone = !r.ok ? "bad" : r.skipped ? "warn" : "good";
+  const head = !r.ok ? `<b>Mismatch.</b> ${r.failed} check${r.failed === 1 ? "" : "s"} failed. Do not trust this round’s numbers until it is explained.`
+    : r.skipped ? `<b>No check failed.</b> ${r.skipped} could not run (see below), so this is not a full pass.` : `<b>Everything recomputes exactly.</b> All ${r.passed} checks passed.`;
+  const chip = { pass: "PASS", fail: "FAIL", skip: "SKIP" };
+  const lines = r.checks.map((c) => `<li class="vc ${c.status}"><span class="vchip">${chip[c.status]}</span><div><b>${esc(c.label)}</b>${c.detail ? `<small>${esc(c.detail)}</small>` : ""}</div></li>`).join("");
+  const table = `<div class="vtable"><div class="vt head"><span>Project</span><span>Backers</span><span>Given</span><span>Match (realm)</span><span>Payout address</span></div>${r.rows.map((x) =>
+    `<div class="vt"><span>${esc(x.name)}</span><span>${x.reported}</span><span>${esc(fmtGnot(x.p.donations, { maxFrac: 6 }))}</span><span>${esc(fmtGnot(x.p.match, { maxFrac: 6 }))}</span><span class="mono">${esc(x.p.payout.slice(0, 10))}…${esc(x.p.payout.slice(-4))}</span></div>`).join("")}</div>`;
+  return shell(`<div class="vbanner ${tone}">${head}</div><ul class="vlist">${lines}</ul>
+    ${round.status === "Open" ? `<p class="fine-left">This round is still open, so the matches are estimates that change as people give. Check again after it is finalized.</p>` : ""}${table}
+    <div class="center" style="margin-top:14px"><button class="btn btn-ghost btn-sm" data-action="verify">Run it again</button></div>`);
+}
+
 function howView() {
   return `
   <main class="wrap section">
@@ -616,6 +658,7 @@ document.addEventListener("click", async (ev) => {
   else if (a === "confirm-donate") confirmDonate();
   else if (a === "retry") refresh(true);
   else if (a === "audit") runAudit();
+  else if (a === "verify") runVerify();
   else if (a === "advisor-explain") explainAdvice();
   else if (a === "reload-mine") { state.mine = null; render(); }
   else if (a === "register-inline") registerInline();
@@ -687,6 +730,7 @@ function parseRoute() {
   if (parts[0] === "me") return { name: "me" };
   if (parts[0] === "rounds") return { name: "rounds" };
   if (parts[0] === "new") return { name: "new" };
+  if (parts[0] === "verify" && parts[1]) return { name: "verify", id: Number(parts[1]) };
   if (parts[0] === "round" && parts[1]) return { name: parts[2] === "results" ? "results" : "round", id: Number(parts[1]) };
   return { name: "home" };
 }
@@ -696,7 +740,7 @@ function render() {
   let body;
   if (state.loading && !state.round && r.name !== "how") body = skeleton();
   else if (state.error && r.name !== "how") body = errorView(state.error);
-  else body = r.name === "how" ? howView() : r.name === "me" ? meView() : r.name === "rounds" ? roundsView() : r.name === "new" ? newRoundView() : r.name === "round" ? roundView() : r.name === "results" ? resultsView() : homeView();
+  else body = r.name === "how" ? howView() : r.name === "me" ? meView() : r.name === "rounds" ? roundsView() : r.name === "new" ? newRoundView() : r.name === "round" ? roundView() : r.name === "results" ? resultsView() : r.name === "verify" ? verifyView() : homeView();
   const skel = state.loading && !state.round && r.name !== "how";
   snapshot(app);
   app.innerHTML = header() + body + footer();
@@ -721,6 +765,7 @@ async function refresh(force = false) {
     Object.assign(state, { round, tip, count, error: "", loading: false });
     if (unchanged || (!force && typing)) return;
     state.sig = sig;
+    if (r.name === "verify" && round && !state.verify) { render(); return runVerify(); }
   } catch (e) {
     state.error = CONFIG.realm.includes("versura") ? "The network or realm didn’t answer. Check your connection and try again." : String(e.message);
     state.loading = false;
@@ -729,7 +774,7 @@ async function refresh(force = false) {
 }
 
 function onRoute() {
-  state.route = parseRoute(); state.round = null; state.compare = false; state.fresh = true; state.mine = null; state.audit = null; state.advice = null;
+  state.route = parseRoute(); state.round = null; state.compare = false; state.fresh = true; state.mine = null; state.audit = null; state.advice = null; state.verify = null;
   window.scrollTo(0, 0);
   refresh(true);
 }

@@ -57,6 +57,18 @@ For each project, take the square root of every donor's total gift, add those up
 
 Read helpers: `RoundInfo`, `ProjectInfo`, `DonorTotal`, `RoundCount`, and `Render()` pages (`round/<id>`, `round/<id>/results`, `round/<id>/json`, `how`).
 
+## Verify a round yourself
+
+Every round has a **Verify** page (`#/verify/<id>`) that reads each project's donor totals from the chain and recomputes the whole outcome with the same integer math the realm uses: scores, matches, refund, per-person limits, the payout-address rule and the books (`pool + donations = payouts + refund`). It reports PASS / FAIL / SKIP per check and never marks a check it could not run as a pass (for example when a donor list is too long to read in full).
+
+The same checks run from the command line against the public RPC, without our website:
+
+```
+node scripts/verify.mjs 2        # round 2, the finished demo round: 11 of 11 checks pass
+```
+
+It exits 1 on a mismatch. A pass means the numbers are consistent with the published rules. It does not prove donors are different people (see the limits above). The checks are tested against tampered rounds (changed match, score, refund, cap violations) in `web/test/verify.test.mjs`.
+
 ## Where would my gift help most?
 
 On an open round, a panel ranks projects by how much matching your gift would add to each, using the realm's own math in the browser. It is an estimate: matches change as others give. An optional AI explanation (Gemini, through a server-side function with the key kept out of the browser) can put the numbers in plain words. The numbers are never computed by the AI. Setup: [`docs/gemini-setup.md`](docs/gemini-setup.md).

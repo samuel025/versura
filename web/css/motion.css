@@ -150,3 +150,12 @@ dialog[open]::backdrop { animation: fadeIn .3s ease; }
 .adv-row.top { background: var(--wash); outline: 2px solid var(--sky); } .adv-tag { font-size: 12px; font-weight: 700; color: #5c4400; background: #fff3cd; border-radius: 20px; padding: 3px 10px; }
 .adv-text { background: var(--wash); border-radius: 16px; padding: 12px 16px; margin: 6px 0; }
 @media (max-width: 760px) { .adv-row { grid-template-columns: 1fr; gap: 4px; } }
+
+/* verify */
+.vbanner { border-radius: 20px; padding: 16px 22px; margin: 18px 0; font-size: 17px; } .vbanner.good { background: #e3f7e8; color: #14532d; } .vbanner.warn { background: #fff3cd; color: #5c4400; } .vbanner.bad { background: #fde2e2; color: #7f1d1d; }
+.vlist { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 8px; }
+.vc { display: grid; grid-template-columns: 62px 1fr; gap: 12px; align-items: start; background: var(--cream); border-radius: 14px; padding: 10px 14px; } .vc small { display: block; color: var(--muted, #5b6472); margin-top: 2px; word-break: break-word; }
+.vchip { font-size: 12px; font-weight: 800; letter-spacing: .04em; text-align: center; border-radius: 20px; padding: 4px 0; } .vc.pass .vchip { background: #c9f0d3; color: #14532d; } .vc.fail .vchip { background: #f8c9c9; color: #7f1d1d; } .vc.skip .vchip { background: #ffe9a8; color: #5c4400; }
+.vtable { display: grid; gap: 6px; margin-top: 8px; } .vt { display: grid; grid-template-columns: 1.6fr .6fr 1fr 1fr 1.2fr; gap: 10px; padding: 8px 14px; border-radius: 12px; background: var(--cream); font-size: 14px; } .vt.head { background: transparent; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted, #5b6472); }
+.verify-how { margin-top: 24px; padding: 22px 24px; } .code { background: #0f172a; color: #e2e8f0; padding: 12px 16px; border-radius: 12px; overflow-x: auto; font-size: 13px; white-space: pre; }
+@media (max-width: 760px) { .vt { grid-template-columns: 1fr 1fr; } .vt.head { display: none; } }

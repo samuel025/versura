@@ -1,0 +1,84 @@
+// Independent round verifier. Pure and read-only: give it a round as the realm reports it plus every
+// project's donor totals, and it recomputes everything with the same integer math and compares.
+// It never changes anything. A pass means "the numbers are consistent with the published rules",
+// not "the donors are real people".
+import { projectScore, excess, allocate } from "./qf.js";
+
+
+/**
+ * round: RoundJSON fields as BigInt where amounts (see chain.getRound).
+ * donors: Map(projectId -> Map(address -> ugnot)); complete: Map(projectId -> boolean) whether the list was read in full.
+ * Returns { checks: [{id, label, status: "pass"|"fail"|"skip", detail}], rows, ok, failed, skipped }.
+ */
+export function verifyRound(round, donors, complete = new Map()) {
+  const checks = [], add = (id, label, status, detail = "") => checks.push({ id, label, status, detail });
+  const closed = round.status !== "Open";
+  const ps = round.projects;
+  const full = (p) => complete.get(p.id) !== false && donors.has(p.id);
+  const allFull = ps.every(full);
+
+  // Per-project recomputation from donor totals.
+  const rows = ps.map((p) => {
+    const totals = [...(donors.get(p.id)?.values() ?? [])];
+    const { s, d } = projectScore(totals);
+    return { id: p.id, name: p.name, listed: totals.length, reported: p.donors, s, d, donorsComplete: full(p), p };
+  });
+
+  // 1. Donor lists were read in full.
+  const partial = rows.filter((r) => !r.donorsComplete || r.listed !== r.reported);
+  add("lists", "Every donor list was read in full", partial.length ? "skip" : "pass",
+    partial.length ? `${partial.map((r) => `${r.name} (read ${r.listed} of ${r.reported})`).join("; ")}. Checks that need every donor are skipped, not passed.` : `${rows.reduce((a, r) => a + r.listed, 0)} donor totals across ${rows.length} projects.`);
+
+  // 2. Donations and scores per project.
+  const dBad = rows.filter((r) => r.donorsComplete && r.listed === r.reported && r.d !== r.p.donations);
+  add("donations", "Each project's donations equal the sum of its donors' totals", !allFull ? "skip" : dBad.length ? "fail" : "pass",
+    dBad.map((r) => `${r.name}: donors sum to ${r.d}, realm says ${r.p.donations}`).join("; "));
+  const sBad = rows.filter((r) => r.donorsComplete && r.listed === r.reported && r.s !== r.p.s);
+  add("scores", "Each project's score S equals the sum of floor(1,000,000 × √donor total)", !allFull ? "skip" : sBad.length ? "fail" : "pass",
+    sBad.map((r) => `${r.name}: recomputed ${r.s}, realm says ${r.p.s}`).join("; "));
+  const tot = ps.reduce((a, p) => a + p.donations, 0n);
+  add("totalDonated", "Round total donated equals the sum over projects", tot === round.totalDonated ? "pass" : "fail",
+    tot === round.totalDonated ? "" : `projects sum to ${tot}, round says ${round.totalDonated}`);
+
+  // 3. Rules: per-donor limits and the payout-address rule.
+  const over = [], under = [], selfFund = [];
+  for (const r of rows) for (const [addr, u] of donors.get(r.id) ?? []) {
+    if (u > round.perDonorCap) over.push(`${r.name}: ${addr.slice(0, 8)}…`);
+    if (u < round.minDonation) under.push(`${r.name}: ${addr.slice(0, 8)}…`);
+    if (addr === r.p.payout) selfFund.push(r.name);
+  }
+  add("cap", "No donor is over the per-donor cap on any project", over.length ? "fail" : "pass", over.join("; "));
+  add("min", "No donor total is under the minimum donation", under.length ? "fail" : "pass", under.join("; "));
+  add("self", "No project's payout address gave to its own project", !allFull ? "skip" : selfFund.length ? "fail" : "pass", selfFund.join("; "));
+
+  // 4. Matching: recompute from the donors (when complete) and compare.
+  const ex = rows.map((r) => (allFull ? excess(r.s, r.d) : excess(r.p.s, r.p.d)));
+  const { matches, refund } = allocate(round.pool, ex, round.maxMatchBps);
+  const mBad = rows.filter((r, i) => r.p.match !== matches[i]);
+  const basis = allFull ? "from the donor totals" : "from the realm's reported scores (donor lists incomplete)";
+  add("match", closed ? `Every project's match equals the recomputed split (${basis})` : `Current estimates equal the recomputed split (${basis})`,
+    mBad.length ? "fail" : "pass", mBad.map((r) => `${r.name}: recomputed ${matches[rows.indexOf(r)]}, realm says ${r.p.match}`).join("; "));
+  if (round.maxMatchBps > 0n) {
+    const cap = (round.pool * round.maxMatchBps) / 10000n, hit = ps.filter((p) => p.match > cap);
+    add("projcap", "No project's match is over the per-project cap", hit.length ? "fail" : "pass", hit.map((p) => p.name).join("; "));
+  }
+
+  // 5. Books.
+  if (closed) {
+    const paid = ps.reduce((a, p) => a + p.donations + p.match, 0n);
+    add("refund", "Refund equals pool minus all matches (cap excess plus rounding dust)", round.refund === refund ? "pass" : "fail",
+      round.refund === refund ? "" : `recomputed ${refund}, realm says ${round.refund}`);
+    const ok = round.pool + round.totalDonated === paid + round.refund;
+    add("books", "Pool + donations = payouts + refund, to the last unit", ok ? "pass" : "fail",
+      `pool ${round.pool} + donations ${round.totalDonated} = payouts ${paid} + refund ${round.refund} (ugnot)`);
+    add("state", "Distribution state is consistent", round.status === "Distributed" ? (round.paidProjects === ps.length ? "pass" : "fail") : "skip",
+      round.status === "Distributed" ? `${round.paidProjects} of ${ps.length} projects paid` : `status is ${round.status}; payouts not complete yet`);
+  } else {
+    add("books", "Pool + donations = payouts + refund", "skip", "The round is still open, so only estimates exist. Check again after it is finalized.");
+  }
+
+  const failed = checks.filter((c) => c.status === "fail").length, skipped = checks.filter((c) => c.status === "skip").length;
+  return { checks, rows, ok: failed === 0, failed, skipped, passed: checks.length - failed - skipped };
+}
+
+
