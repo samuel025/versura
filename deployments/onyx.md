@@ -226,3 +226,15 @@ Wallets other than the organizer are DEMO wallets held by the project author. No
 - demo-donor7 gave 2000000ugnot to project 3, height 1651286 tx `cUtmEx1HJE5nTwq8n1hv+uP+aVMhgAie22uzb8bVhX0=`
 - Finalize (called by demo-donor6; anyone may), height 1651301 tx `Cw/WQdb/11XafysH44++1husgeNWjUZdIpwnhdrxtQI=`
 - Distribute (called by demo-donor5; anyone may), height 1651302 tx `WKh7oYX+Ie7BEiHNaHfWqY5l/8e5Cmw6wsrkKmUBC6U=`
+
+## Refill of demo wallets 2026-12-05T21:23Z (demo wallets, author-controlled)
+Reason: gifts in the first two v3 allowlist demo rounds failed (wallets short of GNOT for gift, fee and storage deposit), so those rounds matched nothing and their pools were refunded in full.
+- RefundRemainder v3 round 2 height 1651362 tx `d45TBeaRtOlXVIVrvBrU4flT1LCWIrUuIBKjh33G4HM=`
+- sent 1516000ugnot to demo-donor1 height 1651363 tx `flBGXvTGStTznBGWZGLsbo+t13Nhox8FcA5Iddtxro4=`
+- sent 1916400ugnot to demo-donor5 height 1651365 tx `oxdfuPU3kbE1uxxAjn9WSjMY5rbpjzmDAh4hVgBq/9s=`
+- sent 1814800ugnot to demo-donor6 height 1651367 tx `fbNKVKyb3AuBNfpv1Qlq/y9bQZRXtCIiNwG1a+IbvAo=`
+- sent 2019400ugnot to demo-donor7 height 1651369 tx `MbBO53e30E2Yc5GvmMOqmrAaIKybIARmc8qQiohPedQ=`
+- sent 200000ugnot to demo-donor8 height 1651371 tx `ZEAeXm/CdpHorW6t9o8ff0L51P2lmKJwEzPgjnDYnSs=`
+
+## Allowlist demo round (short, v3) 2026-12-05T21:24Z
+Wallets other than the organizer are DEMO wallets held by the project author. Not organic usage.

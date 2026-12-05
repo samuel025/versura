@@ -24,6 +24,20 @@ PY
   [ "$i" = 30 ] && { echo "The v3 realm is not answering yet. Deploy it first (bash scripts/deploy-v3.sh) or wait a minute."; exit 1; }
   echo "Waiting for the v3 realm to become queryable ($i)..."; sleep 4
 done
+# The organizer pays the pool plus a 0.3 GNOT fee for each of five transactions: check before asking for the password.
+ORG_ADDR_CHECK="$(gnokey list 2>/dev/null | awk -v k="$KEY" '$2==k{for(i=1;i<=NF;i++) if($i=="addr:") print $(i+1)}')"
+HAVE=$(python3 -I - "$RPC" "$ORG_ADDR_CHECK" <<'PY'
+import json, sys, base64, urllib.request
+r = json.load(urllib.request.urlopen(sys.argv[1] + '/abci_query?path=%22auth%2Faccounts%2F' + sys.argv[2] + '%22', timeout=30))["result"]["response"]
+d = r.get("ResponseBase", r).get("Data"); c = json.loads(base64.b64decode(d))["BaseAccount"]["coins"] if d else ""
+print(c.split("ugnot")[0] or 0)
+PY
+)
+NEED=$((POOL + 2500000))
+if [ -n "$HAVE" ] && [ "$HAVE" -lt "$NEED" ]; then
+  echo "The organizer has $((HAVE/1000)) milli-GNOT but needs about $((NEED/1000)) (pool + fees)."
+  echo "Top it up first, for example:  bash scripts/fund-organizer-from-payouts.sh   (or use the faucet), then run this again."; exit 1
+fi
 read -r -s -p "Password for key '$KEY' (typed here only, not stored): " PW; echo
 run() { printf '%s\n' "$PW" | "$@" -insecure-password-stdin "$KEY" 2>&1 || true; }
 ok_or_die() { echo "$1" | grep -q "^OK!" || { echo "$1"; echo "FAILED (nothing further was sent)"; exit 1; }; }
