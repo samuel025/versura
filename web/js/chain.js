@@ -82,3 +82,9 @@ export async function balanceOf(addr) {
   const m = /(\d+)ugnot/.exec(coins);
   return m ? BigInt(m[1]) : 0n;
 }
+
+/** True when the address has a name registered in r/sys/users (Versura requires one to give). */
+export async function hasName(addr) {
+  const out = await qeval("gno.land/r/sys/users", `ResolveAddress("${addr}")`);
+  return !/\(nil /.test(out);
+}

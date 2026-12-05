@@ -1,5 +1,5 @@
 import { CONFIG, COSTS } from "./config.js";
-import { roundCount, getRound, getTip, donorTotal } from "./chain.js";
+import { roundCount, getRound, getTip, donorTotal, hasName } from "./chain.js";
 import { hasWallet, connect, disconnect, onAccount, getAddress, callRealm, explain } from "./wallet.js";
 import {
   fmtGnot, parseGnot, allocate, excess, proportional, projectScore,
@@ -356,6 +356,10 @@ async function confirmDonate() {
   d.busy = true; d.err = ""; renderDonate();
   try {
     if (!state.me) await connect();
+    if (!CONFIG.sample && !(await hasName(state.me).catch(() => true))) {
+      d.err = "This wallet needs a registered name before it can give. It is free: close this window and use “Register your name” at the bottom of the round page, then come back.";
+      d.busy = false; renderDonate(); return;
+    }
     const res = await callRealm("Donate", [round.id, d.project], `${amt}ugnot`);
     d.done = { hash: res?.data?.hash || "" }; toast("Gift sent. Thank you!");
     setTimeout(() => refresh(true), 1500);
