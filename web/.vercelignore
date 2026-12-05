@@ -1,0 +1,5 @@
+# Keep local-only files out of the public deployment (the api/ folder is still deployed).
+dev-server.mjs
+test
+.env*
+!.env.example

@@ -4,13 +4,14 @@
 
 Built in Gno, deployed on the Onyx testnet (`onyx-1`) for the Gnome Tavern hackathon.
 
+- **Try it:** https://versura-web.vercel.app
 - **Live round (on-chain page):** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1:round/1
 - **A finished round, paid out on-chain:** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1:round/2/results (Finalize and Distribute transactions are in [`deployments/onyx.md`](deployments/onyx.md))
 - **Realm (current, v1):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1`
 - **Earlier realm (v0, kept as history):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura` with its Demo Round #1
 - **Second realm that reuses the engine:** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/grants` (settled demo round: https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/grants:round/1)
 - **Math package:** `gno.land/p/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/qf`
-- **Web app:** `web/` (plain static files; hosted link to be added here). Pages: rounds, start a round, My support, How it works, **Fairness Lab**, and **Verify** for any round
+- **Web app (live):** https://versura-web.vercel.app (source in `web/`, plain static files). Pages: rounds, start a round, My support, How it works, **Fairness Lab**, and **Verify** for any round
 - **Deployment record** (heights, tx hashes): [`deployments/onyx.md`](deployments/onyx.md)
 
 ## What happened on Onyx
