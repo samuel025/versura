@@ -2,3 +2,5 @@
 .env
 *.mnemonic
 node_modules/
+.env.*
+!.env.example
