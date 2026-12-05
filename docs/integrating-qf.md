@@ -34,6 +34,10 @@ Everything is `uint64` ugnot and integer-only, so any other realm or off-chain t
 over an 84 GNOT pool pays 12 and 72 GNOT) against the grants realm, so two independent realms are shown to give the
 same answer from the same engine.
 
+## Starter kit and vectors
+
+`examples/qf-starter/` is a copy-and-go starter with nine test vectors (see its README). Passing them means your realm agrees with Versura's reference math.
+
 ## What `r/grants` is not
 
 It has no name gate, no per-project cap, no top-up and no description fields. It exists to show reuse, not to replace

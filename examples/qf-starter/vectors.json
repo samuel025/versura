@@ -1,0 +1,243 @@
+{
+  "about": "Cross-implementation vectors for the Versura quadratic-funding engine. All amounts are ugnot. totals[i] = one entry per backer of project i (their total for that project).",
+  "vectors": [
+    {
+      "name": "crowd-vs-whale",
+      "note": "Five 1 GNOT backers beat one 5 GNOT backer: the single donor earns no match.",
+      "pool": 50000000,
+      "maxBps": 0,
+      "totals": [
+        [
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000
+        ],
+        [
+          5000000
+        ]
+      ],
+      "matches": [
+        "50000000",
+        "0"
+      ],
+      "refund": "0"
+    },
+    {
+      "name": "four-vs-nine",
+      "note": "The same vector the Versura realm's own tests use: 4 backers vs 9 backers over 84 GNOT pays 12 and 72 GNOT.",
+      "pool": 84000000,
+      "maxBps": 0,
+      "totals": [
+        [
+          1000000,
+          1000000,
+          1000000,
+          1000000
+        ],
+        [
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000
+        ]
+      ],
+      "matches": [
+        "12000000",
+        "72000000"
+      ],
+      "refund": "0"
+    },
+    {
+      "name": "onyx-round-2",
+      "note": "The real, settled round 2 on Onyx (demo wallets): pool 20 GNOT, matches 10.790086 / 9.209913 / 0, refund 1 ugnot.",
+      "pool": 20000000,
+      "maxBps": 0,
+      "totals": [
+        [
+          1000000,
+          1000000,
+          1000000,
+          1000000
+        ],
+        [
+          500000,
+          1000000,
+          1000000,
+          1000000
+        ],
+        [
+          2000000
+        ]
+      ],
+      "matches": [
+        "10790086",
+        "9209913",
+        "0"
+      ],
+      "refund": "1"
+    },
+    {
+      "name": "every-project-single-backer",
+      "note": "Nobody has two backers, so nothing is matched and the whole pool is refunded.",
+      "pool": 10000000,
+      "maxBps": 0,
+      "totals": [
+        [
+          3000000
+        ],
+        [
+          4000000
+        ]
+      ],
+      "matches": [
+        "0",
+        "0"
+      ],
+      "refund": "10000000"
+    },
+    {
+      "name": "per-project-cap",
+      "note": "A 40% cap is applied once, without redistribution; the excess goes to the refund.",
+      "pool": 100000000,
+      "maxBps": 4000,
+      "totals": [
+        [
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000,
+          1000000
+        ],
+        [
+          1000000,
+          1000000,
+          1000000
+        ]
+      ],
+      "matches": [
+        "40000000",
+        "16666666"
+      ],
+      "refund": "43333334"
+    },
+    {
+      "name": "aggregated-totals",
+      "note": "Totals are per backer per project: repeat gifts must be added before calling Plan.",
+      "pool": 30000000,
+      "maxBps": 0,
+      "totals": [
+        [
+          3000000,
+          1000000,
+          1000000
+        ],
+        [
+          2000000,
+          2000000
+        ]
+      ],
+      "matches": [
+        "20717969",
+        "9282030"
+      ],
+      "refund": "1"
+    },
+    {
+      "name": "empty-project",
+      "note": "A project with no backers gets nothing and does not break the split.",
+      "pool": 12000000,
+      "maxBps": 0,
+      "totals": [
+        [],
+        [
+          1000000,
+          1000000
+        ],
+        [
+          1000000,
+          1000000,
+          1000000
+        ]
+      ],
+      "matches": [
+        "0",
+        "3000000",
+        "9000000"
+      ],
+      "refund": "0"
+    },
+    {
+      "name": "many-small-gifts",
+      "note": "25 gifts of 0.1 GNOT against one 10 GNOT gift.",
+      "pool": 1000000000,
+      "maxBps": 0,
+      "totals": [
+        [
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000,
+          100000
+        ],
+        [
+          10000000
+        ]
+      ],
+      "matches": [
+        "1000000000",
+        "0"
+      ],
+      "refund": "0"
+    },
+    {
+      "name": "large-amounts",
+      "note": "Amounts near a million GNOT, to exercise the 256-bit intermediates.",
+      "pool": 1000000000000,
+      "maxBps": 0,
+      "totals": [
+        [
+          100000000000,
+          100000000000,
+          100000000000,
+          100000000000
+        ],
+        [
+          400000000000
+        ]
+      ],
+      "matches": [
+        "1000000000000",
+        "0"
+      ],
+      "refund": "0"
+    }
+  ]
+}

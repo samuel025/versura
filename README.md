@@ -65,6 +65,8 @@ Read helpers: `RoundInfo`, `ProjectInfo`, `DonorTotal`, `RoundCount`, and `Rende
 
 The matching math is a pure Gno package that any realm can import. `r/grants` is a second, independent realm that does exactly that: its own rounds and funds, matching done by `qf`, and a test that replays the main realm's vector to show both give the same answer. It is deployed on Onyx at `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/grants` and has settled a demo round (hashes in [`deployments/onyx.md`](deployments/onyx.md)): https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/grants:round/1 . How to integrate, in four calls: [`docs/integrating-qf.md`](docs/integrating-qf.md).
 
+A ready-made starter kit is in [`examples/qf-starter/`](examples/qf-starter/): a minimal realm that uses the engine, plus nine cross-implementation test vectors (expected values from the JavaScript engine, reproduced by the Gno engine, including the real settled Onyx round 2). The challenge is to build your own realm that passes them without changing Versura. It is a kit for developers, and no outside developer has used it yet.
+
 ## Verify a round yourself
 
 Every round has a **Verify** page (`#/verify/<id>`) that reads each project's donor totals from the chain and recomputes the whole outcome with the same integer math the realm uses: scores, matches, refund, per-person limits, the payout-address rule and the books (`pool + donations = payouts + refund`). It reports PASS / FAIL / SKIP per check and never marks a check it could not run as a pass (for example when a donor list is too long to read in full).
@@ -140,7 +142,7 @@ Plain HTML, CSS and ES modules in [`web/`](web/): no build step, no backend. It 
 ```sh
 cd web && npm run dev     # http://localhost:8080 (also runs the optional AI-explanation function, reads web/.env.local)
 cd web && npm run serve   # static files only
-cd web && npm test        # 65 tests: math, audit, advisor, verifier, fairness lab, explain function
+cd web && npm test        # 77 tests: math, audit, advisor, verifier, fairness lab, explain function
 ```
 
 Adena signing was tested with the real extension: a donation signed in Adena landed on Onyx and the preview matched the result. The app was also tested against a mock wallet and a local chain. Wallet flows for round creation, top-up and name registration use the same signing path.
@@ -151,6 +153,7 @@ Adena signing was tested with the real extension: a donation signed in Adena lan
 cd p/versura/qf && gno test .
 cd r/versura_v1 && gno test . && gno lint .
 cd r/grants && gno test . && gno lint .
+cd examples/qf-starter && gno test . && gno lint .
 ```
 
 Measured gas (local node) is in [`docs/gas.md`](docs/gas.md): Donate about 15 to 21M, Finalize 75M and Distribute 56M for 50 projects, against a 3B block limit.
@@ -162,6 +165,7 @@ p/versura/qf     integer quadratic funding math (pure package, tested)
 r/versura_v1     the current round realm (v1) and Render() pages
 r/versura        the first realm (v0), kept as deployed history
 r/grants         a second realm that reuses the qf engine
+examples/        qf-starter: starter realm + cross-language test vectors
 web/             static front end, optional api/explain function, dev server
 scripts/         deploy, demo and lifecycle scripts, and verify.mjs (read them before running)
 deployments/     what was deployed on Onyx, with heights and tx hashes
