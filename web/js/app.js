@@ -7,6 +7,7 @@ import {
 } from "./qf.js";
 import { iconGive, iconCrowd, iconCheck, logoMark, emptyArt } from "./art.js";
 import { sampleRound, sampleTip } from "./fixture.js";
+import { rankProjects } from "./advisor.js";
 import { parseDonorRows, findClusters, clusterImpact } from "./audit.js";
 import { enhance, snapshot, initGlobal, burst, demoSection } from "./motion.js";
 
@@ -15,7 +16,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
 const app = $("#app");
 
-const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null, all: null };
+const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null, all: null, advice: null };
 
 /* ---------- data ---------- */
 async function loadRound(id) {
@@ -205,7 +206,7 @@ function roundView() {
         <p class="muted">Gifts from ${esc(fmtGnot(round.minDonation))} up to ${esc(fmtGnot(round.perDonorCap))} per person for each project${esc(cap)}.</p></div>
       <div class="round-stats">${stat("matching pool", esc(fmtGnot(round.pool)))}${stat("given so far", esc(fmtGnot(round.totalDonated)))}${stat("projects", round.projects.length)}</div>
     </div>
-    ${demoBanner(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${action}${organizerTools(round, open)}
+    ${demoBanner(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${action}${advisorPanel(round, open)}${organizerTools(round, open)}
     ${ps.length ? `<div class="grid3">${ps.map((p) => projectCard(round, p, max, open)).join("")}</div>` : `<div class="empty">${emptyArt()}<p class="muted">No projects have been added yet.</p></div>`}
     <p class="fine-left" style="margin-top:20px">Estimated matches update as people give and are final only after the round is finalized. ${round.status !== "Open" ? `<a class="link" href="#/round/${round.id}/results">See the results →</a>` : ""}</p>
     ${auditPanel()}
@@ -393,6 +394,58 @@ function organizerTools(round, open) {
   return `<div class="tools">${add}${topup}</div>`;
 }
 
+/* ---------- advisor: where would my gift help most? ---------- */
+const gn = (u) => Number(u) / 1e6;
+function plainAdvice(a) {
+  const top = a.rows.find((r) => r.added > 0n) ?? a.rows[0];
+  if (!top || top.added === 0n) return "No project would gain matching from this gift right now. A project needs at least two different backers before it earns a match.";
+  return `${top.name} gains the most, about ${fmtGnot(top.added)} of matching, because ${top.donors === 0 ? "your gift would be its first backer" : top.donors === 1 ? "you would be its second backer, which is what unlocks matching" : `its ${top.donors} backers plus you change how the pool is shared`}. These are estimates: matches change as others give, and the pool is a fixed amount, so more for one project means a little less for the others.`;
+}
+function advisorPanel(round, open) {
+  if (!open || !round.projects.length) return "";
+  const a = state.advice && state.advice.roundId === round.id ? state.advice : null;
+  const def = a ? fmtGnot(a.amount, { unit: false }) : fmtGnot(round.perDonorCap < 5_000_000n ? round.perDonorCap : 5_000_000n, { unit: false });
+  const table = a ? `<div class="adv-rows">${a.rows.map((r, i) => `<div class="adv-row ${i === 0 && r.added > 0n ? "top" : ""}"><b>${esc(r.name)}</b>
+      <span class="muted small">${r.donors} ${r.donors === 1 ? "backer" : "backers"} now</span>
+      <span class="adv-add">${r.full ? "at your limit here" : `adds about <b>${esc(fmtGnot(r.added))}</b>`}</span>
+      ${!r.full && r.needsSecond ? `<span class="adv-tag">needs a second backer</span>` : ""}</div>`).join("")}</div>
+    <p class="fine-left">${esc(plainAdvice(a))}</p>
+    <div class="adv-ai">${a.ai?.loading ? `<p class="muted small">Asking for a plain-words explanation…</p>`
+      : a.ai?.text ? `<p class="adv-text">${esc(a.ai.text)}</p><p class="fine-left">${a.ai.fallback ? "The AI explanation is not available here, so this is the built-in explanation. " : "Written by an AI model from the numbers above. "}The numbers themselves are computed by this app, not by the AI. This is an estimate, not advice.</p>`
+      : `<button class="btn btn-ghost btn-sm" data-action="advisor-explain">Explain in plain words (AI)</button>`}</div>` : "";
+  return `<section class="card-white advisor"><h3>Where would my gift help most?</h3>
+    <p class="muted small">Enter an amount to see how much matching it would add to each project right now. It uses the same math as the realm, computed here. ${state.me ? "It takes into account what you already gave." : "Connect a wallet to include what you already gave."}</p>
+    <form class="inline-form" data-form="advisor"><input class="input" name="amount" inputmode="decimal" value="${esc(def)}" aria-label="Gift amount in GNOT"><button class="btn btn-primary btn-sm">Show me</button></form>${table}</section>`;
+}
+
+async function runAdvisor(form) {
+  const round = state.round; if (!round) return;
+  const amount = parseGnot((form.elements.amount.value || "").trim());
+  if (amount == null || amount < round.minDonation) return toast(`Enter an amount of at least ${fmtGnot(round.minDonation)}.`);
+  const amt = amount > round.perDonorCap ? round.perDonorCap : amount, mine = {};
+  if (state.me && !CONFIG.sample) {
+    try { const t = await Promise.all(round.projects.map((p) => donorTotal(round.id, p.id, state.me))); round.projects.forEach((p, i) => { if (t[i] > 0n) mine[p.id] = t[i]; }); } catch { /* assume none */ }
+  }
+  const rows = rankProjects({ pool: round.pool, maxBps: round.maxMatchBps, min: round.minDonation, cap: round.perDonorCap, mine, amount: amt,
+    projects: round.projects.map((p) => ({ id: p.id, name: p.name, s: p.s, d: p.d, donors: p.donors })) });
+  state.advice = { roundId: round.id, amount: amt, rows, ai: null }; render();
+}
+
+async function explainAdvice() {
+  const a = state.advice, round = state.round; if (!a || !round) return;
+  a.ai = { loading: true }; render();
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+    const res = await fetch("/api/explain", { method: "POST", headers: { "content-type": "application/json" }, signal: ctl.signal,
+      body: JSON.stringify({ round: round.name, amount: gn(a.amount), rows: a.rows.slice(0, 8).map((r) => ({ name: r.name, backers: r.donors, added: gn(r.added), needsSecond: !!r.needsSecond })) }) });
+    clearTimeout(t);
+    if (!res.ok) throw new Error(String(res.status));
+    const { text } = await res.json(); if (!text) throw new Error("empty");
+    a.ai = { text };
+  } catch { a.ai = { fallback: true, text: plainAdvice(a) }; }
+  render();
+}
+
 function howView() {
   return `
   <main class="wrap section">
@@ -563,6 +616,7 @@ document.addEventListener("click", async (ev) => {
   else if (a === "confirm-donate") confirmDonate();
   else if (a === "retry") refresh(true);
   else if (a === "audit") runAudit();
+  else if (a === "advisor-explain") explainAdvice();
   else if (a === "reload-mine") { state.mine = null; render(); }
   else if (a === "register-inline") registerInline();
   else if (a === "scroll-down") { ev.preventDefault(); document.querySelector(".band-cream")?.scrollIntoView({ behavior: "smooth" }); }
@@ -614,6 +668,7 @@ async function handleForms(form) {
 }
 
 document.addEventListener("submit", async (ev) => {
+  const adv = ev.target.closest("[data-form=advisor]"); if (adv) { ev.preventDefault(); return runAdvisor(adv); }
   const nf = ev.target.closest("[data-form=new-round]"), tf = ev.target.closest("[data-form=topup]"), af = ev.target.closest("[data-form=add-project]");
   if (nf || tf || af) { ev.preventDefault(); return handleForms(nf || tf || af); }
   const f = ev.target.closest("[data-form=register]"); if (!f) return;
@@ -674,7 +729,7 @@ async function refresh(force = false) {
 }
 
 function onRoute() {
-  state.route = parseRoute(); state.round = null; state.compare = false; state.fresh = true; state.mine = null; state.audit = null;
+  state.route = parseRoute(); state.round = null; state.compare = false; state.fresh = true; state.mine = null; state.audit = null; state.advice = null;
   window.scrollTo(0, 0);
   refresh(true);
 }

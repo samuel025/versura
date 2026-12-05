@@ -2,7 +2,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "test": "node --test test/qf.test.mjs test/audit.test.mjs",
+    "test": "node --test test/qf.test.mjs test/audit.test.mjs test/advisor.test.mjs test/explain.test.mjs",
     "serve": "python3 -m http.server 8080"
   }
 }

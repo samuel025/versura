@@ -142,3 +142,11 @@ dialog[open]::backdrop { animation: fadeIn .3s ease; }
 
 .preview-hint { background: #fff3cd; color: #5c4400; } .preview-hint b { color: #5c4400; } .preview-hint span { color: #5c4400; }
 .card-hint { margin: 0 0 10px; font-size: 13px; color: var(--tint); background: rgba(255,255,255,.08); border-radius: 12px; padding: 8px 12px; }
+
+/* advisor */
+.advisor { margin: 18px 0; padding: 22px 24px; } .advisor h3 { margin-bottom: 4px; } .advisor .inline-form { display: flex; gap: 10px; margin: 10px 0; } .advisor .inline-form .input { max-width: 200px; min-width: 0; }
+.adv-rows { display: grid; gap: 8px; margin: 12px 0 8px; }
+.adv-row { display: grid; grid-template-columns: 1.4fr 1fr 1.2fr auto; gap: 12px; align-items: center; background: var(--cream); border-radius: 16px; padding: 10px 16px; }
+.adv-row.top { background: var(--wash); outline: 2px solid var(--sky); } .adv-tag { font-size: 12px; font-weight: 700; color: #5c4400; background: #fff3cd; border-radius: 20px; padding: 3px 10px; }
+.adv-text { background: var(--wash); border-radius: 16px; padding: 12px 16px; margin: 6px 0; }
+@media (max-width: 760px) { .adv-row { grid-template-columns: 1fr; gap: 4px; } }

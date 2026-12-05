@@ -57,6 +57,10 @@ For each project, take the square root of every donor's total gift, add those up
 
 Read helpers: `RoundInfo`, `ProjectInfo`, `DonorTotal`, `RoundCount`, and `Render()` pages (`round/<id>`, `round/<id>/results`, `round/<id>/json`, `how`).
 
+## Where would my gift help most?
+
+On an open round, a panel ranks projects by how much matching your gift would add to each, using the realm's own math in the browser. It is an estimate: matches change as others give. An optional AI explanation (Gemini, through a server-side function with the key kept out of the browser) can put the numbers in plain words. The numbers are never computed by the AI. Setup: [`docs/gemini-setup.md`](docs/gemini-setup.md).
+
 ## Anyone can start a round
 
 The web app has **Start a round** and **All rounds** pages. Organizers write what their round funds (up to 800 characters, plus an optional https link) and add projects with a payout address. Versura does not vet organizers, so read a round before giving. All organizer-written text is escaped in the app and sanitized in the realm's `Render()` pages.
