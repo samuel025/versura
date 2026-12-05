@@ -24,14 +24,23 @@ export async function connect() {
 
 export function disconnect() { account = null; emit(); }
 
-/** Switch Adena to this app's network if it is on another one. */
+/** Read the live network from Adena (the cached account can be stale after the user switches). */
+async function liveChain() {
+  const acc = await window.adena.GetAccount();
+  if (acc && acc.status !== "failure" && acc.data) { account = acc.data; emit(); }
+  return account?.chainId || "";
+}
+
+/** Switch Adena to this app's network if it is on another one. Adena's own Onyx entry may use a
+ *  slightly different id, so any chain id starting with "onyx" is accepted on the Onyx testnet. */
+const sameNet = (id) => id === CONFIG.chainId || (/^onyx/i.test(CONFIG.chainId) && /^onyx/i.test(id));
 export async function ensureNetwork() {
-  if (account && account.chainId && account.chainId !== CONFIG.chainId) {
-    const r = await window.adena.SwitchNetwork(CONFIG.chainId);
-    if (r && r.status === "failure") throw new Error(`Please switch Adena to ${CONFIG.chainId} and try again.`);
-    const acc = await window.adena.GetAccount();
-    account = acc.data; emit();
-  }
+  let id = await liveChain();
+  if (!id || sameNet(id)) return;
+  const r = await window.adena.SwitchNetwork(CONFIG.chainId);
+  id = await liveChain();
+  if (sameNet(id)) return;
+  throw new Error(`Adena is on "${id}" but Versura needs ${CONFIG.chainId}. In Adena, open the network menu (globe icon) and choose Onyx, then try again.`);
 }
 
 /** Call a realm function (this app's realm unless `pkg` is given). `send` is e.g. "2000000ugnot" or "". */
