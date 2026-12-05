@@ -8,8 +8,9 @@ Built in Gno, deployed on the Onyx testnet (`onyx-1`) for the Gnome Tavern hacka
 - **A finished round, paid out on-chain:** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1:round/2/results (Finalize and Distribute transactions are in [`deployments/onyx.md`](deployments/onyx.md))
 - **Realm (current, v1):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1`
 - **Earlier realm (v0, kept as history):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura` with its Demo Round #1
+- **Second realm that reuses the engine:** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/grants` (settled demo round: https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/grants:round/1)
 - **Math package:** `gno.land/p/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/qf`
-- **Web app:** `web/` (plain static files; hosted link to be added here)
+- **Web app:** `web/` (plain static files; hosted link to be added here). Pages: rounds, start a round, My support, How it works, **Fairness Lab**, and **Verify** for any round
 - **Deployment record** (heights, tx hashes): [`deployments/onyx.md`](deployments/onyx.md)
 
 ## What happened on Onyx
@@ -18,11 +19,14 @@ Built in Gno, deployed on the Onyx testnet (`onyx-1`) for the Gnome Tavern hacka
 2. Seeded two demo rounds (author-controlled wallets, invented projects).
 3. Ran a short third round end to end: create, 8 gifts plus one author test gift and one top-up, **Finalize**, **Distribute**. Pool 20 GNOT + gifts 9.5 GNOT = payouts 29.499999 GNOT + refund 0.000001 GNOT. Payouts arrived at the project wallets.
 
-Heights and transaction hashes: [`deployments/onyx.md`](deployments/onyx.md).
+4. Deployed a second, independent realm (`r/grants`) that imports the same `qf` package, and settled a demo round on it: 3 GNOT pool, 7.5 GNOT backed, payouts 2.62132 + 4 + 3.878679 GNOT, rounding dust 0.000001 GNOT back to the sponsor.
+5. Checked round 2 with the independent verifier (`node scripts/verify.mjs 2`): 11 of 11 checks pass.
+
+Heights and transaction hashes: [`deployments/onyx.md`](deployments/onyx.md). The author's own Adena test wallet made one extra gift and one pool top-up in round 2; those are not organic usage either.
 
 ## Honest data note
 
-The round linked above is a **demo round seeded by the project author**. Its 10 donor wallets (`nym-demodonor001` to `010`) and 6 invented projects (Mossgate Reading Room, Harbor Lights Co-op and so on) were created and funded by the author to show the mechanism. None of the projects is a real submission. The earlier v0 round also has one gift from the author's own Adena test account, which is not organic usage either. **It is not organic usage** and is labeled that way on-chain (the round has `demo=true`), in the app, and here. No other team's project is listed without their consent.
+The round linked above is a **demo round seeded by the project author**. Its 10 donor wallets (`nym-demodonor001` to `010`) and 6 invented projects (Mossgate Reading Room, Harbor Lights Co-op and so on) were created and funded by the author to show the mechanism. None of the projects is a real submission. The earlier v0 round also has one gift from the author's own Adena test account. **None of it is organic usage** and is labeled that way on-chain (the round has `demo=true`), in the app, and here. No other team's project is listed without their consent.
 
 ## The idea in one example
 
@@ -126,17 +130,19 @@ The first gift to a project also locks a small refundable storage deposit (about
 Plain HTML, CSS and ES modules in [`web/`](web/): no build step, no backend. It reads the realm over RPC and sends transactions through the Adena wallet. See [`web/README.md`](web/README.md).
 
 ```sh
-cd web && npm run serve   # http://localhost:8080
-cd web && npm test        # math tests
+cd web && npm run dev     # http://localhost:8080 (also runs the optional AI-explanation function, reads web/.env.local)
+cd web && npm run serve   # static files only
+cd web && npm test        # 43 tests: math, audit, advisor, verifier, fairness lab, explain function
 ```
 
-Adena signing has not yet been tested with the real extension; everything else was tested against a local chain and Onyx.
+Adena signing was tested with the real extension: a donation signed in Adena landed on Onyx and the preview matched the result. The app was also tested against a mock wallet and a local chain. Wallet flows for round creation, top-up and name registration use the same signing path.
 
 ## Develop and test
 
 ```sh
 cd p/versura/qf && gno test .
 cd r/versura_v1 && gno test . && gno lint .
+cd r/grants && gno test . && gno lint .
 ```
 
 Measured gas (local node) is in [`docs/gas.md`](docs/gas.md): Donate about 15 to 21M, Finalize 75M and Distribute 56M for 50 projects, against a 3B block limit.
@@ -147,10 +153,11 @@ Measured gas (local node) is in [`docs/gas.md`](docs/gas.md): Donate about 15 to
 p/versura/qf     integer quadratic funding math (pure package, tested)
 r/versura_v1     the current round realm (v1) and Render() pages
 r/versura        the first realm (v0), kept as deployed history
-web/             static front end
-scripts/         deploy and demo-seeding scripts (read them before running)
+r/grants         a second realm that reuses the qf engine
+web/             static front end, optional api/explain function, dev server
+scripts/         deploy, demo and lifecycle scripts, and verify.mjs (read them before running)
 deployments/     what was deployed on Onyx, with heights and tx hashes
-docs/gas.md      gas and storage measurements
+docs/            gas.md, integrating-qf.md, gemini-setup.md, and submission/video/Discord drafts
 ```
 
 ## License
