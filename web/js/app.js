@@ -14,7 +14,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
 const app = $("#app");
 
-const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true };
+const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "" };
 
 /* ---------- data ---------- */
 async function loadRound(id) {
@@ -447,7 +447,13 @@ async function refresh(force = false) {
   if (force) { state.loading = !state.round; render(); }
   try {
     const { round, tip, count } = await loadRound(r.name === "home" ? 0 : r.id);
+    // Background polls only redraw when the data really changed, and never while the visitor is typing.
+    const sig = JSON.stringify([round, round ? phase(round, tip).key : "", count], (_, v) => (typeof v === "bigint" ? v.toString() : v));
+    const typing = document.activeElement?.closest?.("#app") && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    const unchanged = !force && sig === state.sig && !state.error && !state.loading;
     Object.assign(state, { round, tip, count, error: "", loading: false });
+    if (unchanged || (!force && typing)) return;
+    state.sig = sig;
   } catch (e) {
     state.error = CONFIG.realm.includes("versura") ? "The network or realm didn’t answer. Check your connection and try again." : String(e.message);
     state.loading = false;
