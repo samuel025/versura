@@ -12,6 +12,7 @@ import { verifyRound } from "./verify.js";
 import { SCENARIOS, sybilScenario, runScenario, POOL, whaleScenario } from "./lab.js";
 import { METHODS, compareMechanisms } from "./compare.js";
 import { impactReport, reportText } from "./report.js";
+import { docsView } from "./docs.js";
 import { validateSubmission, encodePrefill, decodePrefill, buildMessage, LIMITS } from "./submit.js";
 import { parseDonorRows, findClusters, clusterImpact } from "./audit.js";
 import { enhance, snapshot, initGlobal, burst, demoSection } from "./motion.js";
@@ -22,7 +23,7 @@ const CAN_OPEN = CONFIG.realm.endsWith("/v2"); // v2 realm: rounds can allow ope
 const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
 const app = $("#app");
 
-const isStatic = (r) => r?.name === "how" || r?.name === "lab";
+const isStatic = (r) => r?.name === "how" || r?.name === "lab" || r?.name === "docs";
 const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null, all: null, advice: null, verify: null, mech: null, report: null, donorCache: null, sub: { roundId: null, name: "", desc: "", payout: "", contact: "", consent: false, errors: {}, out: null }, prefill: null };
 
 /* ---------- data ---------- */
@@ -69,10 +70,11 @@ function header() {
     <a class="brand" href="#/" aria-label="Versura home">${logoMark()}<span>Versura</span></a>
     <nav class="nav" aria-label="Main">
       <a href="#/" data-nav="home">Round</a>
-      <a href="#/rounds" data-nav="rounds">All rounds</a>
-      <a href="#/submit" data-nav="submit">Submit a project</a>
+      <a href="#/rounds" data-nav="rounds">Rounds</a>
+      <a href="#/submit" data-nav="submit">Submit</a>
       <a href="#/new" data-nav="new">Start a round</a>
       <a href="#/how" data-nav="how">How it works</a>
+      <a href="#/docs" data-nav="docs">Docs</a>
       <a href="#/lab" data-nav="lab">Fairness Lab</a>
       <a href="#/me" data-nav="me">My support</a>
       <a href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}" target="_blank" rel="noopener">On-chain</a>
@@ -88,7 +90,7 @@ function footer() {
     <div class="foot-grid">
       <div><a class="brand" href="#/">${logoMark(28)}<span>Versura</span></a>
         <p class="muted small">Quadratic funding for Gno public goods. The matching is computed and paid on-chain, so anyone can recompute it. Built for the Gnome Tavern hackathon.</p></div>
-      <div><h4>Product</h4><a href="#/">Current round</a><a href="#/submit">Submit a project</a><a href="#/how">How it works</a><a href="#/lab">Fairness Lab</a><a href="${esc(CONFIG.faucet)}" target="_blank" rel="noopener">Testnet faucet</a></div>
+      <div><h4>Product</h4><a href="#/">Current round</a><a href="#/submit">Submit a project</a><a href="#/how">How it works</a><a href="#/docs">Docs</a><a href="#/lab">Fairness Lab</a><a href="${esc(CONFIG.faucet)}" target="_blank" rel="noopener">Testnet faucet</a></div>
       <div><h4>Verify</h4><a href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}" target="_blank" rel="noopener">Realm page on Onyx</a>
         ${CONFIG.repo ? `<a href="${esc(CONFIG.repo)}" target="_blank" rel="noopener">Source code</a>` : ""}<a href="#/how">Limits we state openly</a></div>
     </div>
@@ -176,7 +178,7 @@ function whySection(round) {
       ${card("⚖", "No committee, no black box", "Rules are fixed when a round starts. Funds sit in a Gno realm, payouts are computed by code, and anyone can finalize and pay out when it ends.")}
       ${card("✓", "Check every payout", "Open Verify and your browser recomputes the whole round from chain data: every donor total, score, match, the refund, and the books to the last unit.", `<a class="link small" href="#/verify/${round.id}">Verify this round →</a>`)}
       ${card("⚔", "Stress-tested in the open", "The Fairness Lab attacks the mechanism with Sybil wallets, whales and colluding friends, and shows what holds and what doesn’t. We would rather you see the limits first.", `<a class="link small" href="#/lab">Try to cheat it →</a>`)}
-      ${card("⌘", "Built to be reused", "The matching math is a pure package any Gno realm can import. A second realm already does, and there is a starter kit with cross-checked test vectors.", `<a class="link small" href="${esc(CONFIG.repo)}/tree/main/examples/qf-starter" target="_blank" rel="noopener">Starter kit →</a>`)}
+      ${card("⌘", "Built to be reused", "The matching math is a pure package any Gno realm can import. A second realm already does, and there is a starter kit with cross-checked test vectors.", `<a class="link small" href="#/docs/build">Starter kit and docs →</a>`)}
     </div></section>`;
 }
 
@@ -189,7 +191,7 @@ function rolesSection(round) {
       ${role("I want to give", "Back what you believe in and watch the match grow.", ["Small gifts welcome (the demo rounds start at 0.1 GNOT)", "A free name, registered in one click", "See what your gift adds before you sign"], open ? "Back a project" : "See the round", `#/round/${round.id}`)}
       ${role("I have a project", "Get your project in front of backers.", ["Pick the round and send the organizer your details", "You choose the payout address; nothing is listed without your say-so", "The organizer reviews and adds it in one click"], "Submit your project", "#/submit")}
       ${role("I run a community or fund", "Open a round for the projects you care about.", ["You set the pool, the minimum and the per-person limit", "Rules can’t be changed after the round starts", "Get an impact report you can share"], "Start a round", "#/new")}
-      ${role("I build on Gno", "Don’t rewrite the math. Import it.", ["Pure package, integer-only, tested", "Nine test vectors cross-checked in two languages", "A complete example realm to copy"], "Open the starter kit", `${esc(CONFIG.repo)}/tree/main/examples/qf-starter`, true)}
+      ${role("I build on Gno", "Don’t rewrite the math. Import it.", ["Pure package, integer-only, tested", "Nine test vectors cross-checked in two languages", "A complete example realm to copy"], "Open the docs", "#/docs/build")}
     </div></div></section>`;
 }
 
@@ -211,7 +213,7 @@ function proofSection(round) {
       ${state.count >= 1 ? link("A round, paid out", "Create, give, finalize, distribute: on Onyx, with the transaction record.", `${exp(`${NS}/versura/v2:round/1/results`)}`) : ""}
       ${link("Recompute it yourself", "Every check, step by step, in your browser or one command.", `#/verify/${round.id}`, false)}
       ${link("A second realm, same engine", "An independent realm that settles a round with the shared math.", `${exp(`${NS}/grants:round/1`)}`)}
-      ${link("Source and deployment record", "Open source (MIT), with every deploy and transaction hash.", `${esc(CONFIG.repo)}/blob/main/deployments/onyx.md`)}
+      ${link("Docs and deployments", "How it works, every function, and the realms on Onyx.", "#/docs/reference", false)}
     </div>
     <div class="card-white honest"><h3>What we don’t claim</h3><ul>
       <li>This is a <b>testnet</b>: GNOT here has no monetary value.</li>
@@ -998,6 +1000,7 @@ document.addEventListener("click", async (ev) => {
   else if (a === "mech") runMech();
   else if (a === "report") runReport();
   else if (a === "report-copy") copyReport();
+  else if (a === "copy-code") { const pre = el.closest(".codebox")?.querySelector("pre"); if (pre) copyText(pre.textContent, "Copied."); }
   else if (a === "sub-use-me") { state.sub.payout = state.me; state.sub.out = null; render(); }
   else if (a === "sub-copy-msg") copyText(state.sub.out?.message ?? "", "Message copied.");
   else if (a === "sub-copy-link") copyText(state.sub.out?.link ?? "", "Link copied.");
@@ -1087,6 +1090,7 @@ function parseRoute() {
 }
 function routeFor(parts) {
   if (parts[0] === "how") return { name: "how" };
+  if (parts[0] === "docs") return { name: "docs", slug: parts[1] || "start" };
   if (parts[0] === "submit") return { name: "submit", id: Number(parts[1]) || 0 };
   if (parts[0] === "lab") return { name: "lab" };
   if (parts[0] === "me") return { name: "me" };
@@ -1102,11 +1106,11 @@ function render() {
   let body;
   if (state.loading && !state.round && !isStatic(r)) body = skeleton();
   else if (state.error && !isStatic(r)) body = errorView(state.error);
-  else body = r.name === "submit" ? submitView() : r.name === "lab" ? labView() : r.name === "how" ? howView() : r.name === "me" ? meView() : r.name === "rounds" ? roundsView() : r.name === "new" ? newRoundView() : r.name === "round" ? roundView() : r.name === "results" ? resultsView() : r.name === "verify" ? verifyView() : homeView();
+  else body = r.name === "docs" ? docsView(r.slug, { realm: CONFIG.realm, chainId: CONFIG.chainId, rpc: CONFIG.rpc, explorer: CONFIG.explorer, faucet: CONFIG.faucet, roundId: state.count > 0 ? (state.round?.id ?? state.count) : 1 }) : r.name === "submit" ? submitView() : r.name === "lab" ? labView() : r.name === "how" ? howView() : r.name === "me" ? meView() : r.name === "rounds" ? roundsView() : r.name === "new" ? newRoundView() : r.name === "round" ? roundView() : r.name === "results" ? resultsView() : r.name === "verify" ? verifyView() : homeView();
   const skel = state.loading && !state.round && !isStatic(r);
   snapshot(app);
   app.innerHTML = header() + body + footer();
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (["how", "me", "rounds", "new", "lab", "submit"].includes(r.name) ? r.name : "home")));
+  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (["how", "me", "rounds", "new", "lab", "submit", "docs"].includes(r.name) ? r.name : "home")));
   if (r.name === "how") wireExplorer();
   if (r.name === "lab") wireLab();
   enhance(app, state.fresh && !skel);
@@ -1119,7 +1123,7 @@ async function refresh(force = false) {
   if (isStatic(r)) return render();
   if (force) { state.loading = !state.round; render(); }
   try {
-    const { round, tip, count } = await loadRound(["home", "me", "rounds", "new", "submit"].includes(r.name) ? 0 : r.id);
+    const { round, tip, count } = await loadRound(["home", "me", "rounds", "new", "submit", "docs"].includes(r.name) ? 0 : r.id);
     if (r.name === "rounds" || r.name === "submit") state.all = await getRounds();
     // Background polls only redraw when the data really changed, and never while the visitor is typing.
     const sig = JSON.stringify([round, round ? phase(round, tip).key : "", count, state.all], (_, v) => (typeof v === "bigint" ? v.toString() : v));

@@ -12,7 +12,7 @@ Built in Gno, deployed on the Onyx testnet (`onyx-1`) for the Gnome Tavern hacka
 - **Earlier realm (v0, kept as history):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura` with its Demo Round #1
 - **Second realm that reuses the engine:** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/grants` (settled demo round: https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/grants:round/1)
 - **Math package:** `gno.land/p/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/qf`
-- **Web app (live):** https://versura-web.vercel.app (source in `web/`, plain static files). Pages: submit a project (teams pick a round and prepare a message for its organizer), rounds, start a round, My support, How it works, **Fairness Lab**, and **Verify** for any round
+- **Web app (live):** https://versura-web.vercel.app (source in `web/`, plain static files). Pages: docs (in-app guides with worked examples and the starter code), submit a project (teams pick a round and prepare a message for its organizer), rounds, start a round, My support, How it works, **Fairness Lab**, and **Verify** for any round
 - **Deployment record** (heights, tx hashes): [`deployments/onyx.md`](deployments/onyx.md)
 
 ## What happened on Onyx
