@@ -74,7 +74,7 @@
 .brand svg { transition: transform .6s cubic-bezier(.3, 1.6, .5, 1); } .brand:hover svg { transform: rotate(360deg) scale(1.08); }
 
 /* coin burst */
-dialog { overflow: visible; }
+dialog { overflow-y: auto; max-height: calc((100vh - 24px) / var(--zoom)); }
 .burst { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; }
 .check-big { animation: pop .6s cubic-bezier(.3, 1.8, .5, 1) both; }
 @keyframes pop { from { transform: scale(0) rotate(-40deg); } }
@@ -120,3 +120,12 @@ dialog[open]::backdrop { animation: fadeIn .3s ease; }
   .dperson, .dcoin, .dres { opacity: 1; transform: none; } .dmeter span { width: var(--w); }
   #ambient, .burst, #progress { display: none; }
 }
+
+/* audit, my support, inline register */
+.audit { margin-top: 28px; padding: 24px 26px; border-radius: 26px; }
+.audit h3 { margin-bottom: 6px; } .audit-group { background: var(--wash); border-radius: 18px; padding: 14px 18px; margin: 12px 0; }
+.audit-group p { margin: 0 0 6px; } .audit-group ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.reg-inline { background: var(--wash); border-radius: 18px; padding: 14px 16px; margin: 10px 0; }
+.reg-inline .inline-form { display: flex; gap: 10px; margin-top: 8px; }
+.reg-inline .input { flex: 1; }
+.stat-strip { margin-top: 24px; }

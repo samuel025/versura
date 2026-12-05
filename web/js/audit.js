@@ -1,0 +1,49 @@
+// Co-donation audit. Reads only public data (each project's donor audit trail) and never changes
+// what the realm pays. It is a heuristic for humans to look at, not proof of anything.
+import { projectScore, excess, allocate, parseGnot } from "./qf.js";
+
+/** Parse the "Donor audit trail" table of a project page into [[address, ugnot], ...]. */
+export function parseDonorRows(md) {
+  const rows = [];
+  for (const m of md.matchAll(/^\| `(g1[a-z0-9]{38})` \| ([\d.,]+) GNOT \|/gm)) {
+    const u = parseGnot(m[2].replace(/,/g, ""));
+    if (u != null) rows.push([m[1], u]);
+  }
+  return { rows, partial: /…and \d+ more donors/.test(md) };
+}
+
+/** byProject: Map(projectId -> Map(address -> ugnot)). Groups of >= min wallets with the identical set of projects. */
+export function findClusters(byProject, min = 3) {
+  const sets = new Map();
+  for (const [pid, donors] of byProject) for (const addr of donors.keys()) {
+    if (!sets.has(addr)) sets.set(addr, []);
+    sets.get(addr).push(pid);
+  }
+  const groups = new Map();
+  for (const [addr, pids] of sets) {
+    const key = pids.slice().sort((a, b) => a - b).join(",");
+    if (!groups.has(key)) groups.set(key, { projects: pids.slice().sort((a, b) => a - b), wallets: [] });
+    groups.get(key).wallets.push(addr);
+  }
+  return [...groups.values()].filter((g) => g.wallets.length >= min).sort((a, b) => b.wallets.length - a.wallets.length);
+}
+
+function matches(pool, maxBps, byProject, ids, merge) {
+  const ex = ids.map((pid) => {
+    const donors = [...byProject.get(pid).entries()];
+    let totals;
+    if (merge && merge.projects.includes(pid)) {
+      const inG = donors.filter(([a]) => merge.wallets.includes(a)), rest = donors.filter(([a]) => !merge.wallets.includes(a));
+      totals = rest.map(([, u]) => u).concat([inG.reduce((s, [, u]) => s + u, 0n)]);
+    } else totals = donors.map(([, u]) => u);
+    const { s, d } = projectScore(totals);
+    return excess(s, d);
+  });
+  return allocate(pool, ex, maxBps).matches;
+}
+
+/** Match per project as the realm computes it, and again if the cluster's wallets were one person. */
+export function clusterImpact({ pool, maxBps = 0n }, byProject, cluster) {
+  const ids = [...byProject.keys()], before = matches(pool, maxBps, byProject, ids, null), after = matches(pool, maxBps, byProject, ids, cluster);
+  return ids.map((pid, i) => ({ projectId: pid, before: before[i], after: after[i] })).filter((r) => cluster.projects.includes(r.projectId) || r.before !== r.after);
+}

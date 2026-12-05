@@ -1,5 +1,5 @@
 import { CONFIG, COSTS } from "./config.js";
-import { roundCount, getRound, getTip, donorTotal, hasName } from "./chain.js";
+import { roundCount, getRound, getTip, donorTotal, hasName, qrender } from "./chain.js";
 import { hasWallet, connect, disconnect, onAccount, getAddress, callRealm, explain } from "./wallet.js";
 import {
   fmtGnot, parseGnot, allocate, excess, proportional, projectScore,
@@ -7,6 +7,7 @@ import {
 } from "./qf.js";
 import { iconGive, iconCrowd, iconCheck, logoMark, emptyArt } from "./art.js";
 import { sampleRound, sampleTip } from "./fixture.js";
+import { parseDonorRows, findClusters, clusterImpact } from "./audit.js";
 import { enhance, snapshot, initGlobal, burst, demoSection } from "./motion.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -14,7 +15,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
 const app = $("#app");
 
-const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "" };
+const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null };
 
 /* ---------- data ---------- */
 async function loadRound(id) {
@@ -61,6 +62,7 @@ function header() {
     <nav class="nav" aria-label="Main">
       <a href="#/" data-nav="home">Round</a>
       <a href="#/how" data-nav="how">How it works</a>
+      <a href="#/me" data-nav="me">My support</a>
       <a href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}" target="_blank" rel="noopener">On-chain</a>
     </nav>
     <button class="btn btn-primary btn-sm" data-action="${a ? "wallet-menu" : "connect"}">${a ? `<span class="dot"></span>${esc(state.name || short(a))}` : "Connect wallet"}</button>
@@ -201,6 +203,7 @@ function roundView() {
     ${demoBanner(round)}${action}
     ${ps.length ? `<div class="grid3">${ps.map((p) => projectCard(round, p, max, open)).join("")}</div>` : `<div class="empty">${emptyArt()}<p class="muted">No projects have been added yet.</p></div>`}
     <p class="fine-left" style="margin-top:20px">Estimated matches update as people give and are final only after the round is finalized. ${round.status !== "Open" ? `<a class="link" href="#/round/${round.id}/results">See the results →</a>` : ""}</p>
+    ${auditPanel()}
     ${nameHelp()}
   </main>`;
 }
@@ -242,9 +245,79 @@ function resultsView() {
       </div>`).join("")}
     </div>
     <div class="legend"><span><i class="given"></i>Given by backers</span><span><i class="matched"></i>Matching</span></div>
+    ${auditPanel()}
     <div class="card-white check"><b>The books balance, to the last micro-GNOT.</b> Pool ${esc(fmtGnot(round.pool, { maxFrac: 6 }))} + gifts ${esc(fmtGnot(round.totalDonated, { maxFrac: 6 }))} = payouts ${esc(fmtGnot(totalPaid, { maxFrac: 6 }))} + returned ${esc(fmtGnot(round.refund, { maxFrac: 6 }))}.
       <a class="link" target="_blank" rel="noopener" href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}:round/${round.id}/results">Verify on-chain →</a></div>
   </main>`;
+}
+
+
+/* ---------- audit: wallets that gave to exactly the same projects ---------- */
+const nameOf = (round, pid) => round.projects.find((p) => p.id === pid)?.name ?? `Project ${pid}`;
+function auditPanel() {
+  const round = state.round, a = state.audit;
+  if (!round || !round.projects.length) return "";
+  const head = `<h3>Audit: who gave to the same projects?</h3>
+    <p class="muted small">Looks for groups of wallets that backed exactly the same projects, then shows what each project’s match would be if that group counted as one person. It reads only public data and does <b>not</b> change any payout. It is a heuristic: friends and teams also back the same things.</p>`;
+  let body;
+  if (!a || a.roundId !== round.id) body = `<button class="btn btn-ghost btn-sm" data-action="audit">Run the audit</button>`;
+  else if (a.loading) body = `<p class="muted">Reading every project’s donor list…</p>`;
+  else if (a.error) body = `<p class="help-line bad">${esc(a.error)}</p><button class="btn btn-ghost btn-sm" data-action="audit">Try again</button>`;
+  else if (!a.clusters.length) body = `<p><b>Nothing to flag.</b> No group of three or more wallets backed exactly the same set of projects${a.partial ? " (some donor lists were too long to read in full)" : ""}.</p>`;
+  else body = a.clusters.slice(0, 3).map((c) => `
+      <div class="audit-group"><p><b>${c.wallets.length} wallets</b> gave only to ${c.projects.map((p) => `<b>${esc(nameOf(round, p))}</b>`).join(" and ")}.</p>
+        <ul>${c.impact.map((r) => `<li>${esc(nameOf(round, r.projectId))}: match ${esc(fmtGnot(r.before))} → <b>${esc(fmtGnot(r.after))}</b> if counted as one person</li>`).join("")}</ul></div>`).join("")
+      + `<p class="muted small">${a.partial ? "Some donor lists were too long to read in full, so figures are partial. " : ""}Everything here is recomputed in your browser from the realm’s public donor trail.</p>`;
+  return `<section class="audit card-white">${head}${body}</section>`;
+}
+
+async function runAudit() {
+  const round = state.round; if (!round) return;
+  state.audit = { roundId: round.id, loading: true }; render();
+  try {
+    const byProject = new Map(); let partial = false;
+    await Promise.all(round.projects.map(async (p) => {
+      const { rows, partial: part } = parseDonorRows(await qrender(`round/${round.id}/project/${p.id}`));
+      partial ||= part; byProject.set(p.id, new Map(rows));
+    }));
+    const clusters = findClusters(byProject, 3).map((c) => ({ ...c, impact: clusterImpact({ pool: round.pool, maxBps: round.maxMatchBps }, byProject, c) }));
+    state.audit = { roundId: round.id, loading: false, clusters, partial };
+  } catch { state.audit = { roundId: round.id, loading: false, error: "Could not read the donor lists. Try again in a moment." }; }
+  render();
+}
+
+/* ---------- my support ---------- */
+async function loadMine() {
+  const round = state.round, me = state.me; if (!round || !me) return;
+  state.mine = { roundId: round.id, me, loading: true }; render();
+  try {
+    const totals = await Promise.all(round.projects.map((p) => donorTotal(round.id, p.id, me)));
+    state.mine = { roundId: round.id, me, loading: false, rows: round.projects.map((p, i) => ({ p, given: totals[i] })).filter((r) => r.given > 0n) };
+  } catch { state.mine = { roundId: round.id, me, loading: false, error: "Could not read your gifts. Try again in a moment." }; }
+  render();
+}
+
+function meView() {
+  const { round } = state, m = state.mine;
+  const shell = (inner) => `<main class="wrap section narrow"><div class="center"><span class="pill">My support</span><h1 class="h-md">What you’ve backed</h1>
+    <p class="lead">A record of your gifts, read straight from the chain. Anyone can check it.</p></div>${inner}</main>`;
+  if (!round) return shell(`<div class="empty">${emptyArt()}<p class="muted">There is no round to show yet.</p></div>`);
+  if (!state.me) return shell(`<div class="empty">${emptyArt()}<p class="muted">Connect your wallet to see your gifts in ${esc(round.name)}.</p><button class="btn btn-primary" data-action="connect">Connect wallet</button></div>`);
+  if (!m || m.roundId !== round.id || m.me !== state.me) { setTimeout(loadMine, 0); return shell(`<p class="center muted">Reading your gifts…</p>`); }
+  if (m.loading) return shell(`<p class="center muted">Reading your gifts…</p>`);
+  if (m.error) return shell(`<p class="center help-line bad">${esc(m.error)}</p><div class="center"><button class="btn btn-ghost btn-sm" data-action="reload-mine">Try again</button></div>`);
+  const total = m.rows.reduce((a, r) => a + r.given, 0n), ranked = sorted(round);
+  const rank = (id) => ranked.findIndex((p) => p.id === id) + 1;
+  const done = round.status !== "Open";
+  const list = m.rows.length ? m.rows.map(({ p, given }) => {
+    const top = done && rank(p.id) <= 3 && p.match > 0n;
+    return `<div class="res-row card-navy"><div class="res-name"><b>${esc(p.name)}</b><span>#${rank(p.id)} of ${round.projects.length}${top ? " · you backed a top project" : ""}</span></div>
+      <div class="res-eq"><span>You gave</span> <b>${esc(fmtGnot(given))}</b></div>
+      <div class="res-cmp">The project has ${p.donors} ${p.donors === 1 ? "backer" : "backers"} and a ${done ? "final" : "current estimated"} match of ${esc(fmtGnot(done ? p.match : (ranked.find((x) => x.id === p.id)?.est ?? 0n)))}.
+        <a class="link" target="_blank" rel="noopener" href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}:round/${round.id}/project/${p.id}">See the donor trail →</a></div></div>`;
+  }).join("") : `<div class="empty small"><p class="muted">You haven’t given in this round yet.</p><a class="btn btn-primary" href="#/round/${round.id}">Back a project</a></div>`;
+  return shell(`<div class="stat-strip"><div class="card-white check"><b>${esc(state.name || short(state.me))}</b> gave <b>${esc(fmtGnot(total))}</b> across <b>${m.rows.length}</b> ${m.rows.length === 1 ? "project" : "projects"} in <i>${esc(round.name)}</i>.${round.demo ? " This round is a demo round." : ""}</div></div>
+    <div class="results" style="margin-top:20px">${list}</div>`);
 }
 
 function howView() {
@@ -298,7 +371,7 @@ function wireExplorer() {
 
 /* ---------- donate flow ---------- */
 const dlg = $("#donate");
-const dstate = { project: 0, amount: "1", before: 0n, busy: false, done: null, err: "" };
+const dstate = { project: 0, amount: "1", before: 0n, busy: false, done: null, err: "", named: true, nym: "" };
 
 async function openDonate(projectId) {
   const round = state.round;
@@ -310,6 +383,7 @@ async function openDonate(projectId) {
 
 async function refreshBefore() {
   dstate.before = 0n;
+  if (state.me && !CONFIG.sample) dstate.named = await hasName(state.me).catch(() => true);
   if (state.me && !CONFIG.sample && state.round) {
     try { dstate.before = await donorTotal(state.round.id, dstate.project, state.me); } catch { /* keep 0 */ }
   }
@@ -342,11 +416,24 @@ function renderDonate() {
       <span>${esc(proj.name)} goes from ${esc(fmtGnot(prev.matchBefore))} to ${esc(fmtGnot(prev.matchAfter))}${prev.rankAfter < prev.rankBefore ? ` and moves from #${prev.rankBefore} to #${prev.rankAfter} of ${prev.count}` : ` (#${prev.rankAfter} of ${prev.count})`}.</span>
       <em>An estimate: it changes as others give.</em></div>` : ""}
     <p class="fees muted small">Network fee ≈ ${COSTS.gasGnot} GNOT, plus a refundable storage deposit of ≈ ${COSTS.storageGnot} GNOT the first time you back a project. Approximate.</p>
+    ${state.me && d.named === false ? `<div class="reg-inline"><b>One quick step: pick a name (free)</b>
+      <p class="muted small">Giving needs a name in the Gno registry, so each gift comes from a named account. You only do this once.</p>
+      <div class="inline-form"><input class="input" id="d-nym" value="${esc(d.nym)}" placeholder="nym-yourname123" autocomplete="off" aria-label="Name to register">
+      <button type="button" class="btn btn-primary btn-sm" data-action="register-inline" ${d.busy ? "disabled" : ""}>Register</button></div></div>` : ""}
     ${d.err ? `<p class="help-line bad" role="alert">${esc(d.err)}</p>` : ""}
     <div class="dlg-actions"><button class="btn btn-ghost" data-action="close-donate">Cancel</button>
-      <button class="btn btn-primary" data-action="confirm-donate" ${problem || d.busy ? "disabled" : ""}>${d.busy ? "Waiting for wallet…" : state.me ? `Give ${esc(fmtGnot(amt ?? 0n))}` : "Connect wallet to give"}</button></div>
+      <button class="btn btn-primary" data-action="confirm-donate" ${problem || d.busy || (state.me && d.named === false) ? "disabled" : ""}>${d.busy ? "Waiting for wallet…" : state.me ? `Give ${esc(fmtGnot(amt ?? 0n))}` : "Connect wallet to give"}</button></div>
     <details class="cmd"><summary>No wallet? Use gnokey</summary><code>${esc(gk("Donate", [round.id, d.project], send))}</code></details>`;
   $("#donate-body").innerHTML = content;
+}
+
+async function registerInline() {
+  const d = dstate, el = $("#d-nym"), nym = (el?.value || "").trim(); d.nym = nym;
+  if (!/^nym-[a-z]{5,13}\d{3}$/.test(nym)) { d.err = "Use nym-, then 5–13 lowercase letters, then 3 digits, like nym-bluefox123."; return renderDonate(); }
+  d.busy = true; d.err = ""; renderDonate();
+  try { await callRealm("Register", [nym], "", "gno.land/r/sys/namereg/v0"); state.name = nym; d.named = true; toast(`Registered ${nym}.`); }
+  catch (e) { d.err = explain(e.message); }
+  d.busy = false; renderDonate();
 }
 
 async function confirmDonate() {
@@ -357,8 +444,7 @@ async function confirmDonate() {
   try {
     if (!state.me) await connect();
     if (!CONFIG.sample && !(await hasName(state.me).catch(() => true))) {
-      d.err = "This wallet needs a registered name before it can give. It is free: close this window and use “Register your name” at the bottom of the round page, then come back.";
-      d.busy = false; renderDonate(); return;
+      d.named = false; d.err = ""; d.busy = false; renderDonate(); return;
     }
     const res = await callRealm("Donate", [round.id, d.project], `${amt}ugnot`);
     d.done = { hash: res?.data?.hash || "" }; toast("Gift sent. Thank you!");
@@ -390,6 +476,9 @@ document.addEventListener("click", async (ev) => {
   else if (a === "preset") { dstate.amount = el.dataset.v; renderDonate(); }
   else if (a === "confirm-donate") confirmDonate();
   else if (a === "retry") refresh(true);
+  else if (a === "audit") runAudit();
+  else if (a === "reload-mine") { state.mine = null; render(); }
+  else if (a === "register-inline") registerInline();
   else if (a === "scroll-down") { ev.preventDefault(); document.querySelector(".band-cream")?.scrollIntoView({ behavior: "smooth" }); }
   else if (a === "finalize") chainAction("Finalize", "Finalize", [round.id]);
   else if (a === "distribute") chainAction("Payout", "Distribute", [round.id, 25]);
@@ -421,6 +510,7 @@ document.addEventListener("submit", async (ev) => {
 function parseRoute() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (parts[0] === "how") return { name: "how" };
+  if (parts[0] === "me") return { name: "me" };
   if (parts[0] === "round" && parts[1]) return { name: parts[2] === "results" ? "results" : "round", id: Number(parts[1]) };
   return { name: "home" };
 }
@@ -430,11 +520,11 @@ function render() {
   let body;
   if (state.loading && !state.round && r.name !== "how") body = skeleton();
   else if (state.error && r.name !== "how") body = errorView(state.error);
-  else body = r.name === "how" ? howView() : r.name === "round" ? roundView() : r.name === "results" ? resultsView() : homeView();
+  else body = r.name === "how" ? howView() : r.name === "me" ? meView() : r.name === "round" ? roundView() : r.name === "results" ? resultsView() : homeView();
   const skel = state.loading && !state.round && r.name !== "how";
   snapshot(app);
   app.innerHTML = header() + body + footer();
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (r.name === "how" ? "how" : "home")));
+  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (r.name === "how" ? "how" : r.name === "me" ? "me" : "home")));
   if (r.name === "how") wireExplorer();
   enhance(app, state.fresh && !skel);
   if (!skel) state.fresh = false;
@@ -446,7 +536,7 @@ async function refresh(force = false) {
   if (r.name === "how") return render();
   if (force) { state.loading = !state.round; render(); }
   try {
-    const { round, tip, count } = await loadRound(r.name === "home" ? 0 : r.id);
+    const { round, tip, count } = await loadRound(r.name === "home" || r.name === "me" ? 0 : r.id);
     // Background polls only redraw when the data really changed, and never while the visitor is typing.
     const sig = JSON.stringify([round, round ? phase(round, tip).key : "", count], (_, v) => (typeof v === "bigint" ? v.toString() : v));
     const typing = document.activeElement?.closest?.("#app") && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
@@ -462,7 +552,7 @@ async function refresh(force = false) {
 }
 
 function onRoute() {
-  state.route = parseRoute(); state.round = null; state.compare = false; state.fresh = true;
+  state.route = parseRoute(); state.round = null; state.compare = false; state.fresh = true; state.mine = null; state.audit = null;
   window.scrollTo(0, 0);
   refresh(true);
 }
@@ -470,6 +560,7 @@ function onRoute() {
 onAccount(async (acc) => {
   state.me = acc?.address || ""; state.name = "";
   render();
+  if (dlg.open && state.me) refreshBefore();
 });
 
 window.addEventListener("hashchange", onRoute);

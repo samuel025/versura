@@ -88,3 +88,12 @@ export async function hasName(addr) {
   const out = await qeval("gno.land/r/sys/users", `ResolveAddress("${addr}")`);
   return !/\(nil /.test(out);
 }
+
+/** Read a Render() page of the realm, e.g. qrender("round/1/project/2"). */
+export async function qrender(path) {
+  const hex = Array.from(new TextEncoder().encode(`${CONFIG.realm}:${path}`), (b) => b.toString(16).padStart(2, "0")).join("");
+  const r = await rpc(`/abci_query?path=${encodeURIComponent('"vm/qrender"')}&data=0x${hex}`);
+  const resp = r.response, b64 = resp.ResponseBase?.Data ?? resp.Data;
+  if (resp.ResponseBase?.Error || resp.Error || b64 == null) throw new Error("not found");
+  return new TextDecoder().decode(Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)));
+}
