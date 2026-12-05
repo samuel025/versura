@@ -52,6 +52,14 @@ For each project, take the square root of every donor's total gift, add those up
 - If total excess is zero, the whole pool is refunded.
 - The web app ports the same math ([`web/js/qf.js`](web/js/qf.js)) so its live preview matches what the realm pays. Both are tested against the same vectors.
 
+## Organizer allowlist (Sybil mitigation, v3)
+
+An organizer can list trusted wallets when creating a round and choose what unlisted wallets are worth: 100% (no allowlist, the default), 25%, or 0%. Each donor's weight is frozen at their first gift. The weight scales a backer's term in the quadratic sum (and their plain-money term by the weight squared), so fake wallets stop buying matching power while real gifts still reach projects in full. The math is the pure package [`p/versura/qfw`](p/versura/qfw), tested against 594 cross-checked vectors (`node scripts/gen-qfw-vectors.mjs --check`).
+
+- Proof it works on-chain: round 3 on v3 ([results](https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v3:round/3/results)). Two listed backers earned a 2.07 GNOT match; three unlisted wallets backing another project earned none. The independent verifier recomputes it: 13 of 13 checks.
+- Honest limits: an allowlist moves trust to the organizer, so it is only as good as the list. It does not stop collusion between real listed friends, and honest unlisted newcomers lose matching power. The Fairness Lab quantifies both.
+- Demo rounds 1 and 2 on v3 were failed attempts (demo wallets ran out of GNOT); they are kept on-chain and noted in `deployments/onyx.md`.
+
 ## Round lifecycle
 
 1. **`CreateRound`** (anyone with a registered name, sends the pool): name, description, optional https link, end block, min donation, per-donor cap, optional max match share.
@@ -84,13 +92,13 @@ Add `--replay` to print every donor's term, each project's S, D, excess and the 
 
 ## Fairness Lab
 
-`#/lab` tries to cheat the mechanism in public: an interactive "one person, many wallets" sandbox plus fixed scenarios (organic crowd, Sybil, stealth Sybil, whale, a ring of colluding friends). Each is run through the realm's own matching math under five policies and reports where the 100 GNOT pool goes. Everything is simulated with invented wallets; nothing is read from the chain.
+`#/lab` tries to cheat the mechanism in public: an interactive "one person, many wallets" sandbox plus fixed scenarios (organic crowd, Sybil, stealth Sybil, whale, a ring of colluding friends). Each is run through the realm's own matching math under seven policies and reports where the 100 GNOT pool goes. Everything is simulated with invented wallets; nothing is read from the chain.
 
 Findings it states plainly:
 - Versura's on-chain rules (minimum, per-person cap, per-project cap, free names) **bound** a Sybil attack but do not stop it.
 - A "count look-alike wallets as one" heuristic removes the plain attack but also merges honest single-project backers, and a stealth attacker slips past it.
 - A ring of real, separate friends is not stopped by any policy here.
-- Only policies tagged "on-chain today" exist in the realm; the rest are labelled what-if trust assumptions. Logic: `web/js/lab.js`, tests: `web/test/lab.test.mjs`.
+- The organizer allowlist (strict or 25%) is available in v3 rounds and is tagged that way; the other what-if policies are trust assumptions that are not in the realm. Logic: `web/js/lab.js`, tests: `web/test/lab.test.mjs`.
 
 ## Why quadratic? Compare mechanisms
 
@@ -116,6 +124,7 @@ Versura offers **Sybil mitigation, not Sybil resistance**. A registered name is 
 - Minimum donation and a per-donor-per-project cap, set per round.
 - Only `ugnot`; only direct user calls (`maketx call`), not realm-to-realm.
 - A project's own payout address cannot donate to it.
+- Optional organizer allowlist with per-round weight for unlisted wallets (v3); at most 1000 listed wallets, 50 per call.
 - Everything is public, so anyone can audit a round.
 - Testnet GNOT has no monetary value.
 
@@ -165,7 +174,10 @@ Measured gas (local node) is in [`docs/gas.md`](docs/gas.md): Donate about 15 to
 
 ```
 p/versura/qf     integer quadratic funding math (pure package, tested)
-r/versura_v1     the current round realm (v1) and Render() pages
+p/versura/qfw    weighted (allowlist) matching math
+r/versura_v3     the current round realm (open submissions + allowlist) and Render() pages
+r/versura_v2     v2: open project submissions
+r/versura_v1     v1 realm, kept as deployed history
 r/versura        the first realm (v0), kept as deployed history
 r/grants         a second realm that reuses the qf engine
 examples/        qf-starter: starter realm + cross-language test vectors
