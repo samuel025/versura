@@ -102,6 +102,11 @@ D      = sum of gifts
 excess = max(0, S*S / 1e12 - D)
 match  = floor(pool * excess / sum(all excess))
 refund = pool - sum(match)`, "pseudocode")}
+  <h3>Weights (optional, for allowlist rounds)</h3>
+  <p>If the organizer turns on the allowlist, each backer carries a <b>weight</b> from 0% to 100%, fixed at their first gift to the round: listed wallets get 100% and the rest get the round's setting. Each backer's term is scaled by their weight, and the plain-money term <code>D</code> by the weight squared, so two half-weight backers are not treated as zero. The weights are stored on-chain and shown in each project's audit table, so a round can still be recomputed exactly. With every weight at 100% this is identical to the rule above.</p>
+  ${code(`term   = floor( floor(1e6 * sqrt(d)) * weight_bps / 10000 )
+money  = floor( d * weight_bps^2 / 1e8 )
+S = sum of terms,  D = sum of money,  excess = max(0, S*S / 1e12 - D)`, "pseudocode")}
   <h3>Round settings that change the result</h3>
   <ul>
     <li><b>Per-person cap.</b> The most one person can give one project. It stops one wallet swinging a round.</li>
@@ -161,6 +166,7 @@ function runPage(ctx) {
     <tr><th scope="row">Smallest gift</th><td>Blocks dust gifts used to fake breadth.</td></tr>
     <tr><th scope="row">Most one person gives</th><td>Per project. Keeps one wallet from swinging the result.</td></tr>
     <tr><th scope="row">Share cap (optional)</th><td>The most any one project can take, as a % of the pool.</td></tr>
+    <tr><th scope="row">Matching power for unlisted wallets</th><td>Optional allowlist (realm v3). 100% (default) means no allowlist. At 25% or 0%, wallets you have not listed add less (or nothing) to the <i>match</i>; their gifts still reach the project in full. You list trusted wallets on the round page. A wallet's weight is fixed at its first gift, so list people before they give.</td></tr>
     <tr><th scope="row">Let teams add their own project</th><td>When on, any registered name can add one project to the round with no message to you. You can still add projects yourself. Nothing is vetted and a project cannot be removed, so only enable it if you are comfortable with that.</td></tr>
   </tbody></table></div>
   <h3>Timeline</h3>
@@ -201,6 +207,7 @@ function verifyPage(ctx) {
     <li><b>Donations and totals.</b> Per-project donations and the round total add up.</li>
     <li><b>Rules.</b> No gift is over the per-person cap or under the minimum, and no project's own payout address gave to it.</li>
     <li><b>Scores and matches.</b> Each project's score is rebuilt from donor totals, then the match is recomputed.</li>
+    <li><b>Weights (allowlist rounds only).</b> Every donor's weight is either 100% or the round's unlisted setting, the same on every project, and each project's weighted money matches. The list itself is not checked: the verifier shows who had which weight, so you can see whether the right people were down-weighted.</li>
     <li><b>Project share cap and refund.</b> The optional cap and the refund are recalculated.</li>
     <li><b>The books.</b> Pool plus donations equals payouts plus refund, to the last unit, and the round's state is consistent.</li>
   </ul>
@@ -266,8 +273,9 @@ function referencePage(ctx) {
   <p>Realm: <code>${esc(ctx.realm)}</code> (<a class="link" href="${esc(ctx.realmUrl)}" target="_blank" rel="noopener">open on the explorer</a>). Amounts are ugnot (1 GNOT = 1,000,000 ugnot).</p>
   <h3>Functions that change state</h3>
   <div class="cmp-wrap"><table class="cmp doc-table"><thead><tr><th>Function</th><th>Who</th><th>Arguments</th><th>What it does</th></tr></thead><tbody>
-    ${row("CreateRound", "Registered name", "name, description, link, endHeight, minDonation, perDonorCap, maxMatchBps, demo, openSubmissions", "Opens a round. The attached ugnot is the matching pool. <code>maxMatchBps</code> 0 means no project cap.")}
+    ${row("CreateRound", "Registered name", "name, description, link, endHeight, minDonation, perDonorCap, maxMatchBps, demo, openSubmissions, unlistedBps", "Opens a round. The attached ugnot is the matching pool. <code>maxMatchBps</code> 0 means no project cap. <code>unlistedBps</code> is the matching power of unlisted wallets: 10000 means no allowlist. <code>perDonorCap</code> is at most 100,000 GNOT.")}
     ${row("AddProject", "Organizer", "roundID, name, description, payout", "Lists a project while the round is open. Returns its id.")}
+    ${row("ListWallets", "Organizer", "roundID, wallets", "Adds trusted wallets (comma-separated addresses, up to 50 per call) while the round is open. A donor's weight is fixed at their first gift, so listing only affects people who have not given yet.")}
     ${row("SubmitProject", "Registered name", "roundID, name, description, payout", "Lists your own project if the round has open submissions. One per name per round.")}
     ${row("TopUpPool", "Registered name", "roundID", "Adds the attached ugnot to an open round's pool.")}
     ${row("Donate", "Registered name", "roundID, projectID", "Gives the attached ugnot to a project, within the minimum and per-person cap.")}
@@ -281,6 +289,7 @@ function referencePage(ctx) {
     <li><code>RoundInfo(roundID)</code>: status, pool, total donated, refund, donors, projects.</li>
     <li><code>ProjectInfo(roundID, projectID)</code>: donors, donations, score, match (an estimate while the round is open).</li>
     <li><code>DonorTotal(roundID, projectID, donor)</code>: one donor's total for a project.</li>
+    <li><code>DonorWeight(roundID, donor)</code>: a donor's matching power in basis points (frozen once they have given, otherwise what they would get now). <code>IsListed(roundID, wallet)</code>: whether a wallet is on the allowlist.</li>
     <li><code>RoundJSON(roundID)</code>: the whole round as JSON, which this app and the verifier read.</li>
     <li><code>Render(path)</code>: the realm's pages: <code>round/&lt;id&gt;</code>, <code>round/&lt;id&gt;/results</code>, <code>round/&lt;id&gt;/json</code>.</li>
   </ul>
@@ -327,8 +336,8 @@ function limitsPage() {
     <li><b>Collusion is not detected.</b> A ring of real, separate friends who coordinate is not stopped. The <a class="link" href="#/lab">Fairness Lab</a> shows what each defence does and does not catch, including its false positives.</li>
     <li><b>A pass on Verify means consistent with the rules</b>, not that donors are genuine.</li>
   </ul>
-  <h3>Proposed, not built: an organizer allowlist</h3>
-  <p>The <a class="link" href="#/lab">Fairness Lab</a> simulates an option where the organizer lists trusted wallets and unlisted wallets earn less matching power. In the simulations it removes the plain and stealth Sybil's gain, and it costs honest people who are simply not listed. It does not stop collusion between listed people. It is <b>not in the deployed realm</b>.</p>
+  <h3>The organizer allowlist (v3 rounds)</h3>
+  <p>An organizer can list trusted wallets and give every other wallet less matching power (or none). In the <a class="link" href="#/lab">Fairness Lab</a> simulations the strict setting removes the plain and stealth Sybil's gain, and it costs honest people who are simply not listed. It does not stop collusion between listed people, and it is only as good as the list. A real round using it is on the home page: three unlisted wallets backing one project earned it no match, while two listed backers did.</p>
   <h3>For organizers</h3>
   <ul>
     <li><b>Projects cannot be edited or removed.</b> Check payout addresses before you add them.</li>

@@ -63,7 +63,7 @@ export function projectScore(donorTotals) {
 }
 
 /**
- * Weighted score and money for one project (the proposed allowlist design; not in the deployed realm).
+ * Weighted score and money for one project (the organizer-allowlist design used by the v3 realm via p/versura/qfw).
  * entries: [{ total, bps }] with one entry per backer: that backer's TOTAL in ugnot and their weight in
  * basis points (0..10000, frozen when they first give). Each backer adds floor(floor(1e6*sqrt(total)) * bps / 1e4)
  * to S, and floor(total * bps^2 / 1e8) to D. With every weight at 10000 this equals projectScore exactly.

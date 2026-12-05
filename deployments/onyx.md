@@ -238,3 +238,29 @@ Reason: gifts in the first two v3 allowlist demo rounds failed (wallets short of
 
 ## Allowlist demo round (short, v3) 2026-12-05T21:24Z
 Wallets other than the organizer are DEMO wallets held by the project author. Not organic usage.
+
+## Organizer top-up 2026-12-05T21:27Z (demo wallets, author-controlled)
+- Sent 8000000 ugnot from demo-payout1 (earlier demo payouts) to the organizer so the next demo round can be created. Height 1651417 tx `sY52rwZjdLLg0W70F/q9ZNl4RVxB3MSCs9/4oN3bJGk=`
+
+## Allowlist demo round (short, v3) 2026-12-05T21:27Z
+Wallets other than the organizer are DEMO wallets held by the project author. Not organic usage.
+- CreateRound: pool 5 GNOT, ends at block 1651520, height 1651425 tx `Q9/Q1Zmjy++Fwuj3TZ4XEpI6RpPuR6d93QA/ICzxLbs=`
+- round id 3
+- ListWallets (demo-donor1, 2, 4, 7) height 1651427 tx `rnE1Mvsqj3laZCR9YdxwGfqsy7qyxnxO4HrIB6NWNQg=`
+- AddProject Cinderfall Lantern Club height 1651428 tx `VIKjdCw9IbRHsUxXBm9TlARwqwiJtMjE/4R+FmnM934=`
+- AddProject Bramble Hill Seed Swap height 1651429 tx `4VMpJd55R4W5g/tpVfW8omdlQiFMtgWRa8+bxHdnBlI=`
+- AddProject Nettlewick Radio height 1651430 tx `iPbC4bLVJQCLOTHr5dbn1ThP8ikhnNNDJDiyMFnGfyo=`
+
+## Lifecycle run, round 3 2026-12-05T21:30Z (demo wallets, author-controlled)
+- demo-donor1 gave 500000ugnot to project 1, height 1651471 tx `uPZBx4R2khz8VZ4+m0HFM87c3BZv2T5QRgWdoYVt9ho=`
+- demo-donor2 gave 500000ugnot to project 1, height 1651473 tx `opJA1a8XO5cuSSmcHzo5qrHXFuosDl5Fw61RaQZ2sDE=`
+- demo-donor5 gave 500000ugnot to project 2, height 1651475 tx `AmC+va4y1S0TaPm/6PbGSjsmLvbX9/tTipNmcMrjp18=`
+- demo-donor6 gave 500000ugnot to project 2, height 1651476 tx `hSMzHQMEez/5ZCe4pRBJi/tlEYICM3eka3tkpvpwXfs=`
+- demo-donor8 gave 250000ugnot to project 2, height 1651478 tx `5BqknXrMtMukMvUgSOl7EJ7t5xxI+t1xFebiY4qubOA=`
+- demo-donor4 gave 500000ugnot to project 3, height 1651480 tx `diXbfPmEHk6GqjwyazyAI22s4MvdPu0wVOew5znpWJ0=`
+- demo-donor7 gave 1000000ugnot to project 3, height 1651482 tx `1xZgSQAIAP7B3+JO9E9MPnkBodZXsi3HeCL3niJgGs4=`
+- Finalize (called by demo-donor6; anyone may), height 1651524 tx `5tCrwGvh4kPEzybKOOimd6GlhhDnyMW6pYDtk8RMBs0=`
+- Distribute (called by demo-donor5; anyone may), height 1651526 tx `g2MjMP/mHbGHb4gCHtRTHKrcsvnk7Q4ba51uTRcNkpc=`
+
+## Note on the first two v3 allowlist demo rounds
+Rounds 1 and 2 on v3 were failed attempts: some demo wallets ran out of GNOT, so gifts did not land and nothing was matched (pools refunded in full). Round 3 is the demonstration round (all 7 gifts landed; verifier 13/13).

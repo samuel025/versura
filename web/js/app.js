@@ -161,7 +161,7 @@ const exp = (path) => `${esc(CONFIG.explorer)}/r/${esc(path)}`;
 function trustChips(round) {
   const done = state.count >= 1;
   return `<ul class="chips" aria-label="Why you can trust it">
-    ${done ? `<li><a href="#/round/1/results"><b>✓</b> A round paid out on-chain</a></li>` : ""}
+    ${done ? `<li><a href="#/round/${CONFIG.showcase}/results"><b>✓</b> A round paid out on-chain</a></li>` : ""}
     <li><a href="#/verify/${round.id}"><b>✓</b> Recompute any round yourself</a></li>
     <li><a href="#/lab"><b>✓</b> Attack-tested in public</a></li>
     <li><a href="${esc(CONFIG.repo)}" target="_blank" rel="noopener"><b>✓</b> Open source, MIT</a></li></ul>`;
@@ -172,7 +172,7 @@ function whySection(round) {
   return `<section class="wrap section why"><div class="center narrow"><span class="pill">Why Versura</span><h2>Funding that rewards who is <i>behind</i> a project, not who is loudest.</h2>
     <p class="lead">Public goods are usually funded by whoever has the biggest wallet, or by a small group behind closed doors. Versura lets many people decide, and lets anyone check the result.</p></div>
     <div class="why-grid">
-      ${card("＋", "Your gift is amplified", "A shared matching pool is added on top of projects with real breadth. In our finished demo round, the project backed by three wallets giving 3 GNOT in total received 5.54 GNOT of matching on top, while a project with one 2 GNOT backer received none.", state.count >= 1 ? `<a class="link small" href="#/round/1/results">See that round →</a><span class="tag">demo round, author-controlled wallets</span>` : `<span class="tag">demo data</span>`)}
+      ${card("＋", "Your gift is amplified", "A shared matching pool is added on top of projects with real breadth. In our finished allowlist demo round, a project with two trusted backers giving 1 GNOT in total received 2.07 GNOT of matching on top, while a project backed by three unlisted wallets received none.", state.count >= 1 ? `<a class="link small" href="#/round/${CONFIG.showcase}/results">See that round →</a><span class="tag">demo round, author-controlled wallets</span>` : `<span class="tag">demo data</span>`)}
       ${card("◎", "Breadth beats big checks", "One large gift can’t buy the pool. The square-root rule and a per-person limit mean support from many people counts for more than one deep pocket.")}
       ${card("⚖", "No committee, no black box", "Rules are fixed when a round starts. Funds sit in a Gno realm, payouts are computed by code, and anyone can finalize and pay out when it ends.")}
       ${card("✓", "Check every payout", "Open Verify and your browser recomputes the whole round from chain data: every donor total, score, match, the refund, and the books to the last unit.", `<a class="link small" href="#/verify/${round.id}">Verify this round →</a>`)}
@@ -209,7 +209,7 @@ function proofSection(round) {
   const link = (h, t, href, ext = true) => `<a class="card-white proof" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ""}><b>${h}</b><span>${t}</span></a>`;
   return `<section class="band-sky"><div class="wrap section"><h2 class="center">Proof, not promises</h2>
     <div class="grid4 proofs">
-      ${state.count >= 1 ? link("A round, paid out", "Create, give, finalize, distribute: on Onyx, with the transaction record.", `${exp(`${NS}/versura/v2:round/1/results`)}`) : ""}
+      ${state.count >= 1 ? link("A round, paid out", "Create, give, finalize, distribute: on Onyx, with the transaction record.", `${exp(`${NS}/versura/v3:round/${CONFIG.showcase}/results`)}`) : ""}
       ${link("Recompute it yourself", "Every check, step by step, in your browser or one command.", `#/verify/${round.id}`, false)}
       ${link("A second realm, same engine", "An independent realm that settles a round with the shared math.", `${exp(`${NS}/grants:round/1`)}`)}
       ${link("Docs and deployments", "How it works, every function, and the realms on Onyx.", "#/docs/reference", false)}
@@ -646,7 +646,7 @@ function labTable(res) {
   const verdict = (r) => r.verdict === "gain" ? `<span class="lab-v gain">Cheater gains ${g1(r.delta)} of matching</span>`
     : r.verdict === "distorts" ? `<span class="lab-v dist">${g1(r.distortion)} lands differently than with perfect identity</span>` : `<span class="lab-v fair">Matches perfect identity</span>`;
   return `<div class="lab-table">${res.rows.map((r) => `
-    <div class="lab-row"><div class="lab-pol"><b>${esc(r.policy.name)}</b><span class="lab-tag ${/on-chain/.test(r.policy.tag) ? "real" : /baseline/.test(r.policy.tag) ? "" : "whatif"}">${esc(r.policy.tag)}</span><small>${esc(r.policy.note)}</small></div>
+    <div class="lab-row"><div class="lab-pol"><b>${esc(r.policy.name)}</b><span class="lab-tag ${/on-chain|available/.test(r.policy.tag) ? "real" : /baseline/.test(r.policy.tag) ? "" : "whatif"}">${esc(r.policy.tag)}</span><small>${esc(r.policy.note)}</small></div>
       <div class="lab-bar" role="img" aria-label="Boosted ${g1(r.boosted)}, others ${g1(r.others)}, returned ${g1(r.refund)}">
         ${hasB ? `<i class="b" style="width:${w(r.boosted)}"></i>` : ""}<i class="o" style="width:${w(r.others + (hasB ? 0n : 0n))}"></i><i class="r" style="width:${w(r.refund)}"></i></div>
       <div class="lab-nums">${hasB ? `<span class="nb">boosted ${g1(r.boosted)}</span>` : ""}<span class="no">others ${g1(r.others)}</span><span class="nr">returned ${g1(r.refund)}</span></div>
@@ -663,7 +663,7 @@ function allowlistCard() {
   const syb = sybilScenario(), nc = newcomersScenario();
   const open = row(syb, "open"), a25 = row(syb, "allow25"), a0 = row(syb, "allow0"), c25 = row(nc, "allow25"), c0 = row(nc, "allow0");
   return `<section class="card-white lab-card"><h3>What an allowlist would buy, and what it costs</h3>
-    <p class="muted">A <b>proposed</b> option, not in the deployed realm: the organizer lists trusted wallets, and wallets that are not listed earn less matching power (their direct gifts still reach the project in full). Each wallet’s weight would be frozen on-chain at its first gift, so a round can still be recomputed exactly. These figures come from the scenarios above.</p>
+    <p class="muted">An option on rounds created in the current realm (v3): the organizer lists trusted wallets, and wallets that are not listed earn less matching power (their direct gifts still reach the project in full). Each wallet’s weight would be frozen on-chain at its first gift, so a round can still be recomputed exactly. These figures come from the scenarios above.</p>
     <div class="cmp-wrap"><table class="cmp doc-table"><thead><tr><th></th><th>Sybil attacker’s project gets</th><th>Honest newcomers: pool that lands wrongly</th></tr></thead><tbody>
       <tr><th scope="row">No allowlist (on-chain caps only)</th><td>${g1(row(syb, "today").boosted)} (held at the 40% cap)</td><td>${g1(row(nc, "today").distortion)}</td></tr>
       <tr><th scope="row">Unlisted keep 25% power</th><td>${g1(a25.boosted)}</td><td>${g1(c25.distortion)}</td></tr>
@@ -687,7 +687,7 @@ function labView() {
     ${allowlistCard()}
     ${labMechCard()}
     <section class="card-white lab-card"><h3>What this does not show</h3><ul class="lab-limits">
-      <li><b>On-chain today</b> means the rules a Versura round really enforces: a minimum, a per-person cap per project, an optional per-project cap, free registered names, and no gift from a project's own payout address. Everything tagged <b>what-if</b> or <b>reference</b> is not implemented in the realm.</li>
+      <li><b>On-chain today</b> means the rules a Versura round really enforces: a minimum, a per-person cap per project, an optional per-project cap, free registered names, no gift from a project's own payout address, and (on v3 rounds, if the organizer chooses it) an allowlist that down-weights unlisted wallets. Everything tagged <b>what-if</b> or <b>reference</b> is not implemented in the realm.</li>
       <li>Free registered names do <b>not</b> make wallets cost anything, so the on-chain rules only <i>bound</i> a Sybil attack, they do not stop it.</li>
       <li>The look-alike discount is the audit panel's heuristic. It catches the plain attack but also merges honest people who each backed a single project, and the stealth version slips past it.</li>
       <li>A group of real, separate friends backing each other (the ring) is not a Sybil attack and no policy here stops it. Only human review or a different mechanism could.</li>

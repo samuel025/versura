@@ -5,9 +5,10 @@
 Built in Gno, deployed on the Onyx testnet (`onyx-1`) for the Gnome Tavern hackathon.
 
 - **Try it:** https://versura-web.vercel.app
-- **Demo round (on-chain page):** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v2:round/1
-- **A finished round, paid out on-chain:** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v2:round/1/results (Finalize and Distribute transactions are in [`deployments/onyx.md`](deployments/onyx.md))
-- **Realm (current, v2):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v2` (open project submissions: a round can let teams add their own project)
+- **Demo round (on-chain page):** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v3:round/3
+- **A finished round, paid out on-chain:** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v3:round/3/results (Finalize and Distribute transactions are in [`deployments/onyx.md`](deployments/onyx.md))
+- **Realm (current, v3):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v3` (an organizer can let teams add their own project, and can add an allowlist that down-weights unlisted wallets; weights come from `p/versura/qfw`)
+- **Realm v2 (kept):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v2` with a finished demo round
 - **Realm v1 (kept, holds earlier demo rounds):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1`
 - **Earlier realm (v0, kept as history):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura` with its Demo Round #1
 - **Second realm that reuses the engine:** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/grants` (settled demo round: https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/grants:round/1)
@@ -76,7 +77,7 @@ Every round has a **Verify** page (`#/verify/<id>`) that reads each project's do
 The same checks run from the command line against the public RPC, without our website:
 
 ```
-node scripts/verify.mjs 1 --replay   # round 1 on v2, the finished short demo round: 11 of 11 checks pass
+node scripts/verify.mjs 3 --replay   # round 3 on v3, the allowlist demo round: 13 of 13 checks pass
 ```
 
 Add `--replay` to print every donor's term, each project's S, D, excess and the final split, step by step (the Verify page shows the same replay under the checks, with each project expandable). It exits 1 on a mismatch. A pass means the numbers are consistent with the published rules. It does not prove donors are different people (see the limits above). The checks are tested against tampered rounds (changed match, score, refund, cap violations) in `web/test/verify.test.mjs`.
@@ -121,7 +122,7 @@ Versura offers **Sybil mitigation, not Sybil resistance**. A registered name is 
 ## Give with `gnokey`
 
 ```sh
-gnokey maketx call -pkgpath gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v2 -func Donate \
+gnokey maketx call -pkgpath gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v3 -func Donate \
   -args 1 -args <PROJECT_ID> -send 1000000ugnot \
   -gas-fee 300000ugnot -gas-wanted 40000000 \
   -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 <YOUR_KEY>
