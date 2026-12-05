@@ -11,6 +11,7 @@ import { rankProjects } from "./advisor.js";
 import { verifyRound } from "./verify.js";
 import { SCENARIOS, sybilScenario, runScenario, POOL, whaleScenario } from "./lab.js";
 import { METHODS, compareMechanisms } from "./compare.js";
+import { impactReport, reportText } from "./report.js";
 import { parseDonorRows, findClusters, clusterImpact } from "./audit.js";
 import { enhance, snapshot, initGlobal, burst, demoSection } from "./motion.js";
 
@@ -20,7 +21,7 @@ const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
 const app = $("#app");
 
 const isStatic = (r) => r?.name === "how" || r?.name === "lab";
-const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null, all: null, advice: null, verify: null, mech: null };
+const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null, all: null, advice: null, verify: null, mech: null, report: null, donorCache: null };
 
 /* ---------- data ---------- */
 async function loadRound(id) {
@@ -256,7 +257,7 @@ function resultsView() {
       </div>`).join("")}
     </div>
     <div class="legend"><span><i class="given"></i>Given by backers</span><span><i class="matched"></i>Matching</span></div>
-    ${mechPanel()}${auditPanel()}
+    ${reportPanel()}${mechPanel()}${auditPanel()}
     <div class="card-white check"><b>The books balance, to the last micro-GNOT.</b> Pool ${esc(fmtGnot(round.pool, { maxFrac: 6 }))} + gifts ${esc(fmtGnot(round.totalDonated, { maxFrac: 6 }))} = payouts ${esc(fmtGnot(totalPaid, { maxFrac: 6 }))} + returned ${esc(fmtGnot(round.refund, { maxFrac: 6 }))}.
       <a class="link" target="_blank" rel="noopener" href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}:round/${round.id}/results">Verify on-chain →</a> <a class="link" href="#/verify/${round.id}">Recompute it yourself →</a></div>
   </main>`;
@@ -562,6 +563,17 @@ function wireLab() {
   $("#lab-stealth").addEventListener("change", (e) => { labState.stealth = e.target.checked; upd(); });
 }
 
+/** Read every project's donor list once per round view and share it between panels. */
+async function getDonors(round) {
+  if (state.donorCache?.roundId === round.id) return state.donorCache;
+  let partial = false; const byProject = new Map();
+  await Promise.all(round.projects.map(async (p) => {
+    const { rows, partial: part } = parseDonorRows(await qrender(`round/${round.id}/project/${p.id}`));
+    partial ||= part || rows.length !== p.donors; byProject.set(p.id, new Map(rows));
+  }));
+  return (state.donorCache = { roundId: round.id, byProject, partial });
+}
+
 /* ---------- compare mechanisms: same donations, three ways to split the pool ---------- */
 function mechTable(out) {
   const pool = Number(out.pool), w = (x) => `${Math.max(0, Math.min(100, (Number(x) / pool) * 100)).toFixed(1)}%`;
@@ -592,15 +604,48 @@ async function runMech() {
   const round = state.round; if (!round) return;
   state.mech = { roundId: round.id, loading: true }; render();
   try {
-    let partial = false;
-    const projects = await Promise.all(round.projects.map(async (p) => {
-      const { rows, partial: part } = parseDonorRows(await qrender(`round/${round.id}/project/${p.id}`));
-      partial ||= part || rows.length !== p.donors; return { id: p.id, name: p.name, totals: rows.map(([, u]) => u) };
-    }));
+    const { byProject, partial } = await getDonors(round);
+    const projects = round.projects.map((p) => ({ id: p.id, name: p.name, totals: [...byProject.get(p.id).values()] }));
     state.mech = { roundId: round.id, loading: false, partial, out: compareMechanisms({ pool: round.pool, projects, maxBps: round.maxMatchBps }) };
   } catch { state.mech = { roundId: round.id, loading: false, error: "Could not read the donor lists. Try again in a moment." }; }
   render();
 }
+/* ---------- funding impact report ---------- */
+const pc = (b) => `${(b / 100).toFixed(1)}%`;
+function reportPanel() {
+  const round = state.round, m = state.report;
+  if (!round || !round.projects.length) return "";
+  const intro = `<h3>Funding impact report</h3><p class="muted small">Plain arithmetic on this round’s public data, for organizers to share. These are registered <b>wallets</b>, not people: nothing here shows that donors are unique humans.</p>`;
+  let body;
+  if (!m || m.roundId !== round.id) body = `<button class="btn btn-ghost btn-sm" data-action="report">Build the report</button>`;
+  else if (m.loading) body = `<p class="muted">Reading every project’s donor list…</p>`;
+  else if (m.error) body = `<p class="help-line bad">${esc(m.error)}</p><button class="btn btn-ghost btn-sm" data-action="report">Try again</button>`;
+  else {
+    const r = m.r, t = (label, value, sub = "") => `<div class="rp-tile"><span>${esc(label)}</span><b>${value}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
+    body = `${r.estimate ? `<p class="fine-left">The round is still open, so matching figures are estimates.</p>` : ""}${r.partial ? `<p class="help-line bad">Some donor lists were too long to read in full, so wallet figures are approximate.</p>` : ""}
+      <div class="rp-grid">
+        ${t("Wallets that gave", r.wallets)}${t("Projects", `${r.projectsFunded}/${r.projects}`, `received gifts · ${r.projectsMatched} earned matching`)}
+        ${t("Given by wallets", esc(fmtGnot(r.given)))}${t(r.estimate ? "Matching (estimate)" : "Matching distributed", esc(fmtGnot(r.matched, { maxFrac: 6 })), `of a ${esc(fmtGnot(r.pool))} pool`)}
+        ${t("Matching per GNOT given", (r.leverageMilli / 1000).toFixed(2))}${t("Returned to organizer", esc(fmtGnot(r.refund, { maxFrac: 6 })))}
+        ${t("Largest wallet", pc(r.topWalletBps), `of all gifts · top three ${pc(r.top3WalletBps)}`)}${t("Median gift", esc(fmtGnot(r.medianGift)), `largest ${esc(fmtGnot(r.largestGift))}`)}
+        ${t("Payout concentration", `HHI ${Math.round(r.hhi)}`, `largest project ${pc(r.topProjectBps)} of payouts`)}${t(`Backed by ${r.broadThreshold}+ wallets`, `${r.broadProjects} project${r.broadProjects === 1 ? "" : "s"}`, `${pc(r.broadMatchBps)} of the matching`)}
+      </div>
+      <div class="center" style="margin-top:12px"><button class="btn btn-ghost btn-sm" data-action="report-copy">Copy as text</button></div>`;
+  }
+  return `<section class="card-white mech">${intro}${body}</section>`;
+}
+async function runReport() {
+  const round = state.round; if (!round) return;
+  state.report = { roundId: round.id, loading: true }; render();
+  try { const { byProject, partial } = await getDonors(round); state.report = { roundId: round.id, loading: false, r: impactReport(round, byProject, partial) }; }
+  catch { state.report = { roundId: round.id, loading: false, error: "Could not read the donor lists. Try again in a moment." }; }
+  render();
+}
+async function copyReport() {
+  const m = state.report, round = state.round; if (!m?.r || !round) return;
+  try { await navigator.clipboard.writeText(reportText(m.r, round.name)); toast("Report copied."); } catch { toast("Could not copy. Select the figures and copy them by hand."); }
+}
+
 function labMechCard() {
   const scn = whaleScenario(), per = new Map(scn.projects.map((p) => [p.id, []]));
   for (const wl of scn.wallets) for (const [pid, amt] of wl.gifts) per.get(pid)?.push(amt);
@@ -781,6 +826,8 @@ document.addEventListener("click", async (ev) => {
   else if (a === "audit") runAudit();
   else if (a === "verify") runVerify();
   else if (a === "mech") runMech();
+  else if (a === "report") runReport();
+  else if (a === "report-copy") copyReport();
   else if (a === "advisor-explain") explainAdvice();
   else if (a === "reload-mine") { state.mine = null; render(); }
   else if (a === "register-inline") registerInline();
@@ -898,7 +945,7 @@ async function refresh(force = false) {
 }
 
 function onRoute() {
-  state.route = parseRoute(); state.round = null; state.compare = false; state.fresh = true; state.mine = null; state.audit = null; state.advice = null; state.verify = null; state.mech = null;
+  state.route = parseRoute(); state.round = null; state.compare = false; state.fresh = true; state.mine = null; state.audit = null; state.advice = null; state.verify = null; state.mech = null; state.report = null; state.donorCache = null;
   window.scrollTo(0, 0);
   refresh(true);
 }
