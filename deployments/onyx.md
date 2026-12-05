@@ -28,3 +28,29 @@ All wallets below except the organizer are DEMO wallets held by the project auth
 
 ## Demo round seeding 2026-12-05T13:05Z
 All wallets below except the organizer are DEMO wallets held by the project author.
+
+## Demo round seeding 2026-12-05T13:08Z
+All wallets below except the organizer are DEMO wallets held by the project author.
+- registered organizer name nym-versuraorg001 height 1643342 tx `B9SgRCVksWCGwd+MQenidUqQWRPzd5d5Y/1KkYsnGUk=`
+- CreateRound: pool 50 GNOT, ends at block 1853354, height 1643344 tx `AGGObuBshdIAs5Bn3EyfJ7AOJrFqXjExhsVhVviATv4=`
+- AddProject Example: Docs tooling -> demo payout `g1feusrcv6t0jnhpsckzysz9wqs3d5kn0zrvhjvz` height 1643345 tx `2uoIBo2MH1psF5xum8avMa9jECL+9zUm4Ed/p4tR+IQ=`
+- AddProject Example: Test helpers -> demo payout `g1lxpqyecv5qsgzqadlk3yaezcayqx8d4gtc09af` height 1643346 tx `lxE+vFhDChVlvxNwWEaX365TQOqKCRAfMd2XKUISZGE=`
+- AddProject Example: Block explorer -> demo payout `g1873uncuzsl5qut8s6l64kakmxs6ehcdntegdxy` height 1643347 tx `fp7XN+Tq7xGUbDWUD3pZBODagBKCWe19zfut79rJ+qQ=`
+- AddProject Example: Gas profiler -> demo payout `g10fdm3rl7vr6jstglrn3vypqt4jn8clz8c00qna` height 1643348 tx `9QSMPcBox2DAOqICT7Dgzj9ZB/ZPJhk2eo+K5fUenLM=`
+- AddProject Example: Starter templates -> demo payout `g1g85wqgasfqlnucltny3u6zctrg2fkc8m08fn3e` height 1643349 tx `AGOrc8IypjbrFO0LqGWcoM5CcbOe+sWjdBBM6JYQCUQ=`
+- AddProject Example: Realm monitoring -> demo payout `g13xfgqgaut725k4mc202ukwtu2mh4280vuxm3yy` height 1643350 tx `hzubd4qVOXa9S7nZn+ix7zlxOcrLkka5CqJ4Pr/+TpA=`
+
+## Demo donations 2026-12-05T13:11Z (demo wallets, author-controlled)
+- demo-donor1 gave 1000000ugnot to project 1, height 1643407
+- demo-donor2 gave 1000000ugnot to project 1, height 1643408
+- demo-donor3 gave 1000000ugnot to project 1, height 1643410
+- demo-donor4 gave 1000000ugnot to project 1, height 1643412
+- demo-donor5 gave 1000000ugnot to project 1, height 1643413
+- demo-donor6 gave 1000000ugnot to project 2, height 1643414
+- demo-donor7 gave 1000000ugnot to project 2, height 1643415
+- demo-donor8 gave 1000000ugnot to project 2, height 1643416
+- demo-donor9 gave 5000000ugnot to project 3, height 1643417
+- demo-donor10 gave 2000000ugnot to project 4, height 1643418
+- demo-donor1 gave 500000ugnot to project 4, height 1643419
+- demo-donor2 gave 500000ugnot to project 4, height 1643420
+- demo-donor3 gave 2000000ugnot to project 5, height 1643421
