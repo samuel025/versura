@@ -150,3 +150,22 @@ Grants round 1 outcome (read from chain after Settle): status Settled, pool 3 GN
   - block height: 1647612
   - gas used: 58167124
   - tx hash: `2E+VgZ+ZljRBL7BRZXf2cA2Pc3SU2eacg7XeDY3gMr4=`
+
+## Full-lifecycle round (short) 2026-12-05T17:35Z
+Wallets other than the organizer are DEMO wallets held by the project author. Not organic usage.
+- CreateRound: pool 10 GNOT, ends at block 1647755, height 1647660 tx `jns95JUnVpqsqMEnoe+fx4rCY0j412hGCHJzNT8bLT0=`
+- round id 1
+- AddProject Cinderfall Lantern Club height 1647662 tx `wKaatBTY7CVremXmWke0CyQE/9dNLF7vCKkGsWocy6k=`
+- AddProject Bramble Hill Seed Swap height 1647663 tx `p45d3CLgH4m1cJr+QhPoCwj/aQ5oCaZG88EE4ZfSwH0=`
+- AddProject Nettlewick Radio height 1647664 tx `EKqvmJ/7ApUkvnPAvagOlqYcelJgILJxTYDEhFU++zo=`
+
+## Lifecycle run, round 1 2026-12-05T17:36Z (demo wallets, author-controlled)
+- demo-donor1 gave 1000000ugnot to project 1, height 1647681 tx `W96j8fJByDkeVUlcId9kspUyt1FuaprRikIbiv4Ske8=`
+- demo-donor2 gave 1000000ugnot to project 1, height 1647683 tx `5+LjiGKDHubLTI0liFZR/i8LTOXgDKZTMY/3pd1It7g=`
+- demo-donor4 gave 1000000ugnot to project 1, height 1647685 tx `NZ/khbNBJtCpIC1XS/v9AkIXBrYL3m9MI24zrIXJeME=`
+- demo-donor5 gave 1000000ugnot to project 2, height 1647687 tx `IQSTZPfr/6a2u7y7yWF3MwlZzAR4DjuwRsW/wyzeHSo=`
+- demo-donor6 gave 1000000ugnot to project 2, height 1647688 tx `8eu9vDI9g2ST+l8cCJdC6LgT9z49SEdZ8hHT/RT0eVk=`
+- demo-donor8 gave 500000ugnot to project 2, height 1647689 tx `K8rpK4CcPRu3BXmrSO0I66OirC410oCZJEibcRFvhIQ=`
+- demo-donor7 gave 2000000ugnot to project 3, height 1647690 tx `nsiAhDVryNpH6W3BF1Vz2conkUeAhmybB2GVVZ2FfwA=`
+- Finalize (called by demo-donor1; anyone may), height 1647761 tx `3cy0hzKBeE5q2T5dh9JLBOXuA78uKn14Qw2ctEKXjDY=`
+- Distribute (called by demo-donor2; anyone may), height 1647762 tx `JOX5Jo1DzpakgbsOeLOJbqUNtJ1z0KQr2nCR2qwvct8=`
