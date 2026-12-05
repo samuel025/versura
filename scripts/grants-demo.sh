@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Demo run of the community-grants realm (needs no password from the author; uses the demo wallets).
-# A demo wallet opens a short round, another proposes three invented projects, eight back them,
+# A demo wallet (donor8) opens a short round, another (donor10) proposes three invented projects, eight back them,
 # then anyone settles and the engine pays out. Every hash is appended to deployments/onyx.md.
 # All wallets are DEMO wallets held by the project author. Not organic usage.
 # Usage: bash scripts/grants-demo.sh [minutes, default 8]
@@ -8,7 +8,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 NS="g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96"; PKG="gno.land/r/$NS/grants"; CHAIN="onyx-1"
 REMOTE="https://rpc.onyx.testnets.gno.land:443"; RPC="https://rpc.onyx.testnets.gno.land"
-D="$HOME/.versura-demo"; PW="$(cat $D/password)"; LOG="deployments/onyx.md"; MIN="${1:-8}"; POOL=5000000
+D="$HOME/.versura-demo"; PW="$(cat $D/password)"; LOG="deployments/onyx.md"; MIN="${1:-8}"; POOL=3000000
 addr() { awk -v k="$1" '$1==k{print $2}' "$D/addresses.txt"; }
 call() { local key=$1 fn=$2 send=$3; shift 3; local a=(); for x in "$@"; do a+=(-args "$x"); done; local s=(); [ -n "$send" ] && s=(-send "$send")
   printf '%s\n' "$PW" | gnokey maketx call -home "$D/gnohome" -insecure-password-stdin -pkgpath "$PKG" -func "$fn" "${a[@]}" "${s[@]}" \
@@ -27,7 +27,7 @@ END=$(( $(height) + MIN * 60 * 10 / 37 ))   # Onyx blocks are ~3.7 s
 echo "" >> "$LOG"; echo "## Community-grants demo $(date -u +%Y-%m-%dT%H:%MZ) (demo wallets, author-controlled; realm $PKG)" >> "$LOG"
 step() { # label, output
   if echo "$2" | grep -q "^OK!"; then echo "ok  $1"; echo "- $1, height $(height_of "$2") tx \`$(hash_of "$2")\`" >> "$LOG"; else echo "FAILED $1: $(echo "$2" | grep -m1 -E 'Data:|rror|timed')"; return 1; fi; }
-out=$(call demo-donor9 OpenRound "${POOL}ugnot" "Community grants demo (invented projects)" "$END"); step "demo-donor9 OpenRound pool $((POOL/1000000)) GNOT, ends at block $END" "$out" || exit 1
+out=$(call demo-donor8 OpenRound "${POOL}ugnot" "Community grants demo (invented projects)" "$END"); step "demo-donor8 OpenRound pool $((POOL/1000000)) GNOT, ends at block $END" "$out" || exit 1
 RID=$(q "$PKG.RoundCount()" | tr -dc 0-9); echo "round $RID" ; echo "- round id $RID" >> "$LOG"
 i=4; for t in "Lamplight Library Nights" "Tidewater Tool Share" "Orchard Row Radio"; do
   out=$(call demo-donor10 Propose "" "$RID" "$t" "$(addr demo-payout$i)"); step "demo-donor10 Propose \"$t\" (payout demo-payout$i)" "$out" || exit 1; i=$((i+1)); done
