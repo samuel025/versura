@@ -235,3 +235,19 @@ select.input { appearance: auto; }
 @media (max-width: 900px) { .lab-grid { grid-template-columns: minmax(0, 1fr); } }
 .lab-page > .lab-card { margin: 18px 0; }
 .lab-limits { max-width: 90ch; }
+/* Fairness Lab: larger text */
+.lab-page { font-size: 17px; line-height: 1.6; }
+.lab-page .lab-card p, .lab-page .lab-card li, .lab-page .lab-limits li { font-size: 17px; }
+.lab-page .small, .lab-page .muted.small, .lab-page .fine-left { font-size: 16px; }
+.lab-page .lab-card h3 { font-size: 24px; margin-bottom: 8px; }
+.lab-page .lab-pol b { font-size: 18px; } .lab-page .lab-pol small, .lab-page .lab-pol span.muted { font-size: 15.5px; }
+.lab-page .lab-nums, .lab-page .lab-legend { font-size: 15.5px; }
+.lab-page .lab-tag { font-size: 12.5px; padding: 3px 12px; }
+.lab-page .lab-v { font-size: 15px; padding: 4px 14px; }
+.lab-page .lab-headline { font-size: 19px; }
+.lab-page .lab-listing { font-size: 16px; }
+.lab-page .lab-ctl label { font-size: 17px; }
+.lab-page .lab-bar { height: 18px; }
+.lab-page table, .lab-page th, .lab-page td { font-size: 16px; }
+.lab-page .lab-row { padding: 14px 18px; gap: 8px; }
+.lab-page .mc-row { font-size: 16px; }
