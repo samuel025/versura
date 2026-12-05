@@ -134,6 +134,10 @@ const faq = [
   ["Why is there a limit on how much I can give?", "Each round sets the most one person can give to one project. It stops a single wallet from swinging the result, which is the point of quadratic funding. The organizer picks the limit when the round starts."],
   ["Where does my money go?", "Gifts are held by the Versura realm on-chain. When the round ends, anyone can finalize it and pay out: each project receives its gifts plus its match. Unused matching pool goes back to the organizer."],
   ["What does it cost to give?", `About ${COSTS.gasGnot} GNOT in network fees, plus a refundable storage deposit of roughly ${COSTS.storageGnot} GNOT the first time you back a project (measured on a local network, approximate).`],
+  ["Is this real money?", "No. This is a testnet: GNOT here has no monetary value. The rounds you see are demos seeded by the project author with invented projects, and they are labeled that way. The mechanism and the code are real, which is what you can check."],
+  ["Why use this instead of just sending money to a project?", "A direct gift only counts as much as its size. Here, a shared matching pool adds to projects with broad support, so many small gifts together can outweigh one large one. You also get a public record you can recompute, which a plain transfer does not give you."],
+  ["Who can start a round?", "Anyone with a registered name. You put up the matching pool, write what the round funds, set the minimum gift and the per-person limit, and list projects with payout addresses. The rules are fixed once the round starts, and unused pool is returned to you at the end."],
+  ["Can I check that a payout was fair?", "Yes. Open Verify on any round: your browser reads every donor's total from the chain and recomputes scores, matches, the refund and the books. There is also a one-line command that does the same without this website."],
   ["Do I need a name?", "Yes. Giving requires a name registered in the Gno user registry. It is free and takes one transaction; the app can do it for you."],
 ];
 const faqHtml = () => `<div class="faq">${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>`;
@@ -144,6 +148,79 @@ function skeleton() { return `<main class="wrap section"><div class="skeleton" s
 function errorView(msg) {
   return `<main class="wrap section center"><div class="empty">${emptyArt()}<h2>We couldn’t reach the network</h2>
   <p class="muted">${esc(msg)}</p><button class="btn btn-primary" data-action="retry">Try again</button></div></main>`;
+}
+
+const NS = CONFIG.realm.split("/")[2];
+const exp = (path) => `${esc(CONFIG.explorer)}/r/${esc(path)}`;
+
+function trustChips(round) {
+  const done = state.count >= 2;
+  return `<ul class="chips" aria-label="Why you can trust it">
+    ${done ? `<li><a href="#/round/2/results"><b>✓</b> A round paid out on-chain</a></li>` : ""}
+    <li><a href="#/verify/${round.id}"><b>✓</b> Recompute any round yourself</a></li>
+    <li><a href="#/lab"><b>✓</b> Attack-tested in public</a></li>
+    <li><a href="${esc(CONFIG.repo)}" target="_blank" rel="noopener"><b>✓</b> Open source, MIT</a></li></ul>`;
+}
+
+function whySection(round) {
+  const card = (ico, h, body, extra = "") => `<div class="card-white why-card"><div class="why-ico" aria-hidden="true">${ico}</div><h3>${h}</h3><p>${body}</p>${extra}</div>`;
+  return `<section class="wrap section why"><div class="center narrow"><span class="pill">Why Versura</span><h2>Funding that rewards who is <i>behind</i> a project, not who is loudest.</h2>
+    <p class="lead">Public goods are usually funded by whoever has the biggest wallet, or by a small group behind closed doors. Versura lets many people decide, and lets anyone check the result.</p></div>
+    <div class="why-grid">
+      ${card("＋", "Your gift is amplified", "A shared matching pool is added on top of projects with real breadth. In our finished demo round, the project backed by four wallets giving 4 GNOT in total received 10.79 GNOT of matching on top.", state.count >= 2 ? `<a class="link small" href="#/round/2/results">See that round →</a><span class="tag">demo round, author-controlled wallets</span>` : `<span class="tag">demo data</span>`)}
+      ${card("◎", "Breadth beats big checks", "One large gift can’t buy the pool. The square-root rule and a per-person limit mean support from many people counts for more than one deep pocket.")}
+      ${card("⚖", "No committee, no black box", "Rules are fixed when a round starts. Funds sit in a Gno realm, payouts are computed by code, and anyone can finalize and pay out when it ends.")}
+      ${card("✓", "Check every payout", "Open Verify and your browser recomputes the whole round from chain data: every donor total, score, match, the refund, and the books to the last unit.", `<a class="link small" href="#/verify/${round.id}">Verify this round →</a>`)}
+      ${card("⚔", "Stress-tested in the open", "The Fairness Lab attacks the mechanism with Sybil wallets, whales and colluding friends, and shows what holds and what doesn’t. We would rather you see the limits first.", `<a class="link small" href="#/lab">Try to cheat it →</a>`)}
+      ${card("⌘", "Built to be reused", "The matching math is a pure package any Gno realm can import. A second realm already does, and there is a starter kit with cross-checked test vectors.", `<a class="link small" href="${esc(CONFIG.repo)}/tree/main/examples/qf-starter" target="_blank" rel="noopener">Starter kit →</a>`)}
+    </div></section>`;
+}
+
+function rolesSection(round) {
+  const open = phase(round, state.tip).key === "open";
+  const role = (h, sub, items, cta, href, ext = false) => `<div class="card-navy role"><h3>${h}</h3><p class="muted">${sub}</p><ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>
+    <a class="btn btn-primary" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ""}>${cta}</a></div>`;
+  return `<section class="band-cream"><div class="wrap section"><h2 class="center">Pick your role</h2>
+    <div class="grid3 roles">
+      ${role("I want to give", "Back what you believe in and watch the match grow.", ["Small gifts welcome (the demo rounds start at 0.1 GNOT)", "A free name, registered in one click", "See what your gift adds before you sign"], open ? "Back a project" : "See the round", `#/round/${round.id}`)}
+      ${role("I run a community or fund", "Open a round for the projects you care about.", ["You set the pool, the minimum and the per-person limit", "Rules can’t be changed after the round starts", "Get an impact report you can share"], "Start a round", "#/new")}
+      ${role("I build on Gno", "Don’t rewrite the math. Import it.", ["Pure package, integer-only, tested", "Nine test vectors cross-checked in two languages", "A complete example realm to copy"], "Open the starter kit", `${esc(CONFIG.repo)}/tree/main/examples/qf-starter`, true)}
+    </div></div></section>`;
+}
+
+function compareSection() {
+  const row = (a, b, c, d) => `<tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td><td class="us">${d}</td></tr>`;
+  return `<section class="wrap section narrow"><div class="center"><h2>Where Versura fits</h2><p class="lead">Compared with the usual ways of funding public goods.</p></div>
+    <div class="cmp-wrap"><table class="cmp"><thead><tr><th></th><th>Direct gifts</th><th>Committee grants</th><th class="us">Versura</th></tr></thead><tbody>
+      ${row("Who decides?", "Whoever gives most", "A small group", "Every backer, weighted by breadth")}
+      ${row("Can one wallet dominate?", "Yes", "Depends on the committee", "Limited by a per-person cap and the square-root rule")}
+      ${row("Can you check the payout?", "Only your own transfer", "Rarely", "Yes: recompute it from public data")}
+      ${row("Biggest weakness", "Rewards size, not support", "Slow and opaque", "Fake wallets can inflate breadth: mitigated, not solved")}
+    </tbody></table></div></section>`;
+}
+
+function proofSection(round) {
+  const link = (h, t, href, ext = true) => `<a class="card-white proof" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ""}><b>${h}</b><span>${t}</span></a>`;
+  return `<section class="band-sky"><div class="wrap section"><h2 class="center">Proof, not promises</h2>
+    <div class="grid4 proofs">
+      ${state.count >= 2 ? link("A round, paid out", "Create, give, finalize, distribute: on Onyx, with the transaction record.", `${exp(`${NS}/versura/v1:round/2/results`)}`) : ""}
+      ${link("Recompute it yourself", "Every check, step by step, in your browser or one command.", `#/verify/${round.id}`, false)}
+      ${link("A second realm, same engine", "An independent realm that settles a round with the shared math.", `${exp(`${NS}/grants:round/1`)}`)}
+      ${link("Source and deployment record", "Open source (MIT), with every deploy and transaction hash.", `${esc(CONFIG.repo)}/blob/main/deployments/onyx.md`)}
+    </div>
+    <div class="card-white honest"><h3>What we don’t claim</h3><ul>
+      <li>This is a <b>testnet</b>: GNOT here has no monetary value.</li>
+      <li>The rounds you see are <b>demos seeded by the project author</b> with invented projects. They are not organic usage and are labeled that way.</li>
+      <li>Versura offers <b>Sybil mitigation, not Sybil resistance</b>: a registered name is not proof of one human, and a determined attacker can still inflate breadth. The Fairness Lab shows exactly how.</li>
+      <li>Counts of donors are counts of <b>wallets</b>, not people.</li></ul></div>
+    </div></section>`;
+}
+
+function tryBand(round) {
+  const open = phase(round, state.tip).key === "open";
+  return `<section class="wrap section try"><div class="card-navy try-card"><div><h2>Try it in two minutes</h2>
+    <ol><li>Get free testnet GNOT from the <a class="link" href="${esc(CONFIG.faucet)}" target="_blank" rel="noopener">faucet</a>.</li><li>Connect the Adena wallet (the app registers your free name in one click).</li><li>Back a project and watch the match update.</li></ol></div>
+    <div class="cta-col"><a class="btn btn-primary btn-lg" href="#/round/${round.id}">${open ? "Back a project" : "See the round"}</a><a class="btn btn-ghost btn-lg" href="#/new">Start a round</a></div></div></section>`;
 }
 
 function homeView() {
@@ -167,6 +244,7 @@ function homeView() {
             <a class="btn btn-ghost btn-lg" href="#/how">How it works</a>
           </div>
           <p class="fine-left">${esc(ph.label)} · Gifts and payouts are enforced by a Gno realm, not by us.</p>
+          ${trustChips(round)}
         </div>
         <div class="hero-float">${liveCard(round, tip)}</div>
       </div>
@@ -181,6 +259,8 @@ function homeView() {
       ${ps.length ? `<div class="grid3">${ps.slice(0, 6).map((p) => projectCard(round, p, max, open)).join("")}</div>` : `<div class="empty small">${emptyArt()}<p class="muted">The organizer hasn’t added projects yet.</p></div>`}
     </section>
     ${demoSection()}
+    ${whySection(round)}
+    ${rolesSection(round)}
     <section class="band-sky"><div class="wrap section">
       <h2 class="center">Three steps. No trust required.</h2>
       <div class="grid3 steps">
@@ -189,7 +269,10 @@ function homeView() {
         <div class="card-navy step"><div class="ico">${iconCheck()}</div><h3>3 · Check the math</h3><p>Every figure is computed from public on-chain state. Re-run it yourself and you get the same payouts.</p></div>
       </div>
     </div></section>
+    ${compareSection()}
+    ${proofSection(round)}
     <section class="wrap section narrow"><h2 class="center">Questions, answered plainly</h2>${faqHtml()}</section>
+    ${tryBand(round)}
   </main>`;
 }
 
