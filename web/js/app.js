@@ -423,6 +423,16 @@ function howView() {
 }
 
 /* ---------- explorer (how page) ---------- */
+/** One honest sentence about who wins the explorer, and why. */
+function exSay(A, B, m) {
+  if (m[0] === 0n && m[1] === 0n) return "Nobody has more than one backer, so nobody earns a match and the pool is returned.";
+  if (m[0] === m[1]) return "Even support, so an even split.";
+  const [w, l, wn, ln] = m[0] > m[1] ? ["Project A", "Project B", A, B] : ["Project B", "Project A", B, A];
+  if (wn.n > ln.n) return `${w} gets more matching: more people backed it.`;
+  if (wn.n === ln.n) return `${w} gets more matching: same number of backers, but each gave more.`;
+  return `${w} gets more matching even though fewer people backed it. Matching grows with the number of people and also with how much each gives, so here ${wn.n} larger gifts outweigh ${ln.n} smaller ones. One person alone still earns nothing.`;
+}
+
 function wireExplorer() {
   if (!$("#ex-out")) return;
   const val = (id) => BigInt($(id).value);
@@ -435,7 +445,7 @@ function wireExplorer() {
     const total = (x, m) => x.n * x.g * UGNOT + m;
     const row = (name, x, m) => `<div class="ex-row"><b>${name}</b><span>${x.n} × ${x.g} GNOT = ${x.n * x.g} GNOT given</span><span class="m">+ ${esc(fmtGnot(m))} match</span><b>${esc(fmtGnot(total(x, m)))}</b></div>`;
     $("#ex-out").innerHTML = `<p class="muted small">Matching pool: 100 GNOT</p>${row("Project A", A, matches[0])}${row("Project B", B, matches[1])}
-      <p class="ex-say">${matches[0] === 0n && matches[1] === 0n ? "Nobody has more than one backer, so nobody earns a match and the pool is returned." : matches[0] > matches[1] ? "Project A wins more matching: more people backed it." : matches[1] > matches[0] ? "Project B wins more matching: more people backed it." : "Even support, even split."}</p>`;
+      <p class="ex-say">${exSay(A, B, matches)}</p>`;
   };
   document.querySelectorAll("#ex-out ~ *, .explorer input").forEach(() => {});
   document.querySelectorAll(".explorer input[type=range]").forEach((el) => el.addEventListener("input", update));

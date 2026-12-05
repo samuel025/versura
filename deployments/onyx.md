@@ -97,3 +97,21 @@ All wallets below except the organizer are DEMO wallets held by the project auth
 - demo-donor3 gave 2000000ugnot to project 5, height 1644579
 
 - Note: demo-donor1's gift to project 1 on v1 was recorded as FAILED by the script (likely a confirmation timeout) but landed on-chain: DonorTotal(1,1,donor1) = 1000000 ugnot.
+
+## Full-lifecycle round (short) 2026-12-05T14:43Z
+Wallets other than the organizer are DEMO wallets held by the project author. Not organic usage.
+- CreateRound: pool 10 GNOT, ends at block 1645075, height 1644884 tx `x8CTojAOcHX8Jp+mEmaYxdOJ4mdNSp59Lmt8O1F9+RY=`
+- round id 2
+- AddProject Cinderfall Lantern Club height 1644886 tx `c7MREp8P5KIZW04SFYC378NWVlLz7T3+y7MQumF89q4=`
+- AddProject Bramble Hill Seed Swap height 1644887 tx `S1ERqWWi4zB5gnP8gWvQG/9mwoKKqIAHXthyLkVDy54=`
+- AddProject Nettlewick Radio height 1644888 tx `swEJVQYfrFDC5z3BxhWqGs3cEbjGcLTroQYzvIdPNsY=`
+
+## Lifecycle run, round 2 2026-12-05T14:44Z (demo wallets, author-controlled)
+- demo-donor1 gave 1000000ugnot to project 1, height 1644894 tx `AcqJZLPR/xF2GmXeWk89dkOQR1T5t49AMxJRO8UelbU=`
+- demo-donor2 gave 1000000ugnot to project 1, height 1644895 tx `7AACjgufwcIZ2uZvcOzHG4l5AAk0O2rcteMwJI9i+oA=`
+- demo-donor3 gave 1000000ugnot to project 1, height 1644897 tx `UGA0rPUy837whHi0GJer2LpTFDjEKizoXpbi7fb9yAw=`
+- demo-donor4 gave 1000000ugnot to project 1, height 1644898 tx `5xdqF9xfpvo/+5js2awEyRrdi/+n3mhRz3GiDuzcQ0M=`
+- demo-donor5 gave 1000000ugnot to project 2, height 1644899 tx `QNNxafMmZJUih+naujmOYEP4HsxQnqtW6saIDYzJfmY=`
+- demo-donor6 gave 1000000ugnot to project 2, height 1644900 tx `t7ZPWduQsjim43rDVyoBlEzAntGkJc5as0e3reyLUKI=`
+- demo-donor8 gave 500000ugnot to project 2, height 1644901 tx `LCgqpeljnA7ZR1JZNGtHjks5KEPPM2jp2VEDoGwCcnI=`
+- demo-donor7 gave 2000000ugnot to project 3, height 1644902 tx `VhsVfN5dqQ0qs/crwOJW8KMoYDO7pv3eYnxmRtSlVP8=`
