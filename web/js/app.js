@@ -1,5 +1,5 @@
 import { CONFIG, COSTS } from "./config.js";
-import { roundCount, getRound, getTip, donorTotal, hasName, qrender, getRounds } from "./chain.js";
+import { roundCount, getRound, getTip, donorTotal, hasName, donorWeight, qrender, getRounds } from "./chain.js";
 import { hasWallet, connect, disconnect, onAccount, getAddress, callRealm, explain } from "./wallet.js";
 import {
   fmtGnot, parseGnot, allocate, excess, proportional, projectScore,
@@ -19,12 +19,14 @@ import { enhance, snapshot, initGlobal, burst, demoSection } from "./motion.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const CAN_OPEN = CONFIG.realm.endsWith("/v2"); // v2 realm: rounds can allow open submissions
+const REALM_VER = Number(/\/v(\d+)$/.exec(CONFIG.realm)?.[1] ?? 0);
+const CAN_OPEN = REALM_VER >= 2;  // v2+: rounds can allow open submissions
+const CAN_ALLOW = REALM_VER >= 3; // v3: rounds can down-weight unlisted wallets (organizer allowlist)
 const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
 const app = $("#app");
 
 const isStatic = (r) => r?.name === "how" || r?.name === "lab" || r?.name === "docs";
-const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null, all: null, advice: null, verify: null, mech: null, report: null, donorCache: null, sub: { roundId: null, name: "", desc: "", payout: "", contact: "", consent: false, errors: {}, out: null }, prefill: null };
+const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null, all: null, advice: null, verify: null, mech: null, report: null, donorCache: null, myW: null, sub: { roundId: null, name: "", desc: "", payout: "", contact: "", consent: false, errors: {}, out: null }, prefill: null };
 
 /* ---------- data ---------- */
 async function loadRound(id) {
@@ -299,7 +301,7 @@ function roundView() {
         <p class="muted">Gifts from ${esc(fmtGnot(round.minDonation))} up to ${esc(fmtGnot(round.perDonorCap))} per person for each project${esc(cap)}.</p>${open ? `<p class="fine-left"><a class="link" href="#/submit/${round.id}">${round.openSubmissions ? "Add your project to this round →" : "Have a project? Submit it to this round →"}</a></p>` : ""}</div>
       <div class="round-stats">${stat("matching pool", esc(fmtGnot(round.pool)))}${stat("given so far", esc(fmtGnot(round.totalDonated)))}${stat("projects", round.projects.length)}</div>
     </div>
-    ${demoBanner(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${action}${advisorPanel(round, open)}${organizerTools(round, open)}
+    ${demoBanner(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${allowlistBanner(round)}${action}${advisorPanel(round, open)}${organizerTools(round, open)}
     ${ps.length ? `<div class="grid3">${ps.map((p) => projectCard(round, p, max, open)).join("")}</div>` : `<div class="empty">${emptyArt()}<p class="muted">No projects have been added yet.</p></div>`}
     <p class="fine-left" style="margin-top:20px">Estimated matches update as people give and are final only after the round is finalized. ${round.status !== "Open" ? `<a class="link" href="#/round/${round.id}/results">See the results →</a>` : ""}</p>
     ${auditPanel()}
@@ -385,6 +387,28 @@ async function runAudit() {
   render();
 }
 
+/* ---------- allowlist: my matching power ---------- */
+const isWeighted = (round) => (round?.unlistedBps ?? 10000) < 10000;
+const pct = (bps) => `${Number(bps) / 100}%`;
+/** My matching power for this round in bps: loaded from the realm when connected, else the round's unlisted weight. */
+const myBps = (round) => (!isWeighted(round) ? 10000 : state.myW?.roundId === round.id && state.myW.me === state.me ? state.myW.bps : round.unlistedBps);
+async function ensureMyWeight() {
+  const round = state.round, me = state.me;
+  if (!round || !me || !isWeighted(round) || CONFIG.sample) return;
+  if (state.myW?.roundId === round.id && state.myW.me === me) return;
+  const bps = await donorWeight(round.id, me);
+  if (state.round?.id === round.id && state.me === me) { state.myW = { roundId: round.id, me, bps }; render(); }
+}
+function allowlistBanner(round) {
+  if (!isWeighted(round)) return "";
+  const known = state.me && state.myW?.roundId === round.id && state.myW.me === state.me, bps = known ? state.myW.bps : null;
+  const you = !state.me ? "Connect your wallet to see whether you are on the list."
+    : !known ? "Checking your wallet…"
+    : bps >= 10000 ? "<b>Your wallet is on the list:</b> your gifts count fully for matching."
+    : `<b>Your wallet is not on the list:</b> your gifts count at ${pct(bps)} for matching. Your gift still reaches the project in full. The weight is fixed when you first give to this round.`;
+  return `<section class="card-white allow-note"><b>Allowlist round.</b> The organizer has listed ${round.listedCount} trusted ${round.listedCount === 1 ? "wallet" : "wallets"}. Any other wallet counts at <b>${pct(round.unlistedBps)}</b> for matching. This limits fake wallets, and it is only as good as the organizer’s list.<p class="small" style="margin:6px 0 0">${you}</p></section>`;
+}
+
 /* ---------- my support ---------- */
 async function loadMine() {
   const round = state.round, me = state.me; if (!round || !me) return;
@@ -467,6 +491,8 @@ function newRoundView() {
         ${f("c", "Most one person gives per project (GNOT)", inp("cap", "5", 'inputmode="decimal" required'))}
       </div>
       ${f("s", "Cap on one project’s share of the pool (% , optional)", inp("share", "", 'inputmode="numeric" placeholder="e.g. 40"'), "Leave empty for no cap.")}
+      ${CAN_ALLOW ? `<label class="field"><span>Matching power for wallets you have not listed</span><select class="input" name="unlisted"><option value="10000" selected>100%: no allowlist, everyone counts equally</option><option value="2500">25%: listed wallets count fully, others at a quarter</option><option value="0">0%: only listed wallets earn a match</option></select>
+        <small class="muted">An optional guard against fake wallets. Gifts always reach the projects in full; this only changes how much a wallet adds to the <i>match</i>. You will list trusted wallets on the round page after creating it. Unlisted donors lose matching power, so only use it if you know your participants. A wallet’s weight is fixed at its first gift.</small></label>` : ""}
       ${CAN_OPEN ? `<label class="check opt-box"><input type="checkbox" name="open" checked> <span><b>Let teams add their own project</b><br><small class="muted">Any registered name can add one project to this round, with no message to you. You can still add projects yourself. Nothing is vetted and a project can’t be removed once added, so only turn this on if you’re happy for anyone to list.</small></span></label>` : ""}
       <p class="fine-left">Each round needs a name registered in the Gno registry (free, one transaction). You will be able to add projects right after. ${state.me ? "" : "Connect your wallet first."}</p>
       ${vetNote}
@@ -490,7 +516,10 @@ function organizerTools(round, open) {
       <textarea class="input" name="pdesc" rows="2" maxlength="400" placeholder="What will this project do? (up to 400 characters)" aria-label="Project description">${esc(state.prefill?.desc ?? "")}</textarea>
       <input class="input mono" name="payout" placeholder="Payout address (g1…)" value="${esc(state.prefill?.payout ?? state.me)}" required pattern="g1[a-z0-9]{38}" aria-label="Payout address">
       <button class="btn btn-primary btn-sm" ${state.me ? "" : 'data-action="connect" type="button"'}>${state.me ? "Add my project" : "Connect wallet"}</button></form></section>` : "";
-  return `${prefillBanner(round)}<div class="tools">${add}${self}${topup}</div>`;
+  const trusted = mine && isWeighted(round) ? `<section class="card-white tool"><div><h3>List trusted wallets</h3><p class="muted small">Wallets on the list count fully for matching; others count at ${pct(round.unlistedBps)}. Paste addresses separated by commas, spaces or new lines (up to 50 at a time). <b>A donor’s weight is fixed when they first give</b>, so list people before they give. ${round.listedCount} listed so far.</p></div>
+    <form class="stack-form" data-form="list-wallets"><textarea class="input mono" name="wallets" rows="3" placeholder="g1…, g1…" aria-label="Wallet addresses to list"></textarea>
+      <button class="btn btn-primary btn-sm">List wallets</button></form></section>` : "";
+  return `${prefillBanner(round)}<div class="tools">${add}${trusted}${self}${topup}</div>`;
 }
 
 /* ---------- advisor: where would my gift help most? ---------- */
@@ -525,7 +554,7 @@ async function runAdvisor(form) {
   if (state.me && !CONFIG.sample) {
     try { const t = await Promise.all(round.projects.map((p) => donorTotal(round.id, p.id, state.me))); round.projects.forEach((p, i) => { if (t[i] > 0n) mine[p.id] = t[i]; }); } catch { /* assume none */ }
   }
-  const rows = rankProjects({ pool: round.pool, maxBps: round.maxMatchBps, min: round.minDonation, cap: round.perDonorCap, mine, amount: amt,
+  const rows = rankProjects({ pool: round.pool, maxBps: round.maxMatchBps, min: round.minDonation, cap: round.perDonorCap, mine, amount: amt, bps: myBps(round),
     projects: round.projects.map((p) => ({ id: p.id, name: p.name, s: p.s, d: p.d, donors: p.donors })) });
   state.advice = { roundId: round.id, amount: amt, rows, ai: null }; render();
 }
@@ -550,12 +579,12 @@ async function runVerify() {
   const round = state.round; if (!round) return;
   state.verify = { roundId: round.id, loading: true }; render();
   try {
-    const donors = new Map(), complete = new Map();
+    const donors = new Map(), complete = new Map(), weights = new Map();
     await Promise.all(round.projects.map(async (p) => {
-      const { rows, partial } = parseDonorRows(await qrender(`round/${round.id}/project/${p.id}`));
-      donors.set(p.id, new Map(rows)); complete.set(p.id, !partial);
+      const { rows, weights: w, partial } = parseDonorRows(await qrender(`round/${round.id}/project/${p.id}`));
+      donors.set(p.id, new Map(rows)); weights.set(p.id, w); complete.set(p.id, !partial);
     }));
-    state.verify = { roundId: round.id, loading: false, report: verifyRound(round, donors, complete), at: round.endHeight };
+    state.verify = { roundId: round.id, loading: false, report: verifyRound(round, donors, complete, weights), at: round.endHeight };
   } catch { state.verify = { roundId: round.id, loading: false, error: "Could not read the donor lists from the chain. Try again in a moment." }; }
   render();
 }
@@ -675,12 +704,12 @@ function wireLab() {
 /** Read every project's donor list once per round view and share it between panels. */
 async function getDonors(round) {
   if (state.donorCache?.roundId === round.id) return state.donorCache;
-  let partial = false; const byProject = new Map();
+  let partial = false; const byProject = new Map(), weights = new Map();
   await Promise.all(round.projects.map(async (p) => {
-    const { rows, partial: part } = parseDonorRows(await qrender(`round/${round.id}/project/${p.id}`));
-    partial ||= part || rows.length !== p.donors; byProject.set(p.id, new Map(rows));
+    const { rows, weights: w, partial: part } = parseDonorRows(await qrender(`round/${round.id}/project/${p.id}`));
+    partial ||= part || rows.length !== p.donors; byProject.set(p.id, new Map(rows)); weights.set(p.id, w);
   }));
-  return (state.donorCache = { roundId: round.id, byProject, partial });
+  return (state.donorCache = { roundId: round.id, byProject, weights, partial });
 }
 
 /* ---------- compare mechanisms: same donations, three ways to split the pool ---------- */
@@ -707,6 +736,7 @@ function mechPanel() {
   else if (m.loading) body = `<p class="muted">Reading every project’s donor list…</p>`;
   else if (m.error) body = `<p class="help-line bad">${esc(m.error)}</p><button class="btn btn-ghost btn-sm" data-action="mech">Try again</button>`;
   else body = `${m.partial ? `<p class="help-line bad">Some donor lists were too long to read in full, so these figures are approximate.</p>` : ""}${mechTable(m.out)}`;
+  if (isWeighted(round)) body = `<p class="help-line">This round uses an allowlist, so the realm’s match depends on each wallet’s weight. This comparison uses plain donor totals and would not equal the realm’s payout, so it is not shown here. The <a class="link" href="#/verify/${round.id}">Verify</a> page replays the weighted maths exactly.</p>`;
   return `<section class="card-white mech">${intro}${body}</section>`;
 }
 async function runMech() {
@@ -927,7 +957,7 @@ function renderDonate() {
   const problem = amt == null ? "Enter an amount like 1 or 2.5." : checkDonation({ amount: amt, before: d.before, min: round.minDonation, cap: round.perDonorCap });
   let prev = null;
   if (amt != null && !problem && proj) {
-    prev = previewDonation({ pool: round.pool, maxBps: round.maxMatchBps, projects: round.projects.map((p) => ({ id: p.id, s: p.s, d: p.d })), projectId: proj.id, before: d.before, amount: amt });
+    prev = previewDonation({ pool: round.pool, maxBps: round.maxMatchBps, projects: round.projects.map((p) => ({ id: p.id, s: p.s, d: p.d })), projectId: proj.id, before: d.before, amount: amt, bps: myBps(round) });
   }
   const backersAfter = proj ? proj.donors + (d.before > 0n ? 0 : 1) : 0;
   const send = amt != null ? `${amt}ugnot` : "";
@@ -947,6 +977,7 @@ function renderDonate() {
     ${prev && backersAfter >= 2 ? `<div class="preview"><b>Your ${esc(fmtGnot(amt))} adds about ${esc(fmtGnot(prev.added))} of matching</b>
       <span>${esc(proj.name)} goes from ${esc(fmtGnot(prev.matchBefore))} to ${esc(fmtGnot(prev.matchAfter))}${prev.rankAfter < prev.rankBefore ? ` and moves from #${prev.rankBefore} to #${prev.rankAfter} of ${prev.count}` : ` (#${prev.rankAfter} of ${prev.count})`}.</span>
       <em>An estimate: it changes as others give.</em></div>` : ""}
+    ${isWeighted(round) ? `<p class="help-line">${myBps(round) >= 10000 ? "You are on this round’s allowlist: your gift counts fully for matching." : `This round has an allowlist and your wallet is not on it, so your gift counts at ${pct(myBps(round))} for matching (the preview above includes this). The project still receives your full gift.`}</p>` : ""}
     <p class="fees muted small">Network fee ≈ ${COSTS.gasGnot} GNOT, plus a refundable storage deposit of ≈ ${COSTS.storageGnot} GNOT the first time you back a project. Approximate.</p>
     ${state.me && d.named === false ? `<div class="reg-inline"><b>One quick step: pick a name (free)</b>
       <p class="muted small">Giving needs a name in the Gno registry, so each gift comes from a named account. You only do this once.</p>
@@ -1065,12 +1096,18 @@ async function handleForms(form) {
       if (v("link") && !/^https:\/\//.test(v("link"))) return fail("The link must start with https://");
       const tip = state.tip || (await getTip()), end = tip.height + Math.round((days * 86400) / tip.secPerBlock);
       const btn = form.querySelector("button"); btn.disabled = true; btn.textContent = "Waiting for wallet…";
-      try { await callRealm("CreateRound", [v("name"), v("description"), v("link"), end, min, cap, Math.round(share * 100), "false", ...(CAN_OPEN ? [String(form.elements.open?.checked === true)] : [])], `${pool}ugnot`); }
+      try { await callRealm("CreateRound", [v("name"), v("description"), v("link"), end, min, cap, Math.round(share * 100), "false", ...(CAN_OPEN ? [String(form.elements.open?.checked === true)] : []), ...(CAN_ALLOW ? [form.elements.unlisted?.value ?? "10000"] : [])], `${pool}ugnot`); }
       finally { btn.disabled = false; btn.textContent = "Start the round"; }
       toast("Round created."); const n = await roundCount(); location.hash = `#/round/${n}`;
     } else if (kind === "topup") {
       const amt = parseGnot(v("amount")); if (amt == null || amt <= 0n) return toast("Enter an amount like 5.");
       await callRealm("TopUpPool", [state.round.id], `${amt}ugnot`); toast("Added to the pool. Thank you!"); setTimeout(() => refresh(true), 1500);
+    } else if (kind === "list-wallets") {
+      const list = [...new Set(v("wallets").split(/[\s,;]+/).filter(Boolean))];
+      if (!list.length) return toast("Paste at least one wallet address.");
+      const badAddr = list.find((a) => !/^g1[a-z0-9]{38}$/.test(a)); if (badAddr) return toast(`“${badAddr.slice(0, 12)}…” is not a valid address.`);
+      if (list.length > 50) return toast("List at most 50 wallets at a time.");
+      await callRealm("ListWallets", [state.round.id, list.join(",")]); toast(`Listed ${list.length} ${list.length === 1 ? "wallet" : "wallets"}.`); form.reset(); setTimeout(() => refresh(true), 1500);
     } else if (kind === "submit-project") {
       const sv = validateSubmission({ name: v("pname"), desc: v("pdesc"), payout: v("payout"), consent: true }, state.round); if (!sv.ok) return toast(Object.values(sv.errors)[0]);
       await callRealm("SubmitProject", [state.round.id, sv.clean.name, sv.clean.desc, sv.clean.payout]); toast("Your project was added."); form.reset(); state.prefill = null; setTimeout(() => refresh(true), 1500);
@@ -1084,7 +1121,7 @@ async function handleForms(form) {
 document.addEventListener("submit", async (ev) => {
   const adv = ev.target.closest("[data-form=advisor]"); if (adv) { ev.preventDefault(); return runAdvisor(adv); }
   const sf = ev.target.closest("[data-form=submit]"); if (sf) { ev.preventDefault(); return prepareSubmission(); }
-  const nf = ev.target.closest("[data-form=new-round]"), tf = ev.target.closest("[data-form=topup]"), af = ev.target.closest("[data-form=add-project], [data-form=submit-project]");
+  const nf = ev.target.closest("[data-form=new-round]"), tf = ev.target.closest("[data-form=topup]"), af = ev.target.closest("[data-form=add-project], [data-form=submit-project], [data-form=list-wallets]");
   if (nf || tf || af) { ev.preventDefault(); return handleForms(nf || tf || af); }
   const f = ev.target.closest("[data-form=register]"); if (!f) return;
   ev.preventDefault();
@@ -1145,6 +1182,7 @@ async function refresh(force = false) {
     Object.assign(state, { round, tip, count, error: "", loading: false });
     if (unchanged || (!force && typing)) return;
     state.sig = sig;
+    ensureMyWeight();
     if (r.name === "verify" && round && !state.verify) { render(); return runVerify(); }
   } catch (e) {
     state.error = CONFIG.realm.includes("versura") ? "The network or realm didn’t answer. Check your connection and try again." : String(e.message);
@@ -1162,8 +1200,8 @@ function onRoute() {
 }
 
 onAccount(async (acc) => {
-  state.me = acc?.address || ""; state.name = "";
-  render();
+  state.me = acc?.address || ""; state.name = ""; state.myW = null;
+  render(); ensureMyWeight();
   if (dlg.open && state.me) refreshBefore();
 });
 

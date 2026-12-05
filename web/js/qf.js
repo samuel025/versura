@@ -80,6 +80,12 @@ export function weightedScore(entries) {
   return { s, d };
 }
 
+/** Change to S and weighted D when one backer's total goes from `before` to `after` at weight `bps` (as the realm's Donate adds it). */
+export function wDelta(before, after, bps = 10000) {
+  const a = weightedScore([{ total: after, bps }]), b = weightedScore([{ total: before, bps }]);
+  return { s: a.s - b.s, d: a.d - b.d };
+}
+
 /**
  * Same guards as the realm's Donate, in the same order, with the same wording,
  * so the app can explain a rejection before the wallet opens.
@@ -102,13 +108,13 @@ export function checkDonation({ amount, before = 0n, min, cap, open = true }) {
  * What a gift changes. `projects` = [{id, s, d}] as on chain now.
  * Returns the project's match and rank before and after, plus the matching the gift itself adds.
  */
-export function previewDonation({ pool, maxBps = 0n, projects, projectId, before = 0n, amount }) {
+export function previewDonation({ pool, maxBps = 0n, projects, projectId, before = 0n, amount, bps = 10000 }) {
   const rank = (ms, idx) => 1 + ms.filter((m, i) => m > ms[idx] || (m === ms[idx] && i < idx)).length;
   const idx = projects.findIndex((p) => p.id === projectId);
   if (idx < 0) throw new RangeError("unknown project");
   const now = allocate(pool, projects.map((p) => excess(p.s, p.d)), maxBps).matches;
   const next = projects.map((p, i) =>
-    i === idx ? { ...p, s: p.s + scoreDelta(before, before + amount), d: p.d + amount } : p);
+    i === idx ? { ...p, s: p.s + wDelta(before, before + amount, bps).s, d: p.d + wDelta(before, before + amount, bps).d } : p);
   const after = allocate(pool, next.map((p) => excess(p.s, p.d)), maxBps).matches;
   return {
     matchBefore: now[idx], matchAfter: after[idx], added: after[idx] - now[idx],

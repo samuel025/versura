@@ -2,14 +2,15 @@
 // what the realm pays. It is a heuristic for humans to look at, not proof of anything.
 import { projectScore, excess, allocate, parseGnot } from "./qf.js";
 
-/** Parse the "Donor audit trail" table of a project page into [[address, ugnot], ...]. */
+/** Parse the "Donor audit trail" table of a project page into [[address, ugnot], ...].
+ *  `weights` maps address -> matching power in bps from the optional third column (absent on older realms: full power). */
 export function parseDonorRows(md) {
-  const rows = [];
-  for (const m of md.matchAll(/^\| `(g1[a-z0-9]{38})` \| ([\d.,]+) GNOT \|/gm)) {
+  const rows = [], weights = new Map();
+  for (const m of md.matchAll(/^\| `(g1[a-z0-9]{38})` \| ([\d.,]+) GNOT \|(?: (\d+) \|)?/gm)) {
     const u = parseGnot(m[2].replace(/,/g, ""));
-    if (u != null) rows.push([m[1], u]);
+    if (u != null) { rows.push([m[1], u]); weights.set(m[1], m[3] === undefined ? 10000n : BigInt(m[3])); }
   }
-  return { rows, partial: /…and \d+ more donors/.test(md) };
+  return { rows, weights, partial: /…and \d+ more donors/.test(md) };
 }
 
 /** byProject: Map(projectId -> Map(address -> ugnot)). Groups of >= min wallets with the identical set of projects. */

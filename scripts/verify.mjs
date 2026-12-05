@@ -22,16 +22,16 @@ try {
   const out = await query("vm/qeval", `${REALM}.RoundJSON(${id})`);
   const raw = JSON.parse(JSON.parse(/^\(("(?:[^"\\]|\\.)*") string\)$/s.exec(out.trim())[1]));
   const B = (v) => BigInt(v);
-  const round = { ...raw, pool: B(raw.pool), minDonation: B(raw.minDonation), perDonorCap: B(raw.perDonorCap), maxMatchBps: B(raw.maxMatchBps),
+  const round = { ...raw, unlistedBps: Number(raw.unlistedBps ?? 10000), pool: B(raw.pool), minDonation: B(raw.minDonation), perDonorCap: B(raw.perDonorCap), maxMatchBps: B(raw.maxMatchBps),
     totalDonated: B(raw.totalDonated), refund: B(raw.refund),
-    projects: raw.projects.map((p) => ({ ...p, donations: B(p.donations), score: B(p.score), match: B(p.match), s: B(p.score), d: B(p.donations) })) };
-  const donors = new Map(), complete = new Map();
+    projects: raw.projects.map((p) => ({ ...p, donations: B(p.donations), score: B(p.score), match: B(p.match), s: B(p.score), d: B(p.wmoney ?? p.donations) })) };
+  const donors = new Map(), complete = new Map(), weights = new Map();
   for (const p of round.projects) {
     const md = await query("vm/qrender", `${REALM}:round/${id}/project/${p.id}`);
-    const { rows, partial } = parseDonorRows(md);
-    donors.set(p.id, new Map(rows)); complete.set(p.id, !partial);
+    const { rows, weights: w, partial } = parseDonorRows(md);
+    donors.set(p.id, new Map(rows)); weights.set(p.id, w); complete.set(p.id, !partial);
   }
-  const rep = verifyRound(round, donors, complete);
+  const rep = verifyRound(round, donors, complete, weights);
   console.log(`Round ${id}: ${round.name}  [${round.status}]  realm ${REALM}\n`);
   for (const c of rep.checks) console.log(`${{ pass: "PASS", fail: "FAIL", skip: "SKIP" }[c.status]}  ${c.label}${c.detail ? `\n      ${c.detail}` : ""}`);
   if (args.includes("--replay")) {
@@ -39,7 +39,7 @@ try {
     console.log(`\nReplay (integer math, rounded down). pool ${n(rp.pool)} ugnot, total excess ${n(rp.totalExcess)}${rp.cap !== null ? `, per-project cap ${n(rp.cap)}` : ""}`);
     for (const r of rp.rows) {
       console.log(`\n${r.name}${r.complete ? "" : "  [donor list incomplete: using the realm's reported S and D]"}`);
-      for (const x of r.donors) console.log(`  ${x.addr}  gave ${n(x.total)}  term floor(1e6*sqrt) = ${n(x.term)}`);
+      for (const x of r.donors) console.log(`  ${x.addr}  gave ${n(x.total)}  ${x.bps < 10000n ? `weight ${x.bps}/10000  ` : ""}term floor(1e6*sqrt) = ${n(x.rawTerm)}${x.bps < 10000n ? ` -> weighted ${n(x.term)}` : ""}`);
       console.log(`  S = ${n(r.s)}   S^2/1e12 = ${n(r.sq)}   D = ${n(r.d)}   excess = ${n(r.excess)}`);
       console.log(`  match = floor(${n(rp.pool)} * ${n(r.excess)} / ${n(rp.totalExcess)}) = ${n(r.raw)}${r.capped ? `, capped to ${n(rp.cap)}` : ""}   realm says ${n(r.realmMatch)}   ${r.agrees ? "AGREES" : "DIFFERS"}`);
     }

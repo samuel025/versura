@@ -44,10 +44,11 @@ export async function getRound(id) {
     ...raw,
     pool: big(raw.pool), minDonation: big(raw.minDonation), perDonorCap: big(raw.perDonorCap),
     maxMatchBps: big(raw.maxMatchBps), totalDonated: big(raw.totalDonated), refund: big(raw.refund),
+    unlistedBps: Number(raw.unlistedBps ?? 10000), listedCount: Number(raw.listedCount ?? 0),
     toppedUp: big(raw.toppedUp ?? 0), description: raw.description ?? "", link: raw.link ?? "", organizerName: raw.organizerName ?? "",
     projects: raw.projects.map((p) => ({
       ...p, donations: big(p.donations), score: big(p.score), match: big(p.match),
-      s: big(p.score), d: big(p.donations),
+      s: big(p.score), d: big(p.wmoney ?? p.donations), // d is the weighted money the matching uses (equal to donations when nobody is down-weighted)
     })),
   };
 }
@@ -56,6 +57,12 @@ export async function getRound(id) {
 export async function donorTotal(round, project, donor) {
   if (!/^g1[a-z0-9]{38}$/.test(donor)) return 0n;
   return BigInt(await call(`DonorTotal(${Number(round)},${Number(project)},"${donor}")`));
+}
+
+/** A donor's matching power in bps for a round (frozen at their first gift, or what they would get now). 10000 on realms without allowlists. */
+export async function donorWeight(round, donor) {
+  if (!/^g1[a-z0-9]{38}$/.test(donor)) return 10000;
+  try { return Number(await call(`DonorWeight(${Number(round)},"${donor}")`)); } catch { return 10000; }
 }
 
 /** Chain tip and an estimate of seconds per block (from the last 100 blocks). */
