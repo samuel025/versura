@@ -2,7 +2,7 @@
 //
 // Donors give small amounts to projects; a matching pool is split by how many
 // different people backed each project, not by how much money each gave. The
-// math lives in gno.land/p/versura/qf. Every number shown here is computed
+// math lives in gno.land/p/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/qf. Every number shown here is computed
 // from on-chain state, so anyone can recompute a round.
 //
 // Only ugnot is accepted. Funds are held by this realm until Distribute.
@@ -16,7 +16,7 @@ import (
 	"strconv"
 
 	"gno.land/p/nt/avl/v0"
-	"gno.land/p/versura/qf"
+	"gno.land/p/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/qf"
 	"gno.land/r/sys/users"
 )
 

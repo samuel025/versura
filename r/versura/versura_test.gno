@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"gno.land/p/nt/uassert/v0"
-	"gno.land/r/versura"
+	"gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura"
 	uinit "gno.land/r/sys/users/init"
 )
 
@@ -20,7 +20,7 @@ const g = uint64(1_000_000)
 
 var (
 	registered bool
-	realmAddr  = chain.PackageAddress("gno.land/r/versura")
+	realmAddr  = chain.PackageAddress("gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura")
 	organizer  = chain.PackageAddress("gno.land/r/test/organizer")
 	stranger   = chain.PackageAddress("gno.land/r/test/stranger") // never registered
 	payA       = chain.PackageAddress("gno.land/r/test/payA")

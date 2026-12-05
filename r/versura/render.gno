@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gno.land/p/versura/qf"
+	"gno.land/p/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/qf"
 )
 
 const demoBanner = "> **Demo round seeded by the project author. Not organic usage.**\n\n"
@@ -48,7 +48,7 @@ func Render(path string) string {
 	case parts[0] == "round" && len(parts) >= 2:
 		id, err := strconv.Atoi(parts[1])
 		if err != nil || rounds.Get(key(id)) == nil {
-			return "# Not found\n\nNo such round. [All rounds](/r/versura)\n"
+			return "# Not found\n\nNo such round. [All rounds](/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura)\n"
 		}
 		r := getRound(id)
 		if len(parts) == 2 {
@@ -65,16 +65,16 @@ func Render(path string) string {
 					return renderProject(r, r.project(pid))
 				}
 			}
-			return "# Not found\n\nNo such project. [Round " + num(id) + "](/r/versura:round/" + num(id) + ")\n"
+			return "# Not found\n\nNo such project. [Round " + num(id) + "](/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura:round/" + num(id) + ")\n"
 		}
 	}
-	return "# Not found\n\n[All rounds](/r/versura)\n"
+	return "# Not found\n\n[All rounds](/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura)\n"
 }
 
 func renderHome() string {
 	out := "# Versura\n\nQuadratic funding for Gno public goods. Many small donors beat one big one: " +
 		"the matching pool is split by how many different people backed each project. " +
-		"[How it works](/r/versura:how)\n\n"
+		"[How it works](/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura:how)\n\n"
 	if rounds.Size() == 0 {
 		return out + "No rounds yet.\n"
 	}
@@ -85,7 +85,7 @@ func renderHome() string {
 		if r.Demo {
 			label += " (demo)"
 		}
-		out += "| [" + label + "](/r/versura:round/" + num(r.ID) + ") | " + r.Status.String() + " | " +
+		out += "| [" + label + "](/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura:round/" + num(r.ID) + ") | " + r.Status.String() + " | " +
 			gnot(r.Pool) + " | " + num(r.Projects.Size()) + " | " + num(r.Donors.Size()) + " | " +
 			strconv.FormatInt(r.EndHeight, 10) + " |\n"
 		return false
@@ -124,24 +124,24 @@ func renderRound(r *Round) string {
 		if estimate {
 			m = matches[i]
 		}
-		out += "| [" + p.Name + "](/r/versura:round/" + num(r.ID) + "/project/" + num(p.ID) + ") | " +
+		out += "| [" + p.Name + "](/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura:round/" + num(r.ID) + "/project/" + num(p.ID) + ") | " +
 			num(p.Donors.Size()) + " | " + gnot(p.Donations) + " | " + gnot(m) + " |\n"
 	}
 	if estimate {
 		out += "\nThe match is an **estimate** that changes as donors join.\n"
 	}
 	if r.Status != Open {
-		out += "\n[Results](/r/versura:round/" + num(r.ID) + "/results)\n"
+		out += "\n[Results](/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura:round/" + num(r.ID) + "/results)\n"
 	}
 	if r.Status == Open {
 		out += "\n## Donate\n\nNo UI? Use `gnokey`:\n\n```\n" +
-			"gnokey maketx call -pkgpath gno.land/r/versura -func Donate \\\n" +
+			"gnokey maketx call -pkgpath gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura -func Donate \\\n" +
 			"  -args " + num(r.ID) + " -args <PROJECT_ID> \\\n" +
 			"  -send <AMOUNT>ugnot -gas-fee 1000000ugnot -gas-wanted 20000000 \\\n" +
 			"  -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 <YOUR_KEY>\n```\n\n" +
 			"You need a name registered in `r/sys/users`. Only ugnot is accepted.\n"
 	}
-	return out + "\n[All rounds](/r/versura)\n"
+	return out + "\n[All rounds](/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura)\n"
 }
 
 func renderProject(r *Round, p *Project) string {
@@ -165,7 +165,7 @@ func renderProject(r *Round, p *Project) string {
 	if p.Donors.Size() > shown {
 		out += "\n…and " + num(p.Donors.Size()-shown) + " more donors.\n"
 	}
-	return out + "\n[Round " + num(r.ID) + "](/r/versura:round/" + num(r.ID) + ")\n"
+	return out + "\n[Round " + num(r.ID) + "](/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura:round/" + num(r.ID) + ")\n"
 }
 
 func renderResults(r *Round) string {
@@ -174,7 +174,7 @@ func renderResults(r *Round) string {
 		out += demoBanner
 	}
 	if r.Status == Open {
-		return out + "The round has not been finalized yet. [Round page](/r/versura:round/" + num(r.ID) + ")\n"
+		return out + "The round has not been finalized yet. [Round page](/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura:round/" + num(r.ID) + ")\n"
 	}
 	out += "| Project | Donations | Match | Payout |\n|---|---|---|---|\n"
 	var totalPaid uint64
@@ -189,7 +189,7 @@ func renderResults(r *Round) string {
 	out += "## How this was calculated\n\nFor each project, S is the sum over donors of floor(1000000 × √(donor total in ugnot)) " +
 		"and D is the sum of donations. Weight E = max(0, S² / 1000000² − D). " +
 		"Match = pool × E / sum(E), rounded down. All integer math; the code is in `p/versura/qf`.\n"
-	return out + "\n[Round " + num(r.ID) + "](/r/versura:round/" + num(r.ID) + ")\n"
+	return out + "\n[Round " + num(r.ID) + "](/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura:round/" + num(r.ID) + ")\n"
 }
 
 func renderHow() string {

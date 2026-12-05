@@ -10,7 +10,7 @@ async function rpc(path) {
   return json.result;
 }
 
-/** Evaluate a Gno expression in a package, e.g. qeval("gno.land/r/versura", "RoundJSON(1)"). */
+/** Evaluate a Gno expression in a package, e.g. qeval("gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura", "RoundJSON(1)"). */
 export async function qeval(pkg, expr) {
   const hex = Array.from(new TextEncoder().encode(`${pkg}.${expr}`), (b) => b.toString(16).padStart(2, "0")).join("");
   const r = await rpc(`/abci_query?path=${encodeURIComponent('"vm/qeval"')}&data=0x${hex}`);

@@ -5,7 +5,7 @@ const q = new URLSearchParams(location.search);
 export const CONFIG = {
   chainId: "onyx-1",
   rpc: "https://rpc.onyx.testnets.gno.land",
-  realm: "gno.land/r/versura",   // set to gno.land/r/<ns>/versura after deploy
+  realm: "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura",   // set to gno.land/r/<ns>/versura after deploy
   explorer: "https://onyx.testnets.gno.land",
   faucet: "https://faucet.gno.land",
   repo: "https://github.com/samuel025/versura",
