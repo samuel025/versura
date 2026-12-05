@@ -25,3 +25,6 @@ All wallets below except the organizer are DEMO wallets held by the project auth
 - funded demo-donor8 `g150wxrvlyc3mff0m8z9u9e6jlg9vpgh4m9w2sha` height 1643249 tx `bOzoJ8tyTwSBy8ANELmT7XjJWzQ1radIrKw9aaBVgdQ=`
 - funded demo-donor9 `g1pwjwlfng980vrs759nqmvrhuvq3s5v5fat5jtr` height 1643250 tx `bnUnUr/gMELtKC5PdwTf/S6ZQmml0no7s94VdyHB4Hc=`
 - funded demo-donor10 `g1zgem2gdlg30p2gej5pfa0yw9v36dn85pd6hmnn` height 1643251 tx `mli8kdKeVD32TfNk8vFh3QoG7+OQTC9S8BRlj8sPlrI=`
+
+## Demo round seeding 2026-12-05T13:05Z
+All wallets below except the organizer are DEMO wallets held by the project author.

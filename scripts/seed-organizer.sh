@@ -76,6 +76,24 @@ for i in $(seq 1 10); do
   echo "- funded demo-donor$i \`$(addr demo-donor$i)\` height $(height_of "$out") tx \`$(hash_of "$out")\`" >> "$LOG"
 done
 
+echo "==> Organizer name (Versura requires a registered name, free; see r/sys/namereg)"
+ORG_ADDR="$(gnokey list 2>/dev/null | awk -v k="$KEY" '$2==k{for(i=1;i<=NF;i++) if($i=="addr:") print $(i+1)}')"
+ORG_NAME="${ORG_NAME:-nym-versuraorg001}"
+if python3 - "$RPC" "$ORG_ADDR" <<'PY'
+import json, sys, base64, urllib.request
+R, a = sys.argv[1], sys.argv[2]
+u = R + '/abci_query?path=%22vm%2Fqeval%22&data=0x' + ('gno.land/r/sys/users.ResolveAddress("%s")' % a).encode().hex()
+r = json.load(urllib.request.urlopen(u, timeout=30))["result"]["response"]
+d = r.get("ResponseBase", r).get("Data")
+sys.exit(0 if d and b"(nil" not in base64.b64decode(d) else 1)
+PY
+then echo "  organizer already has a name, skipping"; else
+  out=$(run gnokey maketx call -pkgpath "gno.land/r/sys/namereg/v0" -func Register -args "$ORG_NAME" \
+    -gas-fee "$CALL_FEE" -gas-wanted "$CALL_GAS" -broadcast -chainid "$CHAIN" -remote "$REMOTE")
+  ok_or_die "$out"; echo "  registered $ORG_NAME"
+  echo "- registered organizer name $ORG_NAME height $(height_of "$out") tx \`$(hash_of "$out")\`" >> "$LOG"
+fi
+
 echo "==> CreateRound"
 if [ "$(qeval 'RoundCount()' | tr -dc 0-9)" -ge 1 ]; then echo "  a round already exists, skipping"; else
 out=$(run gnokey maketx call -pkgpath "$PKG" -func CreateRound \
