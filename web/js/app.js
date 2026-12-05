@@ -5,7 +5,7 @@ import {
   fmtGnot, parseGnot, allocate, excess, proportional, projectScore,
   checkDonation, previewDonation, UGNOT,
 } from "./qf.js";
-import { heroScene, iconGive, iconCrowd, iconCheck, logoMark, emptyArt } from "./art.js";
+import { iconGive, iconCrowd, iconCheck, logoMark, emptyArt } from "./art.js";
 import { sampleRound, sampleTip } from "./fixture.js";
 import { enhance, snapshot, initGlobal, burst, demoSection } from "./motion.js";
 
@@ -142,19 +142,22 @@ function homeView() {
   const backers = round.projects.reduce((a, p) => a + p.donors, 0);
   return `
   <main>
-    <section class="hero"><div class="wrap hero-grid">
-      <div class="hero-copy">
-        <span class="pill"><span class="dot-sm"></span>Quadratic funding · computed on-chain</span>
-        <h1>Many small gifts beat one big check.</h1>
-        <p class="lead">Back the Gno projects you believe in. A shared matching pool is split by <b>how many people</b> support each one, so your voice counts as much as anyone’s.</p>
-        <div class="cta-row">
-          <a class="btn btn-primary btn-lg" href="#/round/${round.id}">${open ? "Back a project" : "See the round"}</a>
-          <a class="btn btn-ghost btn-lg" href="#/how">How it works</a>
+    <section class="hero"><canvas class="hero-canvas" aria-hidden="true"></canvas>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <span class="pill"><span class="dot-sm"></span>Quadratic funding · computed on-chain</span>
+          <h1>Many small gifts beat one big check.</h1>
+          <p class="lead">Back the Gno projects you believe in. A shared matching pool is split by <b>how many people</b> support each one, so your voice counts as much as anyone’s.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary btn-lg" href="#/round/${round.id}">${open ? "Back a project" : "See the round"}</a>
+            <a class="btn btn-ghost btn-lg" href="#/how">How it works</a>
+          </div>
+          <p class="fine-left">${esc(ph.label)} · Gifts and payouts are enforced by a Gno realm, not by us.</p>
         </div>
-        <p class="fine-left">${esc(ph.label)} · Gifts and payouts are enforced by a Gno realm, not by us.</p>
+        <div class="hero-float">${liveCard(round, tip)}</div>
       </div>
-      <div class="hero-art">${heroScene()}<div class="hero-float">${liveCard(round, tip)}</div></div>
-    </div></section>
+      <a class="scroll-cue" href="#/" data-action="scroll-down" aria-label="Scroll to the projects"><span></span></a>
+    </section>
     ${round.demo ? `<div class="wrap">${demoBanner(round)}</div>` : ""}
     <section class="band-cream"><div class="wrap stats">
       ${stat("in the matching pool", esc(fmtGnot(round.pool)))}${stat("backers", backers)}${stat("projects", round.projects.length)}${stat("given so far", esc(fmtGnot(round.totalDonated)))}
@@ -383,6 +386,7 @@ document.addEventListener("click", async (ev) => {
   else if (a === "preset") { dstate.amount = el.dataset.v; renderDonate(); }
   else if (a === "confirm-donate") confirmDonate();
   else if (a === "retry") refresh(true);
+  else if (a === "scroll-down") { ev.preventDefault(); document.querySelector(".band-cream")?.scrollIntoView({ behavior: "smooth" }); }
   else if (a === "finalize") chainAction("Finalize", "Finalize", [round.id]);
   else if (a === "distribute") chainAction("Payout", "Distribute", [round.id, 25]);
   else if (a === "refund") chainAction("Refund", "RefundRemainder", [round.id]);
