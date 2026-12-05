@@ -14,7 +14,7 @@ export function verifyRound(round, donors, complete = new Map()) {
   const checks = [], add = (id, label, status, detail = "") => checks.push({ id, label, status, detail });
   const closed = round.status !== "Open";
   const ps = round.projects;
-  const full = (p) => complete.get(p.id) !== false && donors.has(p.id);
+  const full = (p) => complete.get(p.id) !== false && donors.has(p.id) && (donors.get(p.id)?.size ?? 0) === p.donors;
   const allFull = ps.every(full);
 
   // Per-project recomputation from donor totals.
@@ -25,7 +25,7 @@ export function verifyRound(round, donors, complete = new Map()) {
   });
 
   // 1. Donor lists were read in full.
-  const partial = rows.filter((r) => !r.donorsComplete || r.listed !== r.reported);
+  const partial = rows.filter((r) => !r.donorsComplete);
   add("lists", "Every donor list was read in full", partial.length ? "skip" : "pass",
     partial.length ? `${partial.map((r) => `${r.name} (read ${r.listed} of ${r.reported})`).join("; ")}. Checks that need every donor are skipped, not passed.` : `${rows.reduce((a, r) => a + r.listed, 0)} donor totals across ${rows.length} projects.`);
 
@@ -47,9 +47,12 @@ export function verifyRound(round, donors, complete = new Map()) {
     if (u < round.minDonation) under.push(`${r.name}: ${addr.slice(0, 8)}…`);
     if (addr === r.p.payout) selfFund.push(r.name);
   }
-  add("cap", "No donor is over the per-donor cap on any project", over.length ? "fail" : "pass", over.join("; "));
-  add("min", "No donor total is under the minimum donation", under.length ? "fail" : "pass", under.join("; "));
-  add("self", "No project's payout address gave to its own project", !allFull ? "skip" : selfFund.length ? "fail" : "pass", selfFund.join("; "));
+  // A violation among the donors we did read is a real failure; but "none found" is only a pass if we read every donor.
+  const verdict = (found) => (found.length ? "fail" : allFull ? "pass" : "skip");
+  const unseen = (found) => (!found.length && !allFull ? "Some donor lists were not read in full, so a violation could be hidden in the unread part." : found.join("; "));
+  add("cap", "No donor is over the per-donor cap on any project", verdict(over), unseen(over));
+  add("min", "No donor total is under the minimum donation", verdict(under), unseen(under));
+  add("self", "No project's payout address gave to its own project", verdict(selfFund), unseen(selfFund));
 
   // 4. Matching: recompute from the donors (when complete) and compare.
   const ex = rows.map((r) => (allFull ? excess(r.s, r.d) : excess(r.p.s, r.p.d)));

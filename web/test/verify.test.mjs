@@ -66,3 +66,25 @@ test("a distributed round with unpaid projects fails the state check", () => {
   const { round, donors } = build({ lists }); round.paidProjects = 1;
   assert.equal(by(verifyRound(round, donors)).state, "fail");
 });
+
+test("an incomplete donor list can never produce a passing cap, minimum or self-funding check", () => {
+  const { round, donors } = build({ lists });
+  round.projects[0].donors = 60; // the realm reports more donors than we could read
+  const r = verifyRound(round, donors, new Map([[1, false]]));
+  for (const id of ["cap", "min", "self"]) assert.equal(by(r)[id], "skip", id);
+  assert.ok(!r.checks.some((c) => ["cap", "min", "self"].includes(c.id) && c.status === "pass"));
+});
+test("a violation among the donors we did read still fails even when the list is incomplete", () => {
+  const { round, donors } = build({ lists: [[1, 1, 6], [1, 1]], cap: 5n * G });
+  round.projects[0].donors = 60;
+  const r = verifyRound(round, donors, new Map([[1, false]]));
+  assert.equal(by(r).cap, "fail");
+  const b = build({ lists }); b.round.projects[0].donors = 60; b.donors.get(1).set(b.round.projects[0].payout, G);
+  assert.equal(by(verifyRound(b.round, b.donors, new Map([[1, false]]))).self, "fail");
+});
+test("fewer donors listed than the realm reports counts as incomplete even if the reader said complete", () => {
+  const { round, donors } = build({ lists }); round.projects[1].donors += 3; // reader claims complete (default) but sees 3 fewer
+  const r = verifyRound(round, donors);
+  assert.equal(by(r).lists, "skip"); for (const id of ["cap", "min", "self", "donations", "scores"]) assert.equal(by(r)[id], "skip", id);
+  assert.equal(r.ok, true); assert.ok(r.skipped >= 5);
+});
