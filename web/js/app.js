@@ -18,6 +18,7 @@ import { enhance, snapshot, initGlobal, burst, demoSection } from "./motion.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const CAN_OPEN = CONFIG.realm.endsWith("/v2"); // v2 realm: rounds can allow open submissions
 const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
 const app = $("#app");
 
@@ -296,7 +297,7 @@ function roundView() {
     <a class="back" href="#/">← Home</a>
     <div class="round-head">
       <div><span class="pill ${open ? "pill-live" : ""}">${open ? "<i></i>" : ""}${esc(ph.label)}</span><h1 class="h-md">${esc(round.name)}</h1>
-        <p class="muted">Gifts from ${esc(fmtGnot(round.minDonation))} up to ${esc(fmtGnot(round.perDonorCap))} per person for each project${esc(cap)}.</p>${open ? `<p class="fine-left"><a class="link" href="#/submit/${round.id}">Have a project? Submit it to this round →</a></p>` : ""}</div>
+        <p class="muted">Gifts from ${esc(fmtGnot(round.minDonation))} up to ${esc(fmtGnot(round.perDonorCap))} per person for each project${esc(cap)}.</p>${open ? `<p class="fine-left"><a class="link" href="#/submit/${round.id}">${round.openSubmissions ? "Add your project to this round →" : "Have a project? Submit it to this round →"}</a></p>` : ""}</div>
       <div class="round-stats">${stat("matching pool", esc(fmtGnot(round.pool)))}${stat("given so far", esc(fmtGnot(round.totalDonated)))}${stat("projects", round.projects.length)}</div>
     </div>
     ${demoBanner(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${action}${advisorPanel(round, open)}${organizerTools(round, open)}
@@ -467,6 +468,7 @@ function newRoundView() {
         ${f("c", "Most one person gives per project (GNOT)", inp("cap", "5", 'inputmode="decimal" required'))}
       </div>
       ${f("s", "Cap on one project’s share of the pool (% , optional)", inp("share", "", 'inputmode="numeric" placeholder="e.g. 40"'), "Leave empty for no cap.")}
+      ${CAN_OPEN ? `<label class="check opt-box"><input type="checkbox" name="open" checked> <span><b>Let teams add their own project</b><br><small class="muted">Any registered name can add one project to this round, with no message to you. You can still add projects yourself. Nothing is vetted and a project can’t be removed once added, so only turn this on if you’re happy for anyone to list.</small></span></label>` : ""}
       <p class="fine-left">Each round needs a name registered in the Gno registry (free, one transaction). You will be able to add projects right after. ${state.me ? "" : "Connect your wallet first."}</p>
       ${vetNote}
       <div class="form-actions"><button class="btn btn-primary btn-lg" ${state.me ? "" : 'data-action="connect" type="button"'}>${state.me ? "Start the round" : "Connect wallet"}</button></div>
@@ -484,7 +486,12 @@ function organizerTools(round, open) {
       <textarea class="input" name="pdesc" rows="2" maxlength="400" placeholder="What will this project do? (up to 400 characters)" aria-label="Project description">${esc(state.prefill?.desc ?? "")}</textarea>
       <input class="input" name="payout" placeholder="Payout address (g1…)" value="${esc(state.prefill?.payout ?? state.me)}" required pattern="g1[a-z0-9]{38}" aria-label="Payout address">
       <button class="btn btn-primary btn-sm">Add project</button></form></section>` : "";
-  return `${prefillBanner(round)}<div class="tools">${add}${topup}</div>`;
+  const self = !mine && round.openSubmissions ? `<section class="card-white tool"><div><h3>Add your project</h3><p class="muted small">This round lets anyone with a registered name add one project. It is listed straight away, and it <b>can’t be edited or removed</b>, so check the payout address: it receives your project’s gifts and matching.</p></div>
+    <form class="stack-form" data-form="submit-project"><input class="input" name="pname" placeholder="Project name" maxlength="80" required aria-label="Project name" value="${esc(state.prefill?.name ?? "")}">
+      <textarea class="input" name="pdesc" rows="2" maxlength="400" placeholder="What will this project do? (up to 400 characters)" aria-label="Project description">${esc(state.prefill?.desc ?? "")}</textarea>
+      <input class="input mono" name="payout" placeholder="Payout address (g1…)" value="${esc(state.prefill?.payout ?? state.me)}" required pattern="g1[a-z0-9]{38}" aria-label="Payout address">
+      <button class="btn btn-primary btn-sm" ${state.me ? "" : 'data-action="connect" type="button"'}>${state.me ? "Add my project" : "Connect wallet"}</button></form></section>` : "";
+  return `${prefillBanner(round)}<div class="tools">${add}${self}${topup}</div>`;
 }
 
 /* ---------- advisor: where would my gift help most? ---------- */
@@ -769,7 +776,7 @@ function submitView() {
   const missing = state.route.id && !open.some((r) => r.id === state.route.id) ? `<p class="help-line bad">Round #${state.route.id} isn’t open for submissions, so pick another below.</p>` : "";
   const err = (k) => (s.errors[k] ? `<small class="field-err">${esc(s.errors[k])}</small>` : "");
   const f = (label, input, k, help = "") => `<label class="field"><span>${label}</span>${input}${help ? `<small class="muted">${help}</small>` : ""}${err(k)}</label>`;
-  const opts = open.map((r) => `<option value="${r.id}" ${r.id === chosen.id ? "selected" : ""}>#${r.id} · ${esc(r.name)}${r.organizerName ? ` · by ${esc(r.organizerName)}` : ""}${r.demo ? " · demo" : ""} · ${esc(phase(r, tip).label.replace("Open · ", ""))}</option>`).join("");
+  const opts = open.map((r) => `<option value="${r.id}" ${r.id === chosen.id ? "selected" : ""}>#${r.id} · ${esc(r.name)}${r.organizerName ? ` · by ${esc(r.organizerName)}` : ""}${r.demo ? " · demo" : ""}${r.openSubmissions ? " · open submissions" : ""} · ${esc(phase(r, tip).label.replace("Open · ", ""))}</option>`).join("");
   const blurb = (chosen.description || "").length > 220 ? chosen.description.slice(0, 220) + "…" : chosen.description || "";
   const link = s.out ? s.out.link : "";
   const outBlock = s.out ? `<section class="card-white sub-out" id="sub-out"><h3>Ready to send</h3>
@@ -788,7 +795,8 @@ function submitView() {
       ${state.me ? `<div><button type="button" class="btn btn-ghost btn-sm" data-action="sub-use-me">Use my connected wallet (${esc(short(state.me))})</button></div>` : ""}
       ${f("How can the organizer reach you? (optional)", `<input class="input" data-sub="contact" name="contact" maxlength="${LIMITS.contact}" value="${esc(s.contact)}" autocomplete="off" placeholder="e.g. a Discord handle">`, "contact", "Only included in the message you copy.")}
       <label class="check"><input type="checkbox" data-sub="consent" name="consent" ${s.consent ? "checked" : ""}> <span>I control this payout address and agree to my project being listed in this round.</span></label>${err("consent")}${err("round")}
-      <button class="btn btn-primary btn-lg">Prepare my submission</button></form>${outBlock}</main>`;
+      ${chosen.openSubmissions ? `<p class="help-line">This round lets teams add their own project. It is listed on-chain straight away and <b>can’t be edited or removed</b>. Each name can add one project per round.</p>` : `<p class="fine-left">This round’s organizer adds projects, so you’ll prepare a message for them.</p>`}
+      <button class="btn btn-primary btn-lg">${chosen.openSubmissions ? (state.me ? "Add my project now" : "Connect wallet to add my project") : "Prepare my submission"}</button></form>${outBlock}</main>`;
 }
 
 function prepareSubmission() {
@@ -797,12 +805,22 @@ function prepareSubmission() {
   if (!round) return;
   const v = validateSubmission({ name: s.name, desc: s.desc, payout: s.payout, contact: s.contact, consent: s.consent }, round);
   s.roundId = round.id; s.errors = v.errors; s.out = null;
+  if (v.ok && round.openSubmissions) { render(); return directSubmit(round, v.clean); }
   if (v.ok) {
     const link = `${location.origin}${location.pathname}#/round/${round.id}?${encodePrefill(v.clean)}`;
     s.out = { link, message: buildMessage({ round, sub: v.clean, link }) };
   }
   render();
   if (v.ok) $("#sub-out")?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+async function directSubmit(round, clean) {
+  if (!state.me) { try { await connect(); } catch (e) { return toast(e.message); } return; }
+  if (!(await hasName(state.me).catch(() => true))) return toast("You need a registered name first. It is free: use “Register your name” on any round page.");
+  try {
+    await callRealm("SubmitProject", [round.id, clean.name, clean.desc, clean.payout]);
+    toast("Your project was added."); Object.assign(state.sub, { name: "", desc: "", payout: "", contact: "", consent: false, errors: {} });
+    location.hash = `#/round/${round.id}`;
+  } catch (e) { toast(explain(e.message)); }
 }
 async function copyText(text, ok) { try { await navigator.clipboard.writeText(text); toast(ok); } catch { toast("Could not copy. Select the text and copy it by hand."); } }
 
@@ -1031,12 +1049,15 @@ async function handleForms(form) {
       if (v("link") && !/^https:\/\//.test(v("link"))) return fail("The link must start with https://");
       const tip = state.tip || (await getTip()), end = tip.height + Math.round((days * 86400) / tip.secPerBlock);
       const btn = form.querySelector("button"); btn.disabled = true; btn.textContent = "Waiting for wallet…";
-      try { await callRealm("CreateRound", [v("name"), v("description"), v("link"), end, min, cap, Math.round(share * 100), "false"], `${pool}ugnot`); }
+      try { await callRealm("CreateRound", [v("name"), v("description"), v("link"), end, min, cap, Math.round(share * 100), "false", ...(CAN_OPEN ? [String(form.elements.open?.checked === true)] : [])], `${pool}ugnot`); }
       finally { btn.disabled = false; btn.textContent = "Start the round"; }
       toast("Round created."); const n = await roundCount(); location.hash = `#/round/${n}`;
     } else if (kind === "topup") {
       const amt = parseGnot(v("amount")); if (amt == null || amt <= 0n) return toast("Enter an amount like 5.");
       await callRealm("TopUpPool", [state.round.id], `${amt}ugnot`); toast("Added to the pool. Thank you!"); setTimeout(() => refresh(true), 1500);
+    } else if (kind === "submit-project") {
+      const sv = validateSubmission({ name: v("pname"), desc: v("pdesc"), payout: v("payout"), consent: true }, state.round); if (!sv.ok) return toast(Object.values(sv.errors)[0]);
+      await callRealm("SubmitProject", [state.round.id, sv.clean.name, sv.clean.desc, sv.clean.payout]); toast("Your project was added."); form.reset(); state.prefill = null; setTimeout(() => refresh(true), 1500);
     } else if (kind === "add-project") {
       if (!/^g1[a-z0-9]{38}$/.test(v("payout"))) return toast("The payout address should start with g1 and be 40 characters.");
       await callRealm("AddProject", [state.round.id, v("pname"), v("pdesc"), v("payout")]); toast("Project added."); form.reset(); if (state.prefill) { state.prefill = null; history.replaceState(null, "", `${location.pathname}#/round/${state.round.id}`); } setTimeout(() => refresh(true), 1500);
@@ -1047,7 +1068,7 @@ async function handleForms(form) {
 document.addEventListener("submit", async (ev) => {
   const adv = ev.target.closest("[data-form=advisor]"); if (adv) { ev.preventDefault(); return runAdvisor(adv); }
   const sf = ev.target.closest("[data-form=submit]"); if (sf) { ev.preventDefault(); return prepareSubmission(); }
-  const nf = ev.target.closest("[data-form=new-round]"), tf = ev.target.closest("[data-form=topup]"), af = ev.target.closest("[data-form=add-project]");
+  const nf = ev.target.closest("[data-form=new-round]"), tf = ev.target.closest("[data-form=topup]"), af = ev.target.closest("[data-form=add-project], [data-form=submit-project]");
   if (nf || tf || af) { ev.preventDefault(); return handleForms(nf || tf || af); }
   const f = ev.target.closest("[data-form=register]"); if (!f) return;
   ev.preventDefault();

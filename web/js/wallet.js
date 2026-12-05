@@ -71,6 +71,8 @@ const PLAIN = [
   [/register a name/i, "You need a registered name first. It is free: see “Register your name” below."],
   [/below minimum donation/i, "That is below the minimum gift for this round."],
   [/over the per-donor cap/i, "That would go over the per-person limit for this project."],
+  [/already submitted/i, "You already added a project to this round. Each name can add one."],
+  [/does not accept open submissions/i, "This round’s organizer adds the projects. Prepare a message for them instead."],
   [/round is closed/i, "This round has closed."],
   [/only ugnot/i, "Only GNOT (ugnot) is accepted."],
   [/payout address cannot donate/i, "A project's own payout address cannot give to it."],
