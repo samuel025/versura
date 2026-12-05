@@ -44,6 +44,7 @@ export async function getRound(id) {
     ...raw,
     pool: big(raw.pool), minDonation: big(raw.minDonation), perDonorCap: big(raw.perDonorCap),
     maxMatchBps: big(raw.maxMatchBps), totalDonated: big(raw.totalDonated), refund: big(raw.refund),
+    toppedUp: big(raw.toppedUp ?? 0), description: raw.description ?? "", link: raw.link ?? "", organizerName: raw.organizerName ?? "",
     projects: raw.projects.map((p) => ({
       ...p, donations: big(p.donations), score: big(p.score), match: big(p.match),
       s: big(p.score), d: big(p.donations),
@@ -96,4 +97,11 @@ export async function qrender(path) {
   const resp = r.response, b64 = resp.ResponseBase?.Data ?? resp.Data;
   if (resp.ResponseBase?.Error || resp.Error || b64 == null) throw new Error("not found");
   return new TextDecoder().decode(Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)));
+}
+
+/** Every round, newest first (capped so the list page stays quick). */
+export async function getRounds(limit = 24) {
+  const n = await roundCount(), ids = [];
+  for (let i = n; i >= 1 && ids.length < limit; i--) ids.push(i);
+  return Promise.all(ids.map((i) => getRound(i)));
 }

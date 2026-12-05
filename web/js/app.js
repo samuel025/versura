@@ -1,5 +1,5 @@
 import { CONFIG, COSTS } from "./config.js";
-import { roundCount, getRound, getTip, donorTotal, hasName, qrender } from "./chain.js";
+import { roundCount, getRound, getTip, donorTotal, hasName, qrender, getRounds } from "./chain.js";
 import { hasWallet, connect, disconnect, onAccount, getAddress, callRealm, explain } from "./wallet.js";
 import {
   fmtGnot, parseGnot, allocate, excess, proportional, projectScore,
@@ -15,7 +15,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
 const app = $("#app");
 
-const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null };
+const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null, all: null };
 
 /* ---------- data ---------- */
 async function loadRound(id) {
@@ -61,6 +61,8 @@ function header() {
     <a class="brand" href="#/" aria-label="Versura home">${logoMark()}<span>Versura</span></a>
     <nav class="nav" aria-label="Main">
       <a href="#/" data-nav="home">Round</a>
+      <a href="#/rounds" data-nav="rounds">All rounds</a>
+      <a href="#/new" data-nav="new">Start a round</a>
       <a href="#/how" data-nav="how">How it works</a>
       <a href="#/me" data-nav="me">My support</a>
       <a href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}" target="_blank" rel="noopener">On-chain</a>
@@ -200,7 +202,7 @@ function roundView() {
         <p class="muted">Gifts from ${esc(fmtGnot(round.minDonation))} up to ${esc(fmtGnot(round.perDonorCap))} per person for each project${esc(cap)}.</p></div>
       <div class="round-stats">${stat("matching pool", esc(fmtGnot(round.pool)))}${stat("given so far", esc(fmtGnot(round.totalDonated)))}${stat("projects", round.projects.length)}</div>
     </div>
-    ${demoBanner(round)}${action}
+    ${demoBanner(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${action}${organizerTools(round, open)}
     ${ps.length ? `<div class="grid3">${ps.map((p) => projectCard(round, p, max, open)).join("")}</div>` : `<div class="empty">${emptyArt()}<p class="muted">No projects have been added yet.</p></div>`}
     <p class="fine-left" style="margin-top:20px">Estimated matches update as people give and are final only after the round is finalized. ${round.status !== "Open" ? `<a class="link" href="#/round/${round.id}/results">See the results →</a>` : ""}</p>
     ${auditPanel()}
@@ -318,6 +320,74 @@ function meView() {
   }).join("") : `<div class="empty small"><p class="muted">You haven’t given in this round yet.</p><a class="btn btn-primary" href="#/round/${round.id}">Back a project</a></div>`;
   return shell(`<div class="stat-strip"><div class="card-white check"><b>${esc(state.name || short(state.me))}</b> gave <b>${esc(fmtGnot(total))}</b> across <b>${m.rows.length}</b> ${m.rows.length === 1 ? "project" : "projects"} in <i>${esc(round.name)}</i>.${round.demo ? " This round is a demo round." : ""}</div></div>
     <div class="results" style="margin-top:20px">${list}</div>`);
+}
+
+
+/* ---------- rounds list, start a round, organizer tools ---------- */
+const vetNote = `<p class="fine-left">Anyone can start a round, and Versura does not vet organizers. Read what a round funds before you give.</p>`;
+
+function roundDesc(round) {
+  const by = round.organizerName ? `Created by <b>${esc(round.organizerName)}</b>` : "";
+  const link = round.link ? ` · <a class="link" target="_blank" rel="noopener noreferrer" href="${esc(round.link)}">More about this round →</a>` : "";
+  const top = round.toppedUp > 0n ? ` · sponsors added ${esc(fmtGnot(round.toppedUp))}` : "";
+  if (!round.description && !by) return "";
+  return `<div class="round-desc">${round.description ? `<p>${esc(round.description)}</p>` : ""}<p class="fine-left">${by}${top}${link}</p></div>`;
+}
+
+function roundsView() {
+  const all = state.all, { tip } = state;
+  const head = `<div class="center narrow"><span class="pill">All rounds</span><h1 class="h-md">Every round on Versura</h1>
+    <p class="lead">Anyone with a registered name can start one. Pick a round to see what it funds.</p><a class="btn btn-primary" href="#/new">Start a round</a></div>`;
+  if (!all) return `<main class="wrap section">${head}<p class="center muted" style="margin-top:28px">Loading rounds…</p></main>`;
+  if (!all.length) return `<main class="wrap section">${head}<div class="empty">${emptyArt()}<p class="muted">No rounds yet. Be the first.</p></div></main>`;
+  return `<main class="wrap section">${head}${vetNote}<div class="grid3" style="margin-top:24px">${all.map((r) => {
+    const ph = phase(r, tip), backers = r.donors ?? r.projects.reduce((a, p) => a + p.donors, 0);
+    const blurb = (r.description || "").length > 150 ? r.description.slice(0, 150) + "…" : r.description || "";
+    return `<a class="card-navy project round-card" href="#/round/${r.id}" style="text-decoration:none">
+      <span class="pill ${ph.key === "open" ? "pill-live" : ""}">${ph.key === "open" ? "<i></i>" : ""}${esc(ph.label)}</span>
+      <h3 style="margin-top:12px">${esc(r.name)}</h3>
+      <p class="desc">${esc(blurb) || "&nbsp;"}</p>
+      <div class="kv"><div><b>${esc(fmtGnot(r.pool, { unit: false }))}</b><span>GNOT pool</span></div><div><b>${r.projects.length}</b><span>${r.projects.length === 1 ? "project" : "projects"}</span></div></div>
+      <p class="fine" style="color:var(--tint)">${r.organizerName ? `By ${esc(r.organizerName)}` : ""}${r.demo ? " · demo round" : ""}</p></a>`;
+  }).join("")}</div></main>`;
+}
+
+function newRoundView() {
+  const f = (id, label, input, help = "") => `<label class="field"><span>${label}</span>${input}${help ? `<small class="muted">${help}</small>` : ""}</label>`;
+  const inp = (name, v, extra = "") => `<input class="input" name="${name}" value="${esc(v)}" ${extra} autocomplete="off">`;
+  return `<main class="wrap section narrow"><div class="center"><span class="pill">Start a round</span><h1 class="h-md">Fund what matters to you</h1>
+    <p class="lead">Put up a matching pool, list the projects, and let many small gifts decide how it is shared. Everything runs on-chain.</p></div>
+    <form class="card-white form-card" data-form="new-round" style="margin-top:24px">
+      ${f("n", "Round name", inp("name", "", 'maxlength="80" required placeholder="e.g. Open-source tools round"'))}
+      ${f("d", "What does this round fund?", `<textarea class="input" name="description" rows="4" maxlength="800" placeholder="Say who it is for and why. Donors read this before they give."></textarea>`, "Up to 800 characters.")}
+      ${f("l", "Link (optional)", inp("link", "", 'type="url" placeholder="https://…"'), "Must start with https://.")}
+      <div class="form-row">
+        ${f("p", "Matching pool (GNOT)", inp("pool", "20", 'inputmode="decimal" required'), "You send this now. Whatever the matching does not use comes back to you.")}
+        ${f("t", "Open for (days)", inp("days", "7", 'inputmode="numeric" required'))}
+      </div>
+      <div class="form-row">
+        ${f("m", "Smallest gift (GNOT)", inp("min", "0.1", 'inputmode="decimal" required'))}
+        ${f("c", "Most one person gives per project (GNOT)", inp("cap", "5", 'inputmode="decimal" required'))}
+      </div>
+      ${f("s", "Cap on one project’s share of the pool (% , optional)", inp("share", "", 'inputmode="numeric" placeholder="e.g. 40"'), "Leave empty for no cap.")}
+      <p class="fine-left">Each round needs a name registered in the Gno registry (free, one transaction). You will be able to add projects right after. ${state.me ? "" : "Connect your wallet first."}</p>
+      ${vetNote}
+      <div class="form-actions"><button class="btn btn-primary btn-lg" ${state.me ? "" : 'data-action="connect" type="button"'}>${state.me ? "Start the round" : "Connect wallet"}</button></div>
+      <p id="new-err" class="help-line bad" role="alert"></p>
+    </form></main>`;
+}
+
+function organizerTools(round, open) {
+  if (!open) return "";
+  const mine = state.me && state.me === round.organizer;
+  const topup = `<section class="card-white tool"><div><h3>Add to the matching pool</h3><p class="muted small">Sponsors can grow a running round. More money in the pool means a bigger match for everyone. Money the matching does not use goes back to the organizer.</p></div>
+    <form class="inline-form" data-form="topup"><input class="input" name="amount" inputmode="decimal" value="5" aria-label="Amount in GNOT"><button class="btn btn-primary btn-sm" ${state.me ? "" : 'data-action="connect" type="button"'}>${state.me ? "Add GNOT" : "Connect wallet"}</button></form></section>`;
+  const add = mine ? `<section class="card-white tool"><div><h3>Add a project</h3><p class="muted small">You are the organizer. Projects can be added until the round ends. The payout address receives the project’s gifts and match.</p></div>
+    <form class="stack-form" data-form="add-project"><input class="input" name="pname" placeholder="Project name" maxlength="80" required aria-label="Project name">
+      <textarea class="input" name="pdesc" rows="2" maxlength="400" placeholder="What will this project do? (up to 400 characters)" aria-label="Project description"></textarea>
+      <input class="input" name="payout" placeholder="Payout address (g1…)" value="${esc(state.me)}" required pattern="g1[a-z0-9]{38}" aria-label="Payout address">
+      <button class="btn btn-primary btn-sm">Add project</button></form></section>` : "";
+  return `<div class="tools">${add}${topup}</div>`;
 }
 
 function howView() {
@@ -496,7 +566,40 @@ dlg.addEventListener("input", (ev) => {
 dlg.addEventListener("change", (ev) => { if (ev.target.id === "d-project") { dstate.project = Number(ev.target.value); renderDonate(); refreshBefore(); } });
 dlg.addEventListener("click", (ev) => { if (ev.target === dlg) dlg.close(); });
 
+async function handleForms(form) {
+  const kind = form.dataset.form, v = (n) => (form.elements[n]?.value ?? "").trim();
+  const fail = (m) => { const e = $("#new-err"); if (e && kind === "new-round") e.textContent = m; else toast(m); };
+  if (CONFIG.sample) return toast("Sample mode is read-only.");
+  if (!state.me) { try { await connect(); } catch (e) { toast(e.message); } return; }
+  if (!(await hasName(state.me).catch(() => true))) return fail("You need a registered name first. It is free: use “Register your name” on any round page.");
+  try {
+    if (kind === "new-round") {
+      const pool = parseGnot(v("pool")), min = parseGnot(v("min")), cap = parseGnot(v("cap")), days = Number(v("days"));
+      if (!v("name")) return fail("Give the round a name.");
+      if (pool == null || pool <= 0n) return fail("Enter a matching pool like 20.");
+      if (min == null || min <= 0n || cap == null || cap < min) return fail("The most one person can give must be at least the smallest gift.");
+      if (!(days >= 1 && days <= 60)) return fail("Choose between 1 and 60 days.");
+      const share = v("share") ? Number(v("share")) : 0;
+      if (!(share >= 0 && share <= 100)) return fail("The share cap is a percentage from 0 to 100.");
+      if (v("link") && !/^https:\/\//.test(v("link"))) return fail("The link must start with https://");
+      const tip = state.tip || (await getTip()), end = tip.height + Math.round((days * 86400) / tip.secPerBlock);
+      const btn = form.querySelector("button"); btn.disabled = true; btn.textContent = "Waiting for wallet…";
+      try { await callRealm("CreateRound", [v("name"), v("description"), v("link"), end, min, cap, Math.round(share * 100), "false"], `${pool}ugnot`); }
+      finally { btn.disabled = false; btn.textContent = "Start the round"; }
+      toast("Round created."); const n = await roundCount(); location.hash = `#/round/${n}`;
+    } else if (kind === "topup") {
+      const amt = parseGnot(v("amount")); if (amt == null || amt <= 0n) return toast("Enter an amount like 5.");
+      await callRealm("TopUpPool", [state.round.id], `${amt}ugnot`); toast("Added to the pool. Thank you!"); setTimeout(() => refresh(true), 1500);
+    } else if (kind === "add-project") {
+      if (!/^g1[a-z0-9]{38}$/.test(v("payout"))) return toast("The payout address should start with g1 and be 40 characters.");
+      await callRealm("AddProject", [state.round.id, v("pname"), v("pdesc"), v("payout")]); toast("Project added."); form.reset(); setTimeout(() => refresh(true), 1500);
+    }
+  } catch (e) { fail(explain(e.message)); }
+}
+
 document.addEventListener("submit", async (ev) => {
+  const nf = ev.target.closest("[data-form=new-round]"), tf = ev.target.closest("[data-form=topup]"), af = ev.target.closest("[data-form=add-project]");
+  if (nf || tf || af) { ev.preventDefault(); return handleForms(nf || tf || af); }
   const f = ev.target.closest("[data-form=register]"); if (!f) return;
   ev.preventDefault();
   const nym = f.nym.value.trim();
@@ -511,6 +614,8 @@ function parseRoute() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (parts[0] === "how") return { name: "how" };
   if (parts[0] === "me") return { name: "me" };
+  if (parts[0] === "rounds") return { name: "rounds" };
+  if (parts[0] === "new") return { name: "new" };
   if (parts[0] === "round" && parts[1]) return { name: parts[2] === "results" ? "results" : "round", id: Number(parts[1]) };
   return { name: "home" };
 }
@@ -520,11 +625,11 @@ function render() {
   let body;
   if (state.loading && !state.round && r.name !== "how") body = skeleton();
   else if (state.error && r.name !== "how") body = errorView(state.error);
-  else body = r.name === "how" ? howView() : r.name === "me" ? meView() : r.name === "round" ? roundView() : r.name === "results" ? resultsView() : homeView();
+  else body = r.name === "how" ? howView() : r.name === "me" ? meView() : r.name === "rounds" ? roundsView() : r.name === "new" ? newRoundView() : r.name === "round" ? roundView() : r.name === "results" ? resultsView() : homeView();
   const skel = state.loading && !state.round && r.name !== "how";
   snapshot(app);
   app.innerHTML = header() + body + footer();
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (r.name === "how" ? "how" : r.name === "me" ? "me" : "home")));
+  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (["how", "me", "rounds", "new"].includes(r.name) ? r.name : "home")));
   if (r.name === "how") wireExplorer();
   enhance(app, state.fresh && !skel);
   if (!skel) state.fresh = false;
@@ -536,9 +641,10 @@ async function refresh(force = false) {
   if (r.name === "how") return render();
   if (force) { state.loading = !state.round; render(); }
   try {
-    const { round, tip, count } = await loadRound(r.name === "home" || r.name === "me" ? 0 : r.id);
+    const { round, tip, count } = await loadRound(["home", "me", "rounds", "new"].includes(r.name) ? 0 : r.id);
+    if (r.name === "rounds") state.all = await getRounds();
     // Background polls only redraw when the data really changed, and never while the visitor is typing.
-    const sig = JSON.stringify([round, round ? phase(round, tip).key : "", count], (_, v) => (typeof v === "bigint" ? v.toString() : v));
+    const sig = JSON.stringify([round, round ? phase(round, tip).key : "", count, state.all], (_, v) => (typeof v === "bigint" ? v.toString() : v));
     const typing = document.activeElement?.closest?.("#app") && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
     const unchanged = !force && sig === state.sig && !state.error && !state.loading;
     Object.assign(state, { round, tip, count, error: "", loading: false });

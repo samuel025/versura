@@ -15,10 +15,12 @@ function numberNode(el) {
   return null;
 }
 export function countTo(el, ms = 1100, delay = 0) {
+  if (el.dataset.counted) return; // two reveal containers can both ask: count each number once
   const node = numberNode(el); if (!node) return;
   const m = node.nodeValue.match(/^(\D*)([\d,]*\.?\d+)(.*)$/s); if (!m) return;
   const [, pre, num, post] = m, target = parseFloat(num.replace(/,/g, "")), d = (num.split(".")[1] || "").length;
   if (reduce || !isFinite(target)) return;
+  el.dataset.counted = "1";
   node.nodeValue = pre + fmtNum(0, d) + post;
   const t0 = performance.now() + delay;
   const tick = (t) => {
