@@ -178,7 +178,7 @@ function whySection(round) {
   return `<section class="wrap section why"><div class="center narrow"><span class="pill">Why Versura</span><h2>Funding that rewards who is <i>behind</i> a project, not who is loudest.</h2>
     <p class="lead">Public goods are usually funded by whoever has the biggest wallet, or by a small group behind closed doors. Versura lets many people decide, and lets anyone check the result.</p></div>
     <div class="why-grid">
-      ${card("＋", "Your gift is amplified", "A shared matching pool is added on top of projects with real breadth. In our finished allowlist demo round, a project with two trusted backers giving 1 GNOT in total received 2.07 GNOT of matching on top, while a project backed by three unlisted wallets received none.", state.count >= 1 ? `<a class="link small" href="#/round/${CONFIG.showcase}/results">See that round →</a><span class="tag">demo round, author-controlled wallets</span>` : `<span class="tag">demo data</span>`)}
+      ${card("＋", "Your gift is amplified", "A shared matching pool is added on top of projects with real breadth. In our finished participants-only demo round, each project backed by two approved teams (1 GNOT in total) received 2.5 GNOT of matching on top, while a project backed only by three outside wallets received none.", state.count >= 1 ? `<a class="link small" href="#/round/${CONFIG.showcase}/results">See that round →</a><span class="tag">demo round, author-controlled wallets</span>` : `<span class="tag">demo data</span>`)}
       ${card("◎", "Breadth beats big checks", "One large gift can’t buy the pool. The square-root rule and a per-person limit mean support from many people counts for more than one deep pocket.")}
       ${card("⚖", "No committee, no black box", "Rules are fixed when a round starts. Funds sit in a Gno realm, payouts are computed by code, and anyone can finalize and pay out when it ends.")}
       ${card("✓", "Check every payout", "Open Verify and your browser recomputes the whole round from chain data: every donor total, score, match, the refund, and the books to the last unit.", `<a class="link small" href="#/verify/${round.id}">Verify this round →</a>`)}
@@ -215,7 +215,7 @@ function proofSection(round) {
   const link = (h, t, href, ext = true) => `<a class="card-white proof" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ""}><b>${h}</b><span>${t}</span></a>`;
   return `<section class="band-sky"><div class="wrap section"><h2 class="center">Proof, not promises</h2>
     <div class="grid4 proofs">
-      ${state.count >= 1 ? link("A round, paid out", "Create, give, finalize, distribute: on Onyx, with the transaction record.", `${exp(`${NS}/versura/v3:round/${CONFIG.showcase}/results`)}`) : ""}
+      ${state.count >= 1 ? link("A round, paid out", "Create, give, finalize, distribute: on Onyx, with the transaction record.", `${exp(`${NS}/versura/v4:round/${CONFIG.showcase}/results`)}`) : ""}
       ${link("Recompute it yourself", "Every check, step by step, in your browser or one command.", `#/verify/${round.id}`, false)}
       ${link("A second realm, same engine", "An independent realm that settles a round with the shared math.", `${exp(`${NS}/grants:round/1`)}`)}
       ${link("Docs and deployments", "How it works, every function, and the realms on Onyx.", "#/docs/reference", false)}
@@ -409,7 +409,12 @@ const isStaff = (round) => !!state.me && (state.me === round.organizer || (state
 function partBanner(round) {
   if (!round.participantsOnly) return "";
   const n = round.approvalsNeeded;
-  return `<section class="card-white allow-note"><b>Participants-only round.</b> A submitted project needs ${n} ${n === 1 ? "approval" : "approvals"} from the organizer or the ${round.curators} co-${round.curators === 1 ? "curator" : "curators"} before it can receive gifts. Teams whose project is approved count fully for matching and cannot fund their own project; other wallets count at ${pct(round.unlistedBps)}. Their gifts still reach the project in full. This limits fake wallets, and it is only as good as the people approving.</section>`;
+  const known = state.me && state.myW?.roundId === round.id && state.myW.me === state.me, bps = known ? state.myW.bps : null;
+  const you = !isWeighted(round) ? "" : !state.me ? " Connect your wallet to see how your gifts count."
+    : !known ? " Checking your wallet…"
+    : bps >= 10000 ? " <b>Your wallet counts fully</b> (you are a participant or listed)."
+    : ` <b>Your wallet counts at ${pct(bps)}</b> for matching. Your gift still reaches the project in full, and the weight is fixed when you first give.`;
+  return `<section class="card-white allow-note"><b>Participants-only round.</b> A submitted project needs ${n} ${n === 1 ? "approval" : "approvals"} from the organizer or the ${round.curators} co-${round.curators === 1 ? "curator" : "curators"} before it can receive gifts. Teams whose project is approved count fully for matching and cannot fund their own project; other wallets count at ${pct(round.unlistedBps)}. Their gifts still reach the project in full. This limits fake wallets, and it is only as good as the people approving.${you}</section>`;
 }
 async function ensureMyWeight() {
   const round = state.round, me = state.me;
@@ -419,7 +424,7 @@ async function ensureMyWeight() {
   if (state.round?.id === round.id && state.me === me) { state.myW = { roundId: round.id, me, bps }; render(); }
 }
 function allowlistBanner(round) {
-  if (!isWeighted(round)) return "";
+  if (!isWeighted(round) || round.participantsOnly) return ""; // participants-only rounds have their own banner
   const known = state.me && state.myW?.roundId === round.id && state.myW.me === state.me, bps = known ? state.myW.bps : null;
   const you = !state.me ? "Connect your wallet to see whether you are on the list."
     : !known ? "Checking your wallet…"

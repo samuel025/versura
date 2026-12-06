@@ -341,7 +341,7 @@ function limitsPage() {
     <li><b>A pass on Verify means consistent with the rules</b>, not that donors are genuine.</li>
   </ul>
   <h3>The organizer allowlist (v3 rounds)</h3>
-  <p>An organizer can list trusted wallets and give every other wallet less matching power (or none). In the <a class="link" href="#/lab">Fairness Lab</a> simulations the strict setting removes the plain and stealth Sybil's gain, and it costs honest people who are simply not listed. It does not stop collusion between listed people, and it is only as good as the list. A real round using it is on the home page: three unlisted wallets backing one project earned it no match, while two listed backers did.</p>
+  <p>An organizer can list trusted wallets and give every other wallet less matching power (or none). In the <a class="link" href="#/lab">Fairness Lab</a> simulations the strict setting removes the plain and stealth Sybil's gain, and it costs honest people who are simply not listed. It does not stop collusion between listed people, and it is only as good as the list. A real round using it is on the home page: three outside wallets backing one project earned it no match, while two approved teams backing another earned 2.5 GNOT each.</p>
   <h3>For organizers</h3>
   <ul>
     <li><b>Projects cannot be edited or removed.</b> Check payout addresses before you add them.</li>

@@ -314,3 +314,45 @@ Wallets other than the organizer are DEMO wallets held by the project author. No
 
 ## Note on v4 round 1
 Round 1 on v4 ran, but two gifts (demo-donor4 to projects 1 and 2) failed on insufficient coins for the storage deposit, so no project had two backers and nothing was matched (pool refundable in full). What it did show on-chain: four submissions, six approvals by two co-curators, one project left pending, and the verifier passes 13 of 13. A second run with larger wallet budgets follows.
+
+## Funding for the v4 demo 2026-12-06T18:36Z (demo wallets, author-controlled)
+GNOT moved between the author's own demo wallets so the organizer can deploy v4 and open a demo round.
+- sent 8356100ugnot from demo-payout2 to organizer, height 1671939 tx `y/lUK5RNe4EaOdtF5lDYewJ1Z5gs6UTFLyhkQwHWZrQ=`
+- sent 2834500ugnot from demo-payout2 to demo-donor1, height 1671941 tx `lnqtaB3gsURVaLYgqdCte2JllHrKFBvpUu/fb38U17g=`
+- sent 2830100ugnot from demo-payout1 to demo-donor2, height 1671944 tx `GH2qbeHAYoWxs5j7HiMBAAx15Pv5MiIOll+5GpZfB+g=`
+- sent 3219800ugnot from demo-payout1 to demo-donor4, height 1671946 tx `PxVo8Whld0JQvjwLVhXGH1P7RVhigOHtn9HS4POH/V0=`
+- sent 1914600ugnot from demo-payout1 to demo-donor5, height 1671949 tx `oy7fpb/+JUk6xnZlDARv+Zk1R1j6bEgmr+DzJbjSroE=`
+- sent 2019700ugnot from demo-payout3 to demo-donor6, height 1671952 tx `IR23U681RNYLHSTQOBkIei5VGbGVmnTMPftsom6FX+k=`
+- sent 526000ugnot from demo-payout1 to demo-donor7, height 1671954 tx `kNFoEBhPpBUlCvUAEwKk0Vyj1vBsWI0GDFH2FRk0LHo=`
+- sent 1766000ugnot from demo-payout3 to demo-donor8, height 1671957 tx `06G9X7FpG3GqsLGbcrNMf/RZju2iDs73S7j8kGhQdg4=`
+- sent 1119300ugnot from demo-payout3 to demo-donor9, height 1671960 tx `w8QzhRdKBvu0dzQL+qky/uWBuI+3rThmg+queCCh8D0=`
+
+## Participants-only demo round (short, v4) 2026-12-06T18:38Z
+Wallets other than the organizer are DEMO wallets held by the project author. Not organic usage.
+- RefundRemainder v4 round 1 height 1671975 tx `NKktRPjJmFXV1uTcdL1bGBO+kwRKPQHz5Dyk8P1MRAU=`
+- CreateRound: pool 5 GNOT, ends at block 1672132, height 1671976 tx `uss8AyJqrRadjs/5E3bDAQe9c9FMJ1FzrTXDG+G9Ji4=`
+- round id 2
+- AddCurator demo-donor9 height 1671978 tx `2jxi7X8iE1N15tncy3bJFU8zMPGeYs2/qgp5PqkZivA=`
+- AddCurator demo-donor10 height 1671980 tx `HUWLofJZx/MkHMhGhbehfUVXZEc+44LLVYAQSssoGbU=`
+
+## Lifecycle run, round 2 2026-12-06T18:39Z (demo wallets, author-controlled)
+- SubmitProject Fernwick Tool Library by demo-donor1, height 1671988 tx `03GQWoEtHlTxW37YYUFKlRErO6p6qvORMqAZuu1/GDM=`
+- SubmitProject Oakspire Choir by demo-donor2, height 1671990 tx `8j7RUzUSF3T4rhxm64FQpp2YiaA8rKx02pj73sV2KtU=`
+- SubmitProject Pebblemarsh Bike Co-op by demo-donor4, height 1671992 tx `Po2fRM4xE199oMjIwE+srUIkehO9KOTkoh047FuyK1g=`
+- SubmitProject Marrow Lane Zine by demo-donor7, height 1671994 tx `1Fg2zJHwXAYU16vBe3+UDuz/RifjkqSc35EftBfTGZo=`
+- ApproveProject 1 by demo-donor9, height 1671996 tx `ZIeMrmYcBG37MVhLcz4+cKNtVbzeZvMmMUIGDdJje44=`
+- ApproveProject 1 by demo-donor10, height 1671998 tx `GyF+T9J+pvrOjdPchJV5eGCY5zBUuK/XtlWKU39LGEY=`
+- ApproveProject 2 by demo-donor9, height 1671999 tx `TKTiW1hkAM+EkP9IHfODggbEZXEXlKA7rm/33WqlUyo=`
+- ApproveProject 2 by demo-donor10, height 1672001 tx `8qXQ23kZ9jGYE0K0uPJlb5X7+a2BQSuBYhC6dmixZeY=`
+- ApproveProject 3 by demo-donor9, height 1672003 tx `3Mi58E92bZoB5+h3cYrATg3qBA4TpXJNmCCCkqJ4WnM=`
+- ApproveProject 3 by demo-donor10, height 1672005 tx `LVPUzRNHdXeJUF5VJJjmlShHNGxH5PbIGR1+SuJIeHI=`
+- Checked by simulation (nothing sent): a gift to pending project 4 and a team funding its own project are both refused.
+- demo-donor2 gave 500000ugnot to project 1, height 1672009 tx `cW6Dt2+LmqSTTD4+W+1ePd6NUnwm9diSP/2D0fkP4CA=`
+- demo-donor4 gave 500000ugnot to project 1, height 1672011 tx `GerK3RSKSXuGA/qmsDQvHbBnPnBnj2kMGemfc45f6RE=`
+- demo-donor1 gave 500000ugnot to project 2, height 1672013 tx `I2jBgxScHR0DulOaFrLRNWyrPZdvG89ucdHRGUe1Xv0=`
+- demo-donor4 gave 500000ugnot to project 2, height 1672015 tx `kj80AHgLPzYpb6sEriC/7i0KYZw3Ht1NgkjXRtJW9Ng=`
+- demo-donor5 gave 500000ugnot to project 3, height 1672018 tx `ELiu4UdsY/BcBvZpbLEVK/fFG1jl3hx1ADZYa0wSLC0=`
+- demo-donor6 gave 500000ugnot to project 3, height 1672020 tx `kmscnHGeVOWbsf76le+1mvPkDHD2WV/xJNQ9p+q9p+U=`
+- demo-donor8 gave 250000ugnot to project 3, height 1672022 tx `5uzJWbp8mlHS5J15zr2Bk9ZLLYZTL1xVbYaFMk0txu4=`
+- Finalize (called by demo-donor6; anyone may), height 1672135 tx `VMAZlZr0RBHbR6FBhzYJiGqHy2Hg+y8EPB0GgFEjE6o=`
+- Distribute (called by demo-donor5; anyone may), height 1672136 tx `15tjJbk+LS3Wcnx25ZSyumT6ALACSiix3O2NJvae4IY=`
