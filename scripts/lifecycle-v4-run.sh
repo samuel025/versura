@@ -79,10 +79,18 @@ for i in 0 1 2 3; do
   tx "SubmitProject ${NAMES[$i]} by demo-donor${SUBMITTERS[$i]}" demo-donor${SUBMITTERS[$i]} SubmitProject "" $RID "${NAMES[$i]}" "${DESCS[$i]}" "$(payout_of $((i+1)))" || echo "  SUBMIT FAILED for project $pid"
 done
 echo "==> 2. Co-curators (demo-donor9 and demo-donor10) approve projects 1, 2 and 3; project 4 stays pending"
-for pid in 1 2 3; do for c in 9 10; do
-  [ "$(pinfo $pid)" = "exists approved" ] && continue
-  tx "ApproveProject $pid by demo-donor$c" demo-donor$c ApproveProject "" $RID $pid || true
-done; done
+for pass in 1 2 3; do
+  for pid in 1 2 3; do for c in 9 10; do
+    [ "$(pinfo $pid)" = "exists approved" ] && continue
+    tx "ApproveProject $pid by demo-donor$c" demo-donor$c ApproveProject "" $RID $pid || true
+  done; done
+  sleep 8
+  pending=0; for pid in 1 2 3; do [ "$(pinfo $pid)" = "exists approved" ] || pending=1; done
+  [ $pending = 0 ] && break
+done
+for pid in 1 2 3; do
+  [ "$(pinfo $pid)" = "exists approved" ] || { echo "STOP: project $pid is still not approved (a co-curator wallet may be short of GNOT). Nothing was given. Fix funding and re-run: bash scripts/lifecycle-v4-run.sh $RID"; exit 1; }
+done
 echo "==> 3. Two refusals, by simulation (nothing is sent): a pending project and your own project"
 out=$(sim demo-donor5 Donate 500000ugnot $RID 4); echo "  gift to the pending project 4: $(echo "$out" | grep -m1 'Data:')"
 out=$(sim demo-donor1 Donate 500000ugnot $RID 1); echo "  team 1 funding its own project 1: $(echo "$out" | grep -m1 'Data:')"
