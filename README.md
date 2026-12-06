@@ -207,6 +207,14 @@ deployments/     what was deployed on Onyx, with heights and tx hashes
 docs/            gas.md, integrating-qf.md, gemini-setup.md, and submission/video/Discord drafts
 ```
 
+## What's next (not built)
+Ideas we considered and left out on purpose, so the scope stays honest:
+- **Recurring rounds** with a carried-over pool and a season history.
+- **Review workflow** for approvals: a shared comment trail or checklist per submitted project, instead of a bare approve button.
+- **Delivery checks**: updates are self-reported today. Independent reviewers or on-chain milestone releases would need a trust model of their own.
+- **Realm-to-realm donating** was deliberately not built: coins from a user call go to the called realm, so a second realm could record gifts it never received. Other realms can read Versura through its read functions and reuse the `qf` and `qfw` packages instead.
+- **Stronger identity** (proof of humanity or social attestations) to complement the allowlist and approvals.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

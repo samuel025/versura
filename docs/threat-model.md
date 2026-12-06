@@ -21,6 +21,8 @@ What Versura protects, from whom, how, and what it does not protect. Written for
 | **A team gaining weight after the fact** | A donor's weight is frozen at their first gift, so listing or approving someone later cannot rewrite earlier gifts. In participants-only rounds a team that gave before submitting is refused, and a pending submitter cannot give until approved. | Tests. |
 | **One organizer controlling eligibility** | Optional co-curators and an approvals-needed threshold up to 6; curators are fixed once the first gift is made; nobody can approve their own project or approve twice. | Tests, each guard mutation-checked (removing it makes a test fail). |
 | **Round or project spam, expensive `Finalize`** | At most 100 projects per round, bounded text lengths, at most 1000 listed wallets and 50 per call, at most 5 curators. `Distribute` runs in batches. | Gas measured in `docs/gas.md`. |
+| **Someone else posting updates as a project** (`versura/updates`) | Only the project's payout address can post, only after the round is Distributed and only for a project that received gifts. The payout address is read from the v4 project page using its LAST marker, so a project description that imitates the payout line cannot redirect it. At most 50 updates per project; https links only. | Tests including the spoofed-description case; 8 guard mutations, all caught. |
+| **Taking a sponsor's bonus** (`versura/challenges`) | The bonus is locked when the challenge is created and can leave the realm only through `Settle`: to the project's payout address if its final match reached the threshold (inclusive), otherwise back to the sponsor in full. `Settle` works once per challenge, only after Distributed, with state written before the bank send. Only user calls; only ugnot. | Tests including the exact-threshold edge, both outcomes with balances; 12 guard mutations, all caught. |
 | **Script injection through organizer or project text** | Render output is sanitised; the web app escapes everything it shows. | Tests. |
 
 ## What Versura does not protect against
@@ -29,7 +31,8 @@ What Versura protects, from whom, how, and what it does not protect. Written for
 - **A bad or captured organizer or curator.** The allowlist and approvals move trust to the people who run them. A round is only as honest as its list. Versura makes their choices public (events, the audit trail, the verifier shows each donor's weight), it does not make them correct.
 - **Unique humanity.** A verifier pass means the numbers are consistent with the published rules. It does not mean every backer is a distinct person. Registered names are free and prove nothing about identity.
 - **Honest newcomers.** Down-weighting unlisted wallets also down-weights real people who are simply not on the list. The Lab quantifies the cost.
-- **A project that takes the money and does nothing.** Versura allocates funding; it does not check delivery.
+- **A project that takes the money and does nothing.** Versura allocates funding; it does not check delivery. Project updates make a team's promises and progress public, but they are the team's own statements and are not verified.
+- **A challenge threshold being gamed.** A sponsor's condition uses the project's final match, which is only as sound as the round's eligibility rules. Colluding backers could earn a project its bonus.
 - **Bugs in code we did not write.** The Gno runtime, `r/sys/users` and the bank module are assumed correct.
 - **An independent audit.** None has been done. The tests, mutation checks and cross-implementation vectors reduce the risk; they are not a substitute.
 
@@ -38,3 +41,4 @@ What Versura protects, from whom, how, and what it does not protect. Written for
 - Organizer-controlled round settings are fixed at creation. Weights are frozen at the first gift. Approvals and listing can continue until the round ends.
 - Anyone can call `Finalize` after the end and `Distribute` afterwards; the organizer does not have to cooperate for payouts.
 - Unused pool (caps, rounding, rounds where nobody earns a match) goes back to the organizer through `RefundRemainder`.
+- The companion realms (updates, challenges) hold no pool. Challenges hold only unsettled bonuses; updates hold nothing. They read the v4 realm and cannot change it.
