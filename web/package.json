@@ -2,7 +2,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "test": "node --test test/qf.test.mjs test/audit.test.mjs test/advisor.test.mjs test/explain.test.mjs test/verify.test.mjs test/lab.test.mjs test/compare.test.mjs test/report.test.mjs test/vectors.test.mjs test/submit.test.mjs test/docs.test.mjs test/weights.test.mjs test/plan.test.mjs",
+    "test": "node --test test/qf.test.mjs test/audit.test.mjs test/advisor.test.mjs test/explain.test.mjs test/verify.test.mjs test/lab.test.mjs test/compare.test.mjs test/report.test.mjs test/vectors.test.mjs test/submit.test.mjs test/docs.test.mjs test/weights.test.mjs test/plan.test.mjs test/receipt.test.mjs",
     "serve": "python3 -m http.server 8080",
     "dev": "node dev-server.mjs"
   }

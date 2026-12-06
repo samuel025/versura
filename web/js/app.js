@@ -10,6 +10,7 @@ import { sampleRound, sampleTip } from "./fixture.js";
 import { rankProjects } from "./advisor.js";
 import { verifyRound } from "./verify.js";
 import { planRound } from "./plan.js";
+import { receiptText } from "./receipt.js";
 import { SCENARIOS, sybilScenario, runScenario, POOL, whaleScenario, newcomersScenario } from "./lab.js";
 import { METHODS, compareMechanisms } from "./compare.js";
 import { impactReport, reportText } from "./report.js";
@@ -465,7 +466,14 @@ function meView() {
         <a class="link" target="_blank" rel="noopener" href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}:round/${round.id}/project/${p.id}">See the donor trail →</a></div></div>`;
   }).join("") : `<div class="empty small"><p class="muted">You haven’t given in this round yet.</p><a class="btn btn-primary" href="#/round/${round.id}">Back a project</a></div>`;
   return shell(`<div class="stat-strip"><div class="card-white check"><b>${esc(state.name || short(state.me))}</b> gave <b>${esc(fmtGnot(total))}</b> across <b>${m.rows.length}</b> ${m.rows.length === 1 ? "project" : "projects"} in <i>${esc(round.name)}</i>.${round.demo ? " This round is a demo round." : ""}</div></div>
+    ${m.rows.length ? `<div class="center" style="margin-top:16px"><button class="btn btn-primary btn-sm" data-action="receipt-copy">Copy receipt</button> <button class="btn btn-ghost btn-sm" data-action="receipt-dl">Download receipt</button></div>` : ""}
     <div class="results" style="margin-top:20px">${list}</div>`);
+}
+function currentReceipt() {
+  const { round } = state, m = state.mine; if (!round || !m || m.roundId !== round.id || !m.rows) return "";
+  const ranked = sorted(round), base = `${CONFIG.explorer}/r/${CONFIG.realm.replace("gno.land/r/", "")}`;
+  const rows = m.rows.map((r) => ({ ...r, p: { ...r.p, est: ranked.find((x) => x.id === r.p.id)?.est ?? 0n } }));
+  return receiptText({ round, rows, donor: state.me, name: state.name, bps: myBps(round), links: { round: `${base}:round/${round.id}`, results: `${base}:round/${round.id}/results`, verify: `${location.origin}${location.pathname}#/verify/${round.id}` } });
 }
 
 
@@ -1155,6 +1163,8 @@ document.addEventListener("click", async (ev) => {
   else if (a === "sub-copy-link") copyText(state.sub.out?.link ?? "", "Link copied.");
   else if (a === "advisor-explain") explainAdvice();
   else if (a === "reload-mine") { state.mine = null; render(); }
+  else if (a === "receipt-copy") { const t = currentReceipt(); if (t) copyText(t, "Receipt copied."); }
+  else if (a === "receipt-dl") { const t = currentReceipt(); if (t) { const url = URL.createObjectURL(new Blob([t], { type: "text/plain" })), l = document.createElement("a"); l.href = url; l.download = `versura-receipt-round-${state.round.id}.txt`; l.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); } }
   else if (a === "register-inline") registerInline();
   else if (a === "scroll-down") { ev.preventDefault(); document.querySelector(".band-cream")?.scrollIntoView({ behavior: "smooth" }); }
   else if (a === "finalize") chainAction("Finalize", "Finalize", [round.id]);
