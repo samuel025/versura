@@ -166,6 +166,7 @@ function runPage(ctx) {
     <tr><th scope="row">Smallest gift</th><td>Blocks dust gifts used to fake breadth.</td></tr>
     <tr><th scope="row">Most one person gives</th><td>Per project. Keeps one wallet from swinging the result.</td></tr>
     <tr><th scope="row">Share cap (optional)</th><td>The most any one project can take, as a % of the pool.</td></tr>
+    <tr><th scope="row">Participants-only (realm v4)</th><td>For hackathons and peer funding. Teams submit their projects, you and up to five co-curators approve each one (you choose how many approvals it takes, 1 to 6), and only approved teams count fully for matching. A team cannot fund its own project, and a team cannot give to the round until its own project is approved. Everyone else counts at the "unlisted" setting. Set it to 0% for a strict round.</td></tr>
     <tr><th scope="row">Matching power for unlisted wallets</th><td>Optional allowlist (realm v3). 100% (default) means no allowlist. At 25% or 0%, wallets you have not listed add less (or nothing) to the <i>match</i>; their gifts still reach the project in full. You list trusted wallets on the round page. A wallet's weight is fixed at its first gift, so list people before they give.</td></tr>
     <tr><th scope="row">Let teams add their own project</th><td>When on, any registered name can add one project to the round with no message to you. You can still add projects yourself. Nothing is vetted and a project cannot be removed, so only enable it if you are comfortable with that.</td></tr>
   </tbody></table></div>
@@ -273,9 +274,11 @@ function referencePage(ctx) {
   <p>Realm: <code>${esc(ctx.realm)}</code> (<a class="link" href="${esc(ctx.realmUrl)}" target="_blank" rel="noopener">open on the explorer</a>). Amounts are ugnot (1 GNOT = 1,000,000 ugnot).</p>
   <h3>Functions that change state</h3>
   <div class="cmp-wrap"><table class="cmp doc-table"><thead><tr><th>Function</th><th>Who</th><th>Arguments</th><th>What it does</th></tr></thead><tbody>
-    ${row("CreateRound", "Registered name", "name, description, link, endHeight, minDonation, perDonorCap, maxMatchBps, demo, openSubmissions, unlistedBps", "Opens a round. The attached ugnot is the matching pool. <code>maxMatchBps</code> 0 means no project cap. <code>unlistedBps</code> is the matching power of unlisted wallets: 10000 means no allowlist. <code>perDonorCap</code> is at most 100,000 GNOT.")}
+    ${row("CreateRound", "Registered name", "name, description, link, endHeight, minDonation, perDonorCap, maxMatchBps, demo, openSubmissions, unlistedBps, participantsOnly, approvalsNeeded", "Opens a round. The attached ugnot is the matching pool. <code>maxMatchBps</code> 0 means no project cap. <code>unlistedBps</code> is the matching power of unlisted wallets: 10000 means no allowlist. <code>perDonorCap</code> is at most 100,000 GNOT.")}
     ${row("AddProject", "Organizer", "roundID, name, description, payout", "Lists a project while the round is open. Returns its id.")}
-    ${row("ListWallets", "Organizer", "roundID, wallets", "Adds trusted wallets (comma-separated addresses, up to 50 per call) while the round is open. A donor's weight is fixed at their first gift, so listing only affects people who have not given yet.")}
+    ${row("AddCurator", "Organizer", "roundID, curator", "Names a co-curator who can approve projects and list wallets (up to 5). Fixed once the first gift is made.")}
+    ${row("ApproveProject", "Organizer or curator", "roundID, projectID", "Records your approval of a submitted project. Once the round's approvals-needed count is reached, the project can receive gifts and its submitter becomes a participant. You cannot approve your own project or approve twice.")}
+    ${row("ListWallets", "Organizer or curator", "roundID, wallets", "Adds trusted wallets (comma-separated addresses, up to 50 per call) while the round is open. A donor's weight is fixed at their first gift, so listing only affects people who have not given yet.")}
     ${row("SubmitProject", "Registered name", "roundID, name, description, payout", "Lists your own project if the round has open submissions. One per name per round.")}
     ${row("TopUpPool", "Registered name", "roundID", "Adds the attached ugnot to an open round's pool.")}
     ${row("Donate", "Registered name", "roundID, projectID", "Gives the attached ugnot to a project, within the minimum and per-person cap.")}
@@ -289,6 +292,7 @@ function referencePage(ctx) {
     <li><code>RoundInfo(roundID)</code>: status, pool, total donated, refund, donors, projects.</li>
     <li><code>ProjectInfo(roundID, projectID)</code>: donors, donations, score, match (an estimate while the round is open).</li>
     <li><code>DonorTotal(roundID, projectID, donor)</code>: one donor's total for a project.</li>
+    <li><code>IsParticipant(roundID, wallet)</code>: whether a wallet counts as a participant of a participants-only round. <code>IsCurator(roundID, wallet)</code>: whether it is the organizer or a co-curator.</li>
     <li><code>DonorWeight(roundID, donor)</code>: a donor's matching power in basis points (frozen once they have given, otherwise what they would get now). <code>IsListed(roundID, wallet)</code>: whether a wallet is on the allowlist.</li>
     <li><code>RoundJSON(roundID)</code>: the whole round as JSON, which this app and the verifier read.</li>
     <li><code>Render(path)</code>: the realm's pages: <code>round/&lt;id&gt;</code>, <code>round/&lt;id&gt;/results</code>, <code>round/&lt;id&gt;/json</code>.</li>

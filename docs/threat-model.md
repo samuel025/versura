@@ -1,0 +1,40 @@
+# Versura threat model
+
+What Versura protects, from whom, how, and what it does not protect. Written for people who want to judge the risk before putting funds in a round. Everything here is on Onyx testnet, where GNOT has no monetary value; the same reasoning applies if it ever holds real funds.
+
+## What is at stake
+
+1. **The matching pool**, held by the realm until `Distribute` / `RefundRemainder`.
+2. **Donations**, held by the realm until `Distribute` pays them to each project's payout address.
+3. **Fair allocation**: the split should be the published rule, applied to what was actually given.
+
+## Who might attack, and what stops them
+
+| Threat | Defence | Checked by |
+|---|---|---|
+| **Stealing or locking funds through the realm** | Only `ugnot`; one coin per call; state effects before the bank send; per-project `Paid` flag; payouts only after `Finalize` and the round end; refund once. | Gno tests, including failed-path tests that confirm state is unchanged. |
+| **A realm calling `Donate` with coins it does not hold** | Every state-changing function requires a plain user call (`IsUserCall`). Coins from `maketx call` go to the called realm, not to a second realm in a call chain, so accepting realm callers would let a caller trigger gifts nobody funded. This is why other realms integrate through the read API and the `qf`/`qfw` packages, not through `Donate`. | Test that a non-user caller is refused. |
+| **Rounding or overflow bugs in the matching** | Integer-only maths, floors everywhere, `perDonorCap` bounded so weighted maths stays far inside 64 bits. | 594 `qfw` cases and 60 random whole rounds checked against an independent JavaScript implementation (`scripts/gen-round-vectors.mjs`); the standalone verifier recomputes any live round. |
+| **Paying more than the pool** | `Allocate` floors every share; a test checks pool + donations = payouts + refund to the last unit. | Tests and the verifier's last check. |
+| **Many fake wallets inflating a project** | Quadratic funding rewards breadth, so this is the main attack. Mitigations, each optional per round: minimum gift, per-person cap per project, per-project cap, an organizer **allowlist** with reduced weight for unlisted wallets, and **participants-only** rounds where each project is approved by the organizer and optional co-curators. | The Fairness Lab simulates the attacks; round 3 on v3 is a live demonstration. |
+| **A project funding itself** | A project's payout address and its submitter cannot donate to it. | Tests. |
+| **A team gaining weight after the fact** | A donor's weight is frozen at their first gift, so listing or approving someone later cannot rewrite earlier gifts. In participants-only rounds a team that gave before submitting is refused, and a pending submitter cannot give until approved. | Tests. |
+| **One organizer controlling eligibility** | Optional co-curators and an approvals-needed threshold up to 6; curators are fixed once the first gift is made; nobody can approve their own project or approve twice. | Tests, each guard mutation-checked (removing it makes a test fail). |
+| **Round or project spam, expensive `Finalize`** | At most 100 projects per round, bounded text lengths, at most 1000 listed wallets and 50 per call, at most 5 curators. `Distribute` runs in batches. | Gas measured in `docs/gas.md`. |
+| **Script injection through organizer or project text** | Render output is sanitised; the web app escapes everything it shows. | Tests. |
+
+## What Versura does not protect against
+
+- **Collusion between real people.** Friends who each give to each other's projects are indistinguishable from honest backers. No allowlist or approval step stops this; only human review or a different mechanism could.
+- **A bad or captured organizer or curator.** The allowlist and approvals move trust to the people who run them. A round is only as honest as its list. Versura makes their choices public (events, the audit trail, the verifier shows each donor's weight), it does not make them correct.
+- **Unique humanity.** A verifier pass means the numbers are consistent with the published rules. It does not mean every backer is a distinct person. Registered names are free and prove nothing about identity.
+- **Honest newcomers.** Down-weighting unlisted wallets also down-weights real people who are simply not on the list. The Lab quantifies the cost.
+- **A project that takes the money and does nothing.** Versura allocates funding; it does not check delivery.
+- **Bugs in code we did not write.** The Gno runtime, `r/sys/users` and the bank module are assumed correct.
+- **An independent audit.** None has been done. The tests, mutation checks and cross-implementation vectors reduce the risk; they are not a substitute.
+
+## Operational notes
+
+- Organizer-controlled round settings are fixed at creation. Weights are frozen at the first gift. Approvals and listing can continue until the round ends.
+- Anyone can call `Finalize` after the end and `Distribute` afterwards; the organizer does not have to cooperate for payouts.
+- Unused pool (caps, rounding, rounds where nobody earns a match) goes back to the organizer through `RefundRemainder`.

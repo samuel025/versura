@@ -45,9 +45,11 @@ export async function getRound(id) {
     pool: big(raw.pool), minDonation: big(raw.minDonation), perDonorCap: big(raw.perDonorCap),
     maxMatchBps: big(raw.maxMatchBps), totalDonated: big(raw.totalDonated), refund: big(raw.refund),
     unlistedBps: Number(raw.unlistedBps ?? 10000), listedCount: Number(raw.listedCount ?? 0),
+    participantsOnly: raw.participantsOnly === true, approvalsNeeded: Number(raw.approvalsNeeded ?? 0), curators: Number(raw.curators ?? 0),
     toppedUp: big(raw.toppedUp ?? 0), description: raw.description ?? "", link: raw.link ?? "", organizerName: raw.organizerName ?? "",
     projects: raw.projects.map((p) => ({
-      ...p, donations: big(p.donations), score: big(p.score), match: big(p.match),
+      ...p, approved: p.approved !== false, approvals: Number(p.approvals ?? 0), submitter: p.submitter ?? "",
+      donations: big(p.donations), score: big(p.score), match: big(p.match),
       s: big(p.score), d: big(p.wmoney ?? p.donations), // d is the weighted money the matching uses (equal to donations when nobody is down-weighted)
     })),
   };
@@ -60,6 +62,12 @@ export async function donorTotal(round, project, donor) {
 }
 
 /** A donor's matching power in bps for a round (frozen at their first gift, or what they would get now). 10000 on realms without allowlists. */
+/** Whether `who` is the organizer or a co-curator of the round (v4+). */
+export async function isCurator(round, who) {
+  if (!/^g1[a-z0-9]{38}$/.test(who)) return false;
+  try { return String(await call(`IsCurator(${Number(round)},"${who}")`)).includes("true"); } catch { return false; }
+}
+
 export async function donorWeight(round, donor) {
   if (!/^g1[a-z0-9]{38}$/.test(donor)) return 10000;
   try { return Number(await call(`DonorWeight(${Number(round)},"${donor}")`)); } catch { return 10000; }

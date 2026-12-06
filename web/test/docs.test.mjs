@@ -30,7 +30,7 @@ test("code is escaped, and an unknown page falls back to the first", () => {
   const html = docsView("build", ctx); assert.ok(html.includes("&lt;your address&gt;")); assert.ok(!html.includes("<your address>"));
   assert.ok(docsView("nope", ctx).includes('<h1 class="h-md">Start here</h1>'));
 });
-test("the reference lists every state-changing function of the current (v3) realm", () => {
-  const src = readFileSync(root + "r/versura_v3/versura.gno", "utf8"), html = docsView("reference", ctx);
+test("the reference lists every state-changing function of the current (v4) realm", () => {
+  const src = readFileSync(root + "r/versura_v4/versura.gno", "utf8"), html = docsView("reference", ctx);
   for (const m of src.matchAll(/^func ([A-Z]\w*)\(cur realm/gm)) assert.ok(html.includes(`<code>${m[1]}</code>`), m[1]);
 });

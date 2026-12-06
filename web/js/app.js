@@ -1,5 +1,5 @@
 import { CONFIG, COSTS } from "./config.js";
-import { roundCount, getRound, getTip, donorTotal, hasName, donorWeight, qrender, getRounds } from "./chain.js";
+import { roundCount, getRound, getTip, donorTotal, hasName, donorWeight, isCurator, qrender, getRounds } from "./chain.js";
 import { hasWallet, connect, disconnect, onAccount, getAddress, callRealm, explain } from "./wallet.js";
 import {
   fmtGnot, parseGnot, allocate, excess, proportional, projectScore,
@@ -21,6 +21,7 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const REALM_VER = Number(/\/v(\d+)$/.exec(CONFIG.realm)?.[1] ?? 0);
 const CAN_OPEN = REALM_VER >= 2;  // v2+: rounds can allow open submissions
+const CAN_PART = REALM_VER >= 4;  // v4: participants-only rounds, project approval, co-curators
 const CAN_ALLOW = REALM_VER >= 3; // v3: rounds can down-weight unlisted wallets (organizer allowlist)
 const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
 const app = $("#app");
@@ -104,6 +105,11 @@ function bar(p, max) {
   return `<div class="meter" role="img" aria-label="Estimated match ${esc(fmtGnot(p.est))}"><span style="width:${Math.max(pct, p.est > 0n ? 3 : 0)}%"></span></div>`;
 }
 
+function pendingBlock(round, p) {
+  const need = round.approvalsNeeded, mine = state.me && (state.me === p.submitter || state.me === p.payout);
+  const can = isStaff(round) && !mine;
+  return `<p class="card-hint"><b>Pending approval:</b> ${p.approvals} of ${need}. It can receive gifts once approved.</p>${can ? `<button class="btn btn-primary btn-block" data-action="approve" data-project="${p.id}">Approve this project</button>` : ""}`;
+}
 function projectCard(round, p, max, open) {
   const label = round.status === "Open" ? "Estimated match" : "Match";
   return `
@@ -113,7 +119,7 @@ function projectCard(round, p, max, open) {
     <div class="kv"><div><b>${p.donors}</b><span>${p.donors === 1 ? "backer" : "backers"}</span></div><div><b>${esc(fmtGnot(p.donations, { unit: false }))}</b><span>GNOT given</span></div></div>
     <div class="match"><div class="match-top"><span>${label}</span><b>${esc(fmtGnot(p.est))}</b></div>${bar(p, max)}</div>
     ${open && p.donors < 2 ? `<p class="card-hint">${p.donors === 0 ? "No backers yet. A project needs two different backers to earn a match." : "Needs a second backer to earn a match."}</p>` : ""}
-    ${open ? `<button class="btn btn-primary btn-block" data-action="donate" data-project="${p.id}">Back this project</button>`
+    ${open && p.approved === false ? pendingBlock(round, p) : open ? `<button class="btn btn-primary btn-block" data-action="donate" data-project="${p.id}">Back this project</button>`
            : `<a class="btn btn-ghost-light btn-block" href="#/round/${round.id}/results">See result</a>`}
   </article>`;
 }
@@ -301,7 +307,7 @@ function roundView() {
         <p class="muted">Gifts from ${esc(fmtGnot(round.minDonation))} up to ${esc(fmtGnot(round.perDonorCap))} per person for each project${esc(cap)}.</p>${open ? `<p class="fine-left"><a class="link" href="#/submit/${round.id}">${round.openSubmissions ? "Add your project to this round →" : "Have a project? Submit it to this round →"}</a></p>` : ""}</div>
       <div class="round-stats">${stat("matching pool", esc(fmtGnot(round.pool)))}${stat("given so far", esc(fmtGnot(round.totalDonated)))}${stat("projects", round.projects.length)}</div>
     </div>
-    ${demoBanner(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${allowlistBanner(round)}${action}${advisorPanel(round, open)}${organizerTools(round, open)}
+    ${demoBanner(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${partBanner(round)}${allowlistBanner(round)}${action}${advisorPanel(round, open)}${organizerTools(round, open)}
     ${ps.length ? `<div class="grid3">${ps.map((p) => projectCard(round, p, max, open)).join("")}</div>` : `<div class="empty">${emptyArt()}<p class="muted">No projects have been added yet.</p></div>`}
     <p class="fine-left" style="margin-top:20px">Estimated matches update as people give and are final only after the round is finalized. ${round.status !== "Open" ? `<a class="link" href="#/round/${round.id}/results">See the results →</a>` : ""}</p>
     ${auditPanel()}
@@ -392,6 +398,19 @@ const isWeighted = (round) => (round?.unlistedBps ?? 10000) < 10000;
 const pct = (bps) => `${Number(bps) / 100}%`;
 /** My matching power for this round in bps: loaded from the realm when connected, else the round's unlisted weight. */
 const myBps = (round) => (!isWeighted(round) ? 10000 : state.myW?.roundId === round.id && state.myW.me === state.me ? state.myW.bps : round.unlistedBps);
+async function ensureCurator() {
+  const round = state.round, me = state.me;
+  if (!round || !me || !round.participantsOnly || CONFIG.sample) return;
+  if (state.cur?.roundId === round.id && state.cur.me === me) return;
+  const v = await isCurator(round.id, me);
+  if (state.round?.id === round.id && state.me === me) { state.cur = { roundId: round.id, me, v }; render(); }
+}
+const isStaff = (round) => !!state.me && (state.me === round.organizer || (state.cur?.roundId === round.id && state.cur.me === state.me && state.cur.v));
+function partBanner(round) {
+  if (!round.participantsOnly) return "";
+  const n = round.approvalsNeeded;
+  return `<section class="card-white allow-note"><b>Participants-only round.</b> A submitted project needs ${n} ${n === 1 ? "approval" : "approvals"} from the organizer or the ${round.curators} co-${round.curators === 1 ? "curator" : "curators"} before it can receive gifts. Teams whose project is approved count fully for matching and cannot fund their own project; other wallets count at ${pct(round.unlistedBps)}. Their gifts still reach the project in full. This limits fake wallets, and it is only as good as the people approving.</section>`;
+}
 async function ensureMyWeight() {
   const round = state.round, me = state.me;
   if (!round || !me || !isWeighted(round) || CONFIG.sample) return;
@@ -493,6 +512,8 @@ function newRoundView() {
       ${f("s", "Cap on one project’s share of the pool (% , optional)", inp("share", "", 'inputmode="numeric" placeholder="e.g. 40"'), "Leave empty for no cap.")}
       ${CAN_ALLOW ? `<label class="field"><span>Matching power for wallets you have not listed</span><select class="input" name="unlisted"><option value="10000" selected>100%: no allowlist, everyone counts equally</option><option value="2500">25%: listed wallets count fully, others at a quarter</option><option value="0">0%: only listed wallets earn a match</option></select>
         <small class="muted">An optional guard against fake wallets. Gifts always reach the projects in full; this only changes how much a wallet adds to the <i>match</i>. You will list trusted wallets on the round page after creating it. Unlisted donors lose matching power, so only use it if you know your participants. A wallet’s weight is fixed at its first gift.</small></label>` : ""}
+      ${CAN_PART ? `<label class="check opt-box"><input type="checkbox" name="part"> <span><b>Participants-only (peer funding)</b><br><small class="muted">For hackathons: teams add their projects, you (and optional co-curators) approve each one, and only approved teams count fully for matching. A team cannot fund its own project. Wallets that are not participants count at the “unlisted” setting above (choose 0% to make it strict).</small>
+        <label class="field" style="margin-top:8px"><span>Approvals needed per project</span><select class="input" name="approvals"><option value="1" selected>1: you alone approve</option><option value="2">2: you plus one co-curator</option><option value="3">3: you plus two co-curators</option></select></label></span></label>` : ""}
       ${CAN_OPEN ? `<label class="check opt-box"><input type="checkbox" name="open" checked> <span><b>Let teams add their own project</b><br><small class="muted">Any registered name can add one project to this round, with no message to you. You can still add projects yourself. Nothing is vetted and a project can’t be removed once added, so only turn this on if you’re happy for anyone to list.</small></span></label>` : ""}
       <p class="fine-left">Each round needs a name registered in the Gno registry (free, one transaction). You will be able to add projects right after. ${state.me ? "" : "Connect your wallet first."}</p>
       ${vetNote}
@@ -511,15 +532,18 @@ function organizerTools(round, open) {
       <textarea class="input" name="pdesc" rows="2" maxlength="400" placeholder="What will this project do? (up to 400 characters)" aria-label="Project description">${esc(state.prefill?.desc ?? "")}</textarea>
       <input class="input" name="payout" placeholder="Payout address (g1…)" value="${esc(state.prefill?.payout ?? state.me)}" required pattern="g1[a-z0-9]{38}" aria-label="Payout address">
       <button class="btn btn-primary btn-sm">Add project</button></form></section>` : "";
-  const self = !mine && round.openSubmissions ? `<section class="card-white tool"><div><h3>Add your project</h3><p class="muted small">This round lets anyone with a registered name add one project. It is listed straight away, and it <b>can’t be edited or removed</b>, so check the payout address: it receives your project’s gifts and matching.</p></div>
+  const self = !mine && round.openSubmissions ? `<section class="card-white tool"><div><h3>Add your project</h3><p class="muted small">This round lets anyone with a registered name add one project. ${round.participantsOnly ? `It is listed as <b>pending</b> until ${round.approvalsNeeded} ${round.approvalsNeeded === 1 ? "approval" : "approvals"} from the organizer or a co-curator; you cannot give to this round until yours is approved, and you cannot fund your own project. ` : "It is listed straight away, and "}It <b>can’t be edited or removed</b>, so check the payout address: it receives your project’s gifts and matching.</p></div>
     <form class="stack-form" data-form="submit-project"><input class="input" name="pname" placeholder="Project name" maxlength="80" required aria-label="Project name" value="${esc(state.prefill?.name ?? "")}">
       <textarea class="input" name="pdesc" rows="2" maxlength="400" placeholder="What will this project do? (up to 400 characters)" aria-label="Project description">${esc(state.prefill?.desc ?? "")}</textarea>
       <input class="input mono" name="payout" placeholder="Payout address (g1…)" value="${esc(state.prefill?.payout ?? state.me)}" required pattern="g1[a-z0-9]{38}" aria-label="Payout address">
       <button class="btn btn-primary btn-sm" ${state.me ? "" : 'data-action="connect" type="button"'}>${state.me ? "Add my project" : "Connect wallet"}</button></form></section>` : "";
-  const trusted = mine && isWeighted(round) ? `<section class="card-white tool"><div><h3>List trusted wallets</h3><p class="muted small">Wallets on the list count fully for matching; others count at ${pct(round.unlistedBps)}. Paste addresses separated by commas, spaces or new lines (up to 50 at a time). <b>A donor’s weight is fixed when they first give</b>, so list people before they give. ${round.listedCount} listed so far.</p></div>
+  const staff = isStaff(round);
+  const curators = mine && round.participantsOnly && round.donors === 0 ? `<section class="card-white tool"><div><h3>Add a co-curator</h3><p class="muted small">A co-curator can approve projects and list wallets, so you do not hold all the say. This round needs ${round.approvalsNeeded} approval(s) per project and has ${round.curators} co-curator(s). Curators are fixed once the first gift is made. You can add up to 5.</p></div>
+    <form class="inline-form" data-form="add-curator"><input class="input mono" name="curator" placeholder="g1…" required pattern="g1[a-z0-9]{38}" aria-label="Co-curator address"><button class="btn btn-primary btn-sm">Add curator</button></form></section>` : "";
+  const trusted = staff && isWeighted(round) ? `<section class="card-white tool"><div><h3>List trusted wallets</h3><p class="muted small">Wallets on the list count fully for matching; others count at ${pct(round.unlistedBps)}. Paste addresses separated by commas, spaces or new lines (up to 50 at a time). <b>A donor’s weight is fixed when they first give</b>, so list people before they give. ${round.listedCount} listed so far.</p></div>
     <form class="stack-form" data-form="list-wallets"><textarea class="input mono" name="wallets" rows="3" placeholder="g1…, g1…" aria-label="Wallet addresses to list"></textarea>
       <button class="btn btn-primary btn-sm">List wallets</button></form></section>` : "";
-  return `${prefillBanner(round)}<div class="tools">${add}${trusted}${self}${topup}</div>`;
+  return `${prefillBanner(round)}<div class="tools">${add}${curators}${trusted}${self}${topup}</div>`;
 }
 
 /* ---------- advisor: where would my gift help most? ---------- */
@@ -555,7 +579,7 @@ async function runAdvisor(form) {
     try { const t = await Promise.all(round.projects.map((p) => donorTotal(round.id, p.id, state.me))); round.projects.forEach((p, i) => { if (t[i] > 0n) mine[p.id] = t[i]; }); } catch { /* assume none */ }
   }
   const rows = rankProjects({ pool: round.pool, maxBps: round.maxMatchBps, min: round.minDonation, cap: round.perDonorCap, mine, amount: amt, bps: myBps(round),
-    projects: round.projects.map((p) => ({ id: p.id, name: p.name, s: p.s, d: p.d, donors: p.donors })) });
+    projects: round.projects.filter((p) => p.approved !== false).map((p) => ({ id: p.id, name: p.name, s: p.s, d: p.d, donors: p.donors })) });
   state.advice = { roundId: round.id, amount: amt, rows, ai: null }; render();
 }
 
@@ -840,7 +864,7 @@ function submitView() {
       ${state.me ? `<div><button type="button" class="btn btn-ghost btn-sm" data-action="sub-use-me">Use my connected wallet (${esc(short(state.me))})</button></div>` : ""}
       ${f("How can the organizer reach you? (optional)", `<input class="input" data-sub="contact" name="contact" maxlength="${LIMITS.contact}" value="${esc(s.contact)}" autocomplete="off" placeholder="e.g. a Discord handle">`, "contact", "Only included in the message you copy.")}
       <label class="check"><input type="checkbox" data-sub="consent" name="consent" ${s.consent ? "checked" : ""}> <span>I control this payout address and agree to my project being listed in this round.</span></label>${err("consent")}${err("round")}
-      ${chosen.openSubmissions ? `<p class="help-line">This round lets teams add their own project. It is listed on-chain straight away and <b>can’t be edited or removed</b>. Each name can add one project per round.</p>` : `<p class="fine-left">This round’s organizer adds projects, so you’ll prepare a message for them.</p>`}
+      ${chosen.openSubmissions ? `<p class="help-line">This round lets teams add their own project. ${chosen.participantsOnly ? `It is listed as pending until ${chosen.approvalsNeeded} ${chosen.approvalsNeeded === 1 ? "approval" : "approvals"} from the organizer or a co-curator, and you cannot give to this round until it is approved.` : "It is listed on-chain straight away."} It <b>can’t be edited or removed</b>. Each name can add one project per round.</p>` : `<p class="fine-left">This round’s organizer adds projects, so you’ll prepare a message for them.</p>`}
       <button class="btn btn-primary btn-lg">${chosen.openSubmissions ? (state.me ? "Add my project now" : "Connect wallet to add my project") : "Prepare my submission"}</button></form>${outBlock}</main>`;
 }
 
@@ -858,12 +882,17 @@ function prepareSubmission() {
   render();
   if (v.ok) $("#sub-out")?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
+async function approveProject(pid) {
+  const round = state.round; if (!round) return;
+  if (!state.me) { try { await connect(); } catch (e) { toast(e.message); } return; }
+  try { await callRealm("ApproveProject", [round.id, Number(pid)]); toast("Approval recorded."); setTimeout(() => refresh(true), 1500); } catch (e) { toast(explain(e.message)); }
+}
 async function directSubmit(round, clean) {
   if (!state.me) { try { await connect(); } catch (e) { return toast(e.message); } return; }
   if (!(await hasName(state.me).catch(() => true))) return toast("You need a registered name first. It is free: use “Register your name” on any round page.");
   try {
     await callRealm("SubmitProject", [round.id, clean.name, clean.desc, clean.payout]);
-    toast("Your project was added."); Object.assign(state.sub, { name: "", desc: "", payout: "", contact: "", consent: false, errors: {} });
+    toast(round.participantsOnly ? `Submitted. It needs ${round.approvalsNeeded} approval(s) before it can receive gifts.` : "Your project was added."); Object.assign(state.sub, { name: "", desc: "", payout: "", contact: "", consent: false, errors: {} });
     location.hash = `#/round/${round.id}`;
   } catch (e) { toast(explain(e.message)); }
 }
@@ -1041,6 +1070,7 @@ document.addEventListener("click", async (ev) => {
   else if (a === "retry") refresh(true);
   else if (a === "audit") runAudit();
   else if (a === "verify") runVerify();
+  else if (a === "approve") approveProject(el.dataset.project);
   else if (a === "mech") runMech();
   else if (a === "report") runReport();
   else if (a === "report-copy") copyReport();
@@ -1096,12 +1126,15 @@ async function handleForms(form) {
       if (v("link") && !/^https:\/\//.test(v("link"))) return fail("The link must start with https://");
       const tip = state.tip || (await getTip()), end = tip.height + Math.round((days * 86400) / tip.secPerBlock);
       const btn = form.querySelector("button"); btn.disabled = true; btn.textContent = "Waiting for wallet…";
-      try { await callRealm("CreateRound", [v("name"), v("description"), v("link"), end, min, cap, Math.round(share * 100), "false", ...(CAN_OPEN ? [String(form.elements.open?.checked === true)] : []), ...(CAN_ALLOW ? [form.elements.unlisted?.value ?? "10000"] : [])], `${pool}ugnot`); }
+      try { await callRealm("CreateRound", [v("name"), v("description"), v("link"), end, min, cap, Math.round(share * 100), "false", ...(CAN_OPEN ? [String(form.elements.open?.checked === true)] : []), ...(CAN_ALLOW ? [form.elements.unlisted?.value ?? "10000"] : []), ...(CAN_PART ? [String(form.elements.part?.checked === true), form.elements.part?.checked ? form.elements.approvals.value : "0"] : [])], `${pool}ugnot`); }
       finally { btn.disabled = false; btn.textContent = "Start the round"; }
       toast("Round created."); const n = await roundCount(); location.hash = `#/round/${n}`;
     } else if (kind === "topup") {
       const amt = parseGnot(v("amount")); if (amt == null || amt <= 0n) return toast("Enter an amount like 5.");
       await callRealm("TopUpPool", [state.round.id], `${amt}ugnot`); toast("Added to the pool. Thank you!"); setTimeout(() => refresh(true), 1500);
+    } else if (kind === "add-curator") {
+      const c = v("curator"); if (!/^g1[a-z0-9]{38}$/.test(c)) return toast("The address should start with g1 and be 40 characters.");
+      await callRealm("AddCurator", [state.round.id, c]); toast("Co-curator added."); form.reset(); setTimeout(() => refresh(true), 1500);
     } else if (kind === "list-wallets") {
       const list = [...new Set(v("wallets").split(/[\s,;]+/).filter(Boolean))];
       if (!list.length) return toast("Paste at least one wallet address.");
@@ -1182,7 +1215,7 @@ async function refresh(force = false) {
     Object.assign(state, { round, tip, count, error: "", loading: false });
     if (unchanged || (!force && typing)) return;
     state.sig = sig;
-    ensureMyWeight();
+    ensureMyWeight(); ensureCurator();
     if (r.name === "verify" && round && !state.verify) { render(); return runVerify(); }
   } catch (e) {
     state.error = CONFIG.realm.includes("versura") ? "The network or realm didn’t answer. Check your connection and try again." : String(e.message);
@@ -1200,8 +1233,8 @@ function onRoute() {
 }
 
 onAccount(async (acc) => {
-  state.me = acc?.address || ""; state.name = ""; state.myW = null;
-  render(); ensureMyWeight();
+  state.me = acc?.address || ""; state.name = ""; state.myW = null; state.cur = null;
+  render(); ensureMyWeight(); ensureCurator();
   if (dlg.open && state.me) refreshBefore();
 });
 
