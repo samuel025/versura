@@ -412,3 +412,34 @@ Wallets other than the organizer are DEMO wallets held by the project author. No
 - Settle challenge 2, height 1672912 tx `hyl2Oo5+OaGm1jhjF5vqeYnUeioINwXpnGP8/AUU+Zo=`
 - PostUpdate planned (project 1, by its payout wallet), height 1672913 tx `huc2xF/fLm2nIIMfQ+k5E93Q+vkmJc3FAi132rm6ckw=`
 - PostUpdate in-progress (project 1), height 1672914 tx `S85c16PFsDhd1uav3w3cwhYoK7nHnGD4HzUZZXXXyYo=`
+
+## Funding for the v4 demo 2026-12-06T19:45Z (demo wallets, author-controlled)
+GNOT moved between the author's own demo wallets so the organizer can deploy v4 and open a demo round.
+- sent 7508400ugnot from demo-payout1 to organizer, height 1673057 tx `+kaY9FsU/fsvTlkuWau8S0BpLL2G88gwVNSOQxLd+c4=`
+- sent 1938500ugnot from demo-payout1 to demo-donor1, height 1673059 tx `HMCcvG9lr8FhubrzuC21rIdj5ENwtJ9pbkqDHE1QWBQ=`
+- sent 1935500ugnot from demo-payout1 to demo-donor2, height 1673062 tx `/hSCf422g7PIc8m8vKhkvdK+X6KPxuSDzYRohIIL898=`
+- sent 821700ugnot from demo-payout1 to demo-donor4, height 1673064 tx `9aW0D9cW/uDMxuNskiVoQvB/ps/dyzjAceq/Cl2Y1dk=`
+- sent 704500ugnot from demo-payout2 to demo-donor5, height 1673066 tx `UqO7BB7xdR70yCta5VGjXWNF1ChASTj70Q183l72ZD4=`
+- sent 1924900ugnot from demo-payout1 to demo-donor6, height 1673069 tx `w/BRlRDnwrQwDeO+mUAa00vAZAYuSWFNTEnXX0vHh90=`
+- sent 823800ugnot from demo-payout1 to demo-donor7, height 1673071 tx `UJevZ3xFxUg4rXiGNvfdE28unx5LKrxzWLNU18/pun0=`
+- sent 1019200ugnot from demo-payout1 to demo-donor9, height 1673073 tx `FAWzhMLyx8OD5r3hpWYf2qsPOG0MeUV21OsGJ0Tg7k0=`
+- sent 1119000ugnot from demo-payout1 to demo-donor10, height 1673075 tx `lo7AE+Na6+FH/VAiHB8lUWzYv1omW9yS0UarMUxEiwM=`
+
+## Participants-only demo round (short, v4) 2026-12-06T19:47Z
+Wallets other than the organizer are DEMO wallets held by the project author. Not organic usage.
+- RefundRemainder v4 round 3 height 1673081 tx `mZQUqXxWKWa213BP1P5chom6wGAz0OBaocL8/wOche8=`
+- CreateRound: pool 5 GNOT, ends at block 1673271, height 1673082 tx `WGLr2aBp1FL4i8PIamrrKK+VrrS8R9vGMXd9Ag9+i7U=`
+- round id 4
+- AddCurator demo-donor9 height 1673084 tx `Raeo3bbDZoldsyf5NVYGbzEf4+YkGSobXQl2us/sqEg=`
+- AddCurator demo-donor10 height 1673085 tx `2YVBXaq4dfSz/Ld8AbnFI8/Tda1pJId+lUBhOaRwmAs=`
+
+## Lifecycle run, round 4 2026-12-06T19:47Z (demo wallets, author-controlled)
+- SubmitProject Fernwick Tool Library by demo-donor1, height 1673091 tx `mW/BpfONbikShXfjCNFi7lhbXsXKB74mu8/vIh1V9X0=`
+- SubmitProject Oakspire Choir by demo-donor2, height 1673093 tx `7Gn9RaZvyN1ULlf/iOXf82KZEk3f4JgRxFBtczUb4B8=`
+- SubmitProject Pebblemarsh Bike Co-op by demo-donor4, height 1673095 tx `XBv8LDXdkpgNLSI2om8zzTbxQurclzL9pvwgygNOl14=`
+- SubmitProject Marrow Lane Zine by demo-donor7, height 1673097 tx `QGC+OxteLEr/awOR5uGL/R5Fb4JNoNdk8iUKljtu3qo=`
+- ApproveProject 1 by demo-donor9, height 1673098 tx `pZlxxWY3nPjRtdYy43/GMdZwp//D/n+gZUjThpli+Mw=`
+- ApproveProject 1 by demo-donor10, height 1673100 tx `pNWleb8//TaNZrb/IMdSGhTmLcNLq1LhgMe4vEpCjVI=`
+- ApproveProject 2 by demo-donor9, height 1673102 tx `fimDygUtnvQevNWYfQtzhEJa6HOR1M7yNw0IteYIBxc=`
+- ApproveProject 2 by demo-donor10, height 1673105 tx `eJY3jnxGiRX1NWhP+DhjsdGFlw5v8stZn8V2RxWeGMA=`
+- ApproveProject 3 by demo-donor9, height 1673107 tx `COZfAmWgq81+NWeCoRT+/sQWygjvL7XEpcJ/SflO1XI=`
