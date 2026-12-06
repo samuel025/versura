@@ -262,3 +262,18 @@ select.input { appearance: auto; }
 .lab-wide .lab-table { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 900px) { .lab-grid, .lab-wide .lab-table { grid-template-columns: minmax(0, 1fr); } }
 .lab-wide .lab-table > .lab-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* Round planner */
+.plan-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 18px; align-items: start; margin: 18px 0; }
+.plan-grid > .lab-card { margin: 0; }
+.plan-grid .lab-card h3 { font-size: 22px; }
+.plan-grid .field span { font-size: 15.5px; } .plan-grid .input { font-size: 16.5px; }
+.plan-grid .check { display: flex; gap: 8px; align-items: flex-start; font-size: 16px; margin: 6px 0; }
+.pl-lines { margin: 8px 0 14px; padding-left: 20px; display: grid; gap: 8px; font-size: 17px; line-height: 1.55; }
+.pl-table { display: grid; gap: 6px; }
+.pl-row { display: grid; grid-template-columns: minmax(0, 1.6fr) 64px minmax(0, 1.4fr) minmax(0, 1.4fr); gap: 10px; align-items: center; font-size: 15.5px; padding: 6px 0; border-bottom: 1px solid #eef1f5; }
+.pl-head { font-weight: 800; font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; color: #5b6472; border-bottom: 2px solid #e2e8f0; }
+.pl-row.atk { background: #fff4f4; border-radius: 10px; padding-left: 8px; }
+.pl-cell { position: relative; display: block; height: 28px; background: #eef2f7; border-radius: 8px; overflow: hidden; }
+.pl-cell i { position: absolute; inset: 0 auto 0 0; background: #4c9aff; opacity: .55; } .pl-cell.bad i { background: #f08a3c; opacity: .7; }
+.pl-cell em { position: relative; font-style: normal; font-weight: 700; padding: 0 8px; line-height: 28px; font-size: 14.5px; }
+@media (max-width: 900px) { .plan-grid { grid-template-columns: minmax(0, 1fr); } .pl-row { grid-template-columns: minmax(0, 1.4fr) 44px minmax(0, 1fr) minmax(0, 1fr); font-size: 14px; } }

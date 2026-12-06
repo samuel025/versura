@@ -9,6 +9,7 @@ import { iconGive, iconCrowd, iconCheck, logoMark, emptyArt } from "./art.js";
 import { sampleRound, sampleTip } from "./fixture.js";
 import { rankProjects } from "./advisor.js";
 import { verifyRound } from "./verify.js";
+import { planRound } from "./plan.js";
 import { SCENARIOS, sybilScenario, runScenario, POOL, whaleScenario, newcomersScenario } from "./lab.js";
 import { METHODS, compareMechanisms } from "./compare.js";
 import { impactReport, reportText } from "./report.js";
@@ -26,7 +27,7 @@ const CAN_ALLOW = REALM_VER >= 3; // v3: rounds can down-weight unlisted wallets
 const short = (a) => (a ? a.slice(0, 6) + "…" + a.slice(-4) : "");
 const app = $("#app");
 
-const isStatic = (r) => r?.name === "how" || r?.name === "lab" || r?.name === "docs";
+const isStatic = (r) => r?.name === "how" || r?.name === "lab" || r?.name === "docs" || r?.name === "plan";
 const state = { round: null, tip: null, count: 0, loading: true, error: "", route: null, me: "", name: "", fresh: true, sig: "", audit: null, mine: null, all: null, advice: null, verify: null, mech: null, report: null, donorCache: null, myW: null, sub: { roundId: null, name: "", desc: "", payout: "", contact: "", consent: false, errors: {}, out: null }, prefill: null };
 
 /* ---------- data ---------- */
@@ -90,7 +91,7 @@ function footer() {
     <div class="foot-grid">
       <div><a class="brand" href="#/">${logoMark(28)}<span>Versura</span></a>
         <p class="muted small">Quadratic funding for Gno public goods. The matching is computed and paid on-chain, so anyone can recompute it. Built for the Gnome Tavern hackathon.</p></div>
-      <div><h4>Product</h4><a href="#/">Current round</a><a href="#/submit">Submit a project</a><a href="#/how">How it works</a><a href="#/docs">Docs</a><a href="#/lab">Fairness Lab</a><a href="${esc(CONFIG.faucet)}" target="_blank" rel="noopener">Testnet faucet</a></div>
+      <div><h4>Product</h4><a href="#/">Current round</a><a href="#/submit">Submit a project</a><a href="#/plan">Round planner</a><a href="#/how">How it works</a><a href="#/docs">Docs</a><a href="#/lab">Fairness Lab</a><a href="${esc(CONFIG.faucet)}" target="_blank" rel="noopener">Testnet faucet</a></div>
       <div><h4>Verify</h4><a href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}" target="_blank" rel="noopener">Realm page on Onyx</a>
         ${CONFIG.repo ? `<a href="${esc(CONFIG.repo)}" target="_blank" rel="noopener">Source code</a>` : ""}<a href="#/how">Limits we state openly</a></div>
     </div>
@@ -501,7 +502,7 @@ function newRoundView() {
   const f = (id, label, input, help = "") => `<label class="field"><span>${label}</span>${input}${help ? `<small class="muted">${help}</small>` : ""}</label>`;
   const inp = (name, v, extra = "") => `<input class="input" name="${name}" value="${esc(v)}" ${extra} autocomplete="off">`;
   return `<main class="wrap section narrow"><div class="center"><span class="pill">Start a round</span><h1 class="h-md">Fund what matters to you</h1>
-    <p class="lead">Put up a matching pool, list the projects, and let many small gifts decide how it is shared. Everything runs on-chain.</p></div>
+    <p class="lead">Put up a matching pool, list the projects, and let many small gifts decide how it is shared. Everything runs on-chain.</p><p><a class="link" href="#/plan">Not sure about the settings? Try them in the round planner first →</a></p></div>
     <form class="card-white form-card" data-form="new-round" style="margin-top:24px">
       ${f("n", "Round name", inp("name", "", 'maxlength="80" required placeholder="e.g. Open-source tools round"'))}
       ${f("d", "What does this round fund?", `<textarea class="input" name="description" rows="4" maxlength="800" placeholder="Say who it is for and why. Donors read this before they give."></textarea>`, "Up to 800 characters.")}
@@ -722,6 +723,75 @@ function labView() {
     <div class="lab-grid">${cards}</div>
     ${labMechCard()}</main>`;
 }
+/* ---------- round planner: try your settings before you launch ---------- */
+const planState = { pool: "20", min: "0.1", cap: "5", share: "", unlisted: "10000", projects: "5", donors: "40", gift: "1", skew: "0", listed: "100", atk: true, budget: "20", wallets: "10", atkListed: false };
+function planInput() {
+  const g = (v) => parseGnot(String(v).trim()), n = (v) => Number(String(v).trim());
+  const pool = g(planState.pool), min = g(planState.min), cap = g(planState.cap), gift = g(planState.gift), budget = g(planState.budget);
+  if ([pool, min, cap, gift].some((x) => x == null)) return { error: "Enter amounts like 20 or 0.5." };
+  if (min <= 0n || cap < min) return { error: "The most one person can give must be at least the smallest gift." };
+  const share = planState.share === "" ? 0 : n(planState.share);
+  if (!(share >= 0 && share <= 100)) return { error: "The share cap is a percentage from 0 to 100." };
+  const projects = Math.round(n(planState.projects)), donors = Math.round(n(planState.donors));
+  const attacker = planState.atk ? { budget: budget ?? 0n, wallets: Math.round(n(planState.wallets)), listed: planState.atkListed } : null;
+  if (planState.atk && (budget == null || !(attacker.wallets >= 1 && attacker.wallets <= 500))) return { error: "The attacker needs a budget like 20 and between 1 and 500 wallets." };
+  return { cfg: { pool, min, cap, maxBps: Math.round(share * 100), unlistedBps: Number(planState.unlisted), projects, donors, gift, skew: Number(planState.skew), listedPct: Number(planState.listed), attacker } };
+}
+function planOut() {
+  const inp = planInput(); if (inp.error) return `<p class="help-line bad">${esc(inp.error)}</p>`;
+  const r = planRound(inp.cfg); if (r.error) return `<p class="help-line bad">${esc(r.error)}</p>`;
+  const { cfg } = inp, pool = cfg.pool, a = cfg.attacker, gn = (v) => fmtGnot(v, { maxFrac: 2 });
+  const pctOf = (v) => (pool > 0n ? `${(Number((v * 1000n) / pool) / 10).toFixed(1)}%` : "0%");
+  const strict = cfg.unlistedBps < 10000;
+  const lines = [];
+  lines.push(`Your ${gn(pool)} pool is spread over ${cfg.projects} ${cfg.projects === 1 ? "project" : "projects"}; ${gn(r.refundBase)} would come back to you unused.`);
+  if (r.noMatch > 0) lines.push(`${r.noMatch} of ${cfg.projects} projects would have fewer than two backers, and a project needs two different backers to earn any match.`);
+  if (a) lines.push(r.attackerGets === 0n
+    ? `An attacker spending ${gn(r.spent)} over ${a.wallets} wallets would capture <b>nothing</b> under these rules.`
+    : `An attacker spending ${gn(r.spent)} over ${a.wallets} wallets would capture <b>${gn(r.attackerGets)}</b> of your pool (${pctOf(r.attackerGets)}), taking ${gn(r.honestLoss)} from honest projects.${a.listed && strict ? " They are on your list, which is the point: the allowlist is only as good as the list." : ""}`);
+  if (strict && cfg.listedPct >= 100) lines.push("Every honest donor in this plan is listed, so the allowlist costs them nothing.");
+  else if (strict) {
+    if (r.unmatchable > r.noMatch) lines.push(`<b>${r.unmatchable - r.noMatch}</b> more ${r.unmatchable - r.noMatch === 1 ? "project has" : "projects have"} fewer than two backers whose gifts count for matching, so ${r.unmatchable - r.noMatch === 1 ? "it" : "they"} would earn nothing. That is the cost to honest newcomers.`);
+    if (r.shiftedByRules > 0n) lines.push(`<b>${gn(r.shiftedByRules)}</b> of the pool lands on different projects than it would with no allowlist.`);
+    if (r.unmatchable === r.noMatch && r.shiftedByRules === 0n) lines.push("With an even crowd every project is down-weighted alike, so none loses to another; with a lopsided crowd, popular projects with many unlisted backers would lose out.");
+  }
+  const max = r.rows.reduce((m, x) => { const v = x.attack ?? x.base; return v > m ? v : m; }, 1n);
+  const w = (v) => `${Math.max(0, Math.min(100, Number((v * 1000n) / max) / 10))}%`;
+  const head = `<div class="pl-row pl-head"><span>Project</span><span>Backers</span><span>No attack</span>${a ? "<span>With the attack</span>" : ""}</div>`;
+  const rows = r.rows.map((x) => `<div class="pl-row ${x.attacker ? "atk" : ""}"><b>${esc(x.name)}</b><span class="muted">${x.backers}</span>
+    <span class="pl-cell"><i style="width:${w(x.base)}"></i><em>${esc(gn(x.base))}</em></span>${a ? `<span class="pl-cell ${x.attacker ? "bad" : ""}"><i style="width:${w(x.attack ?? 0n)}"></i><em>${esc(gn(x.attack ?? 0n))}</em></span>` : ""}</div>`).join("");
+  return `<ul class="pl-lines">${lines.map((l) => `<li>${l}</li>`).join("")}</ul><div class="pl-table">${head}${rows}</div>`;
+}
+function planView() {
+  const f = (k, label, extra = "") => `<label class="field"><span>${label}</span><input class="input" data-plan="${k}" value="${esc(planState[k])}" inputmode="decimal" autocomplete="off" ${extra}></label>`;
+  const sel = (k, label, opts) => `<label class="field"><span>${label}</span><select class="input" data-plan="${k}">${opts.map(([v, t]) => `<option value="${v}" ${String(planState[k]) === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
+  return `<main class="wrap section lab-page"><div class="center lab-head"><span class="pill">Round planner</span><h1 class="h-md">Try your settings before you launch</h1>
+    <p class="lead">Set the pool, the limits and the allowlist, describe a crowd, and add an attacker if you like. You see where the pool would land. These are <b>invented donors</b> run through the same integer maths the realm uses; nothing is sent to the chain.</p></div>
+    <div class="plan-grid"><section class="card-white lab-card"><h3>Your round</h3>
+      <div class="form-row">${f("pool", "Matching pool (GNOT)")}${f("projects", "Projects")}</div>
+      <div class="form-row">${f("min", "Smallest gift (GNOT)")}${f("cap", "Most one person gives per project (GNOT)")}</div>
+      ${f("share", "Cap on one project’s share of the pool (%, optional)", 'placeholder="e.g. 40"')}
+      ${sel("unlisted", "Matching power for wallets you have not listed", [["10000", "100%: no allowlist"], ["2500", "25%"], ["0", "0%: only listed wallets earn a match"]])}
+      <h3 style="margin-top:14px">The honest crowd</h3>
+      <div class="form-row">${f("donors", "Donors")}${f("gift", "Typical gift (GNOT)")}</div>
+      <div class="form-row">${sel("skew", "Popularity", [["0", "Even across projects"], ["1", "A few projects are popular"]])}${sel("listed", "Honest donors you have listed", [["100", "All of them"], ["75", "75%"], ["50", "50%"], ["25", "25%"], ["0", "None"]])}</div>
+      <h3 style="margin-top:14px">An attacker (optional)</h3>
+      <label class="check opt-box"><input type="checkbox" data-plan="atk" ${planState.atk ? "checked" : ""}> <span><b>Add one person splitting their money over many wallets</b></span></label>
+      <div class="form-row">${f("budget", "Their budget (GNOT)")}${f("wallets", "Wallets")}</div>
+      <label class="check"><input type="checkbox" data-plan="atkListed" ${planState.atkListed ? "checked" : ""}> <span>Their wallets are on my list</span></label>
+    </section>
+    <section class="card-white lab-card"><h3>What would happen</h3><div id="plan-out">${planOut()}</div>
+      <p class="fine-left">A what-if, not a forecast: real rounds depend on who actually gives. It does not model friends who coordinate, or fake identities that you list yourself. See the <a class="link" href="#/lab">Fairness Lab</a> for more attacks and <a class="link" href="#/new">start the round</a> when you are happy.</p></section></div></main>`;
+}
+function wirePlan() {
+  const out = $("#plan-out"); if (!out) return;
+  const upd = () => { out.innerHTML = planOut(); };
+  app.querySelectorAll("[data-plan]").forEach((el) => {
+    const ev = el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input";
+    el.addEventListener(ev, () => { planState[el.dataset.plan] = el.type === "checkbox" ? el.checked : el.value; upd(); });
+  });
+}
+
 function wireLab() {
   const out = $("#lab-out"); if (!out) return;
   const upd = () => { $("#lab-bv").textContent = labState.budget; $("#lab-wv").textContent = labState.wallets; out.innerHTML = sandboxOut(); };
@@ -1181,6 +1251,7 @@ function routeFor(parts) {
   if (parts[0] === "docs") return { name: "docs", slug: parts[1] || "start" };
   if (parts[0] === "submit") return { name: "submit", id: Number(parts[1]) || 0 };
   if (parts[0] === "lab") return { name: "lab" };
+  if (parts[0] === "plan") return { name: "plan" };
   if (parts[0] === "me") return { name: "me" };
   if (parts[0] === "rounds") return { name: "rounds" };
   if (parts[0] === "new") return { name: "new" };
@@ -1194,13 +1265,14 @@ function render() {
   let body;
   if (state.loading && !state.round && !isStatic(r)) body = skeleton();
   else if (state.error && !isStatic(r)) body = errorView(state.error);
-  else body = r.name === "docs" ? docsView(r.slug, { realm: CONFIG.realm, chainId: CONFIG.chainId, rpc: CONFIG.rpc, explorer: CONFIG.explorer, faucet: CONFIG.faucet, roundId: state.count > 0 ? (state.round?.id ?? state.count) : 1 }) : r.name === "submit" ? submitView() : r.name === "lab" ? labView() : r.name === "how" ? howView() : r.name === "me" ? meView() : r.name === "rounds" ? roundsView() : r.name === "new" ? newRoundView() : r.name === "round" ? roundView() : r.name === "results" ? resultsView() : r.name === "verify" ? verifyView() : homeView();
+  else body = r.name === "docs" ? docsView(r.slug, { realm: CONFIG.realm, chainId: CONFIG.chainId, rpc: CONFIG.rpc, explorer: CONFIG.explorer, faucet: CONFIG.faucet, roundId: state.count > 0 ? (state.round?.id ?? state.count) : 1 }) : r.name === "submit" ? submitView() : r.name === "lab" ? labView() : r.name === "plan" ? planView() : r.name === "how" ? howView() : r.name === "me" ? meView() : r.name === "rounds" ? roundsView() : r.name === "new" ? newRoundView() : r.name === "round" ? roundView() : r.name === "results" ? resultsView() : r.name === "verify" ? verifyView() : homeView();
   const skel = state.loading && !state.round && !isStatic(r);
   snapshot(app);
   app.innerHTML = header() + body + footer();
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (["how", "me", "rounds", "new", "lab", "submit", "docs"].includes(r.name) ? r.name : "home")));
+  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (["how", "me", "rounds", "new", "lab", "submit", "docs"].includes(r.name) ? r.name : r.name === "plan" ? "new" : "home")));
   if (r.name === "how") wireExplorer();
   if (r.name === "lab") wireLab();
+  if (r.name === "plan") wirePlan();
   enhance(app, state.fresh && !skel);
   if (!skel) state.fresh = false;
   if (dlg.open) renderDonate();

@@ -172,6 +172,7 @@ function runPage(ctx) {
   </tbody></table></div>
   <h3>Timeline</h3>
   <ol class="steps-list">
+    <li><b>Try your settings</b> in the <a class="link" href="#/plan">round planner</a>: describe a crowd, add an attacker, and see where the pool would land before you commit any money.</li>
     <li><b>Create</b> the round on the <a class="link" href="#/new">Start a round</a> page. You sign once and send the pool.</li>
     <li><b>List projects.</b> Add them yourself (name, description, payout address), or let teams add their own. Projects cannot be edited or removed, so check payout addresses.</li>
     <li><b>Share the round link.</b> Backers give until the end block. Sponsors can top up the pool.</li>
