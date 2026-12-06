@@ -59,6 +59,16 @@ tx() { # label key fn send args...   -> broadcast with retries only on simulatio
     echo "  attempt $try failed ($label): $(echo "$out" | grep -m1 'Data:')"; echo "$out" | grep -qE '^TX HASH: +[A-Za-z0-9+/=]+' && return 1; sleep 6
   done; return 1
 }
+EXTRAS="${EXTRAS:-0}"   # EXTRAS=1 also uses the sponsor-challenge and project-updates realms (deploy them first: bash scripts/deploy-extras.sh)
+PKG_CH="gno.land/r/$NS/versura/challenges"; PKG_UP="gno.land/r/$NS/versura/updates"
+txp() { # label pkg key fn send args...
+  local label=$1 pkg=$2 key=$3 fn=$4 send=$5; shift 5; local a=() out; for x in "$@"; do a+=(-args "$x"); done; local sd=(); [ -n "$send" ] && sd=(-send "$send")
+  for try in 1 2 3; do
+    out=$(printf '%s\n' "$PW" | gnokey maketx call -home "$D/gnohome" -insecure-password-stdin -pkgpath "$pkg" -func "$fn" "${a[@]}" "${sd[@]}" -gas-fee 300000ugnot -gas-wanted 80000000 -broadcast -chainid "$CHAIN" -remote "$REMOTE" "$key" 2>&1)
+    if echo "$out" | grep -q "^OK!"; then echo "  ok: $label"; echo "- $label, height $(height_of "$out") tx \`$(hash_of "$out")\`" >> "$LOG"; return 0; fi
+    echo "  attempt $try failed ($label): $(echo "$out" | grep -m1 'Data:')"; echo "$out" | grep -qE '^TX HASH: +[A-Za-z0-9+/=]+' && return 1; sleep 6
+  done; return 1
+}
 echo "==> 1. Four teams submit a project each (donor 1, 2, 4 and 7)"
 NAMES=("Fernwick Tool Library" "Oakspire Choir" "Pebblemarsh Bike Co-op" "Marrow Lane Zine")
 DESCS=("A lending library for garden and repair tools. Invented project; demo payout address held by the Versura author." "A neighbourhood choir that rehearses in the old chapel. Invented project; demo payout address held by the Versura author." "Shared bikes and a repair stand for the marsh road. Invented project; demo payout address held by the Versura author." "A small zine that is never approved in this demo, to show a pending project. Invented project; demo payout address held by the Versura author.")
@@ -77,6 +87,11 @@ echo "==> 3. Two refusals, by simulation (nothing is sent): a pending project an
 out=$(sim demo-donor5 Donate 500000ugnot $RID 4); echo "  gift to the pending project 4: $(echo "$out" | grep -m1 'Data:')"
 out=$(sim demo-donor1 Donate 500000ugnot $RID 1); echo "  team 1 funding its own project 1: $(echo "$out" | grep -m1 'Data:')"
 echo "- Checked by simulation (nothing sent): a gift to pending project 4 and a team funding its own project are both refused." >> "$LOG"
+if [ "$EXTRAS" = 1 ]; then
+  echo "==> 3b. A sponsor (demo-donor6) locks two conditional bonuses while the round is open"
+  txp "CreateChallenge project 1: 0.5 GNOT if its final match reaches 2 GNOT (by demo-donor6)" "$PKG_CH" demo-donor6 CreateChallenge 500000ugnot $RID 1 2000000 || echo "  CHALLENGE 1 FAILED"
+  txp "CreateChallenge project 3: 0.5 GNOT if its final match reaches 1 GNOT (by demo-donor6)" "$PKG_CH" demo-donor6 CreateChallenge 500000ugnot $RID 3 1000000 || echo "  CHALLENGE 2 FAILED"
+fi
 echo "==> 4. Gifts. Teams back each other at full power; three outside wallets back project 3 and add no matching power"
 GIVES="2 1 500000
 4 1 500000
@@ -98,3 +113,12 @@ echo "$out" | grep -q "^OK!" || { echo "Finalize did not succeed; stopping"; exi
 out=$(call demo-donor5 Distribute "" $RID 25); echo "$out" | grep -E "OK!|GAS USED|HEIGHT|TX HASH|Data:"
 echo "- Distribute (called by demo-donor5; anyone may), height $(height_of "$out") tx \`$(hash_of "$out")\`" >> "$LOG"
 echo "Final state:"; q "$PKG.RoundJSON($RID)" | head -c 1200; echo
+if [ "$EXTRAS" = 1 ]; then
+  echo "==> 5. Anyone settles the two challenges (demo-donor5 calls it)"
+  n=$(q "$PKG_CH.ChallengeCount()" | grep -oE '[0-9]+' | head -1)
+  for id in $((n-1)) $n; do txp "Settle challenge $id" "$PKG_CH" demo-donor5 Settle "" $id || echo "  SETTLE $id FAILED"; done
+  echo "==> 6. The funded team (payout wallet of project 1) publishes two updates"
+  txp "PostUpdate planned (project 1, by its payout wallet)" "$PKG_UP" demo-payout1 PostUpdate "" $RID 1 "Open the tool library" planned "Demo update from the author. We plan to open the lending shelf on the first of the month. Invented project." "https://github.com/samuel025/versura" || echo "  UPDATE 1 FAILED"
+  txp "PostUpdate in-progress (project 1)" "$PKG_UP" demo-payout1 PostUpdate "" $RID 1 "Open the tool library" in-progress "Demo update from the author. Shelves are built and the first tools are catalogued. Invented project." "" || echo "  UPDATE 2 FAILED"
+  echo "Challenges:"; q "$PKG_CH.ChallengesJSON($RID)"; echo; echo "Updates for project 1:"; q "$PKG_UP.UpdatesJSON($RID,1)"; echo
+fi
