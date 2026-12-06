@@ -221,3 +221,19 @@ func versura_refund(id int) uint64 {
 	_, _, _, refund, _, _ := versura.RoundInfo(id)
 	return refund
 }
+
+// Another realm calling in is refused, so it cannot trigger gifts or rounds that no user funded.
+func TestRealmCallersAreRefused(cur realm, t *testing.T) {
+	setup(t, cur)
+	testing.SetRealm(testing.NewUserRealm(organizer))
+	id := newPartRound(10*g, 1, cur)
+	base := versura.AddProject(cross(cur), id, "Base", "", payC)
+	send(1 * g)
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/test/intruder"))
+	uassert.AbortsWithMessage(t, cur, "versura: only user calls (maketx call) are accepted", func() { versura.Donate(cross(cur), id, base) })
+	send(10 * g)
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/test/intruder"))
+	uassert.AbortsWithMessage(t, cur, "versura: only user calls (maketx call) are accepted", func() {
+		versura.CreateRound(cross(cur), "X", "", "", 300, 1, 2, 0, false, true, 0, false, 0)
+	})
+}
