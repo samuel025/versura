@@ -9,7 +9,7 @@ KEY="${KEY:-versura-dev}"
 NS="g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96"
 CHAIN="onyx-1"
 REMOTE="https://rpc.onyx.testnets.gno.land:443"
-GAS_WANTED="${GAS_WANTED:-100000000}"
+GAS_WANTED="${GAS_WANTED:-150000000}"
 GAS_FEE="${GAS_FEE:-300000ugnot}"
 LOG="deployments/onyx.md"
 
@@ -29,7 +29,10 @@ deploy() { # $1 = package path, $2 = directory
 
 [ -f "$LOG" ] || printf '# Deployments on Onyx (%s)\n\nDeployer: `%s`\n\n' "$CHAIN" "$NS" > "$LOG"
 echo "" >> "$LOG"; echo "## Deploy v4 $(date -u +%Y-%m-%dT%H:%MZ)" >> "$LOG"
-deploy "gno.land/r/$NS/versura/v4" r/versura_v4
+# Upload only the production files: the test files (large cross-check vectors) are not needed on-chain and cost gas and storage.
+STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
+cp r/versura_v4/gnomod.toml r/versura_v4/versura.gno r/versura_v4/render.gno "$STAGE/"
+deploy "gno.land/r/$NS/versura/v4" "$STAGE"
 unset PW
 echo
 echo "Done. Realm page: https://onyx.testnets.gno.land/r/$NS/versura/v4"

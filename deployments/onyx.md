@@ -264,3 +264,17 @@ Wallets other than the organizer are DEMO wallets held by the project author. No
 
 ## Note on the first two v3 allowlist demo rounds
 Rounds 1 and 2 on v3 were failed attempts: some demo wallets ran out of GNOT, so gifts did not land and nothing was matched (pools refunded in full). Round 3 is the demonstration round (all 7 gifts landed; verifier 13/13).
+
+## Funding for the v4 demo 2026-12-06T18:15Z (demo wallets, author-controlled)
+GNOT moved between the author's own demo wallets so the organizer can deploy v4 and open a demo round.
+- sent 10150399ugnot from demo-payout1 to organizer, height 1671604 tx `ekhgZEyYv8IlTKaX035APXwtYsSkmF/VbjMPGFH5fLM=`
+- sent 1716000ugnot from demo-payout2 to demo-donor1, height 1671606 tx `J8ZG6NDbG1tVLToGtQOks4XuN5haY+TfsPTbUVROSg0=`
+- sent 1914800ugnot from demo-payout2 to demo-donor2, height 1671608 tx `CFg4mFat0xdl6Oao2/seb1Gln9TR2wlMdxydkSNldCw=`
+- sent 1819400ugnot from demo-payout2 to demo-donor4, height 1671610 tx `hWmHhGnhr2vujIy6lWI6zwGkXIhBGSu9BwN6K+L/wfE=`
+- sent 1416400ugnot from demo-payout2 to demo-donor5, height 1671612 tx `3dnOml5sCzco4Y31bEvQek6s6GvraUypUzuSd6FUgl8=`
+- sent 1514800ugnot from demo-payout2 to demo-donor6, height 1671614 tx `rO5Odf2CNrwLkW+svjXuQTLdgRXsP14kHn4QhWAaMwo=`
+- sent 2013600ugnot from demo-payout2 to demo-donor7, height 1671616 tx `hRzKhksW5tbPwSxYSReT4ZixBUs7s0k358nGYRmSNek=`
+- sent 1166000ugnot from demo-payout2 to demo-donor8, height 1671618 tx `gqQVxORtlm6ggRI6oWhma86DnGfTW9ibsU2sjbfL6Qs=`
+- sent 1755300ugnot from demo-payout2 to demo-donor9, height 1671620 tx `mbKVP3AqI1Q7Bg1C6ggQpGa9Rcew7R38tHNF04cCfdQ=`
+
+## Deploy v4 2026-12-06T18:18Z
