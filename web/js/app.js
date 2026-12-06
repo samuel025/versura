@@ -11,6 +11,7 @@ import { rankProjects } from "./advisor.js";
 import { verifyRound } from "./verify.js";
 import { planRound } from "./plan.js";
 import { receiptText } from "./receipt.js";
+import { outcomeSummary } from "./summary.js";
 import { statusLabel, STATUSES, UPDATE_LIMITS, challengeState, validateChallenge, validateUpdate } from "./extras.js";
 import { SCENARIOS, sybilScenario, runScenario, POOL, whaleScenario, newcomersScenario } from "./lab.js";
 import { METHODS, compareMechanisms } from "./compare.js";
@@ -313,13 +314,28 @@ function roundView() {
         <p class="muted">Gifts from ${esc(fmtGnot(round.minDonation))} up to ${esc(fmtGnot(round.perDonorCap))} per person for each project${esc(cap)}.</p>${open ? `<p class="fine-left"><a class="link" href="#/submit/${round.id}">${round.openSubmissions ? "Add your project to this round →" : "Have a project? Submit it to this round →"}</a></p>` : ""}</div>
       <div class="round-stats">${stat("matching pool", esc(fmtGnot(round.pool)))}${stat("given so far", esc(fmtGnot(round.totalDonated)))}${stat("projects", round.projects.length)}</div>
     </div>
-    ${demoBanner(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${partBanner(round)}${allowlistBanner(round)}${action}${advisorPanel(round, open)}${organizerTools(round, open)}
+    ${demoBanner(round)}${outcomeCard(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${open ? partBanner(round) + allowlistBanner(round) : fold("How this round decides who counts", partBanner(round) + allowlistBanner(round), "rules")}${action}${advisorPanel(round, open)}${organizerTools(round, open)}
     ${ps.length ? `<div class="grid3">${ps.map((p) => projectCard(round, p, max, open)).join("")}</div>` : `<div class="empty">${emptyArt()}<p class="muted">No projects have been added yet.</p></div>`}
-    ${extrasSection(round)}
+    ${open ? extrasSection(round) : ""}
     <p class="fine-left" style="margin-top:20px">Estimated matches update as people give and are final only after the round is finalized. ${round.status !== "Open" ? `<a class="link" href="#/round/${round.id}/results">See the results →</a>` : ""}</p>
-    ${auditPanel()}
-    ${nameHelp()}
+    ${fold("Check this round: who gave to the same projects?", auditPanel(), "audit")}
+    ${open ? nameHelp() : ""}
   </main>`;
+}
+
+/* ---------- page structure helpers ---------- */
+/** A collapsed group for secondary material. Its open state survives re-renders. */
+function fold(title, inner, key) {
+  if (!inner || !inner.trim()) return "";
+  return `<details class="fold" data-fold="${key}" ${state.folds?.[key] ? "open" : ""}><summary>${esc(title)}</summary>${inner}</details>`;
+}
+document.addEventListener("toggle", (ev) => { const d = ev.target; if (d?.dataset?.fold) { state.folds = { ...(state.folds || {}), [d.dataset.fold]: d.open }; } }, true);
+/** What happened in a finished round, in plain words, with the way to the results. */
+function outcomeCard(round, onResults = false) {
+  const s = outcomeSummary(round); if (!s) return "";
+  return `<section class="outcome card-white"><h3>What happened</h3><p class="outcome-head">${esc(s.headline)}</p>
+    <ul>${s.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
+    ${onResults ? "" : `<a class="btn btn-primary" href="#/round/${round.id}/results">See the results, sponsor bonuses and project updates →</a>`}</section>`;
 }
 
 /* ---------- sponsor challenges and project updates (companion realms) ---------- */
@@ -377,9 +393,10 @@ function resultsView() {
     <div class="round-head"><div><span class="pill">${round.status === "Distributed" ? "Complete" : "Finalized"}</span><h1 class="h-md">Results: ${esc(round.name)}</h1>
       <p class="muted">Each project receives what it was given plus its share of the matching pool.</p></div>
       <div class="round-stats">${stat("paid to projects", esc(fmtGnot(totalPaid)))}${stat("returned to organizer", esc(fmtGnot(round.refund)))}</div></div>
-    ${demoBanner(round)}
+    ${demoBanner(round)}${outcomeCard(round, true)}
     <div class="toolbar"><button class="btn btn-ghost btn-sm" data-action="toggle-compare">${compare ? "Hide" : "Show"}: what if money alone decided?</button>
       <a class="btn btn-ghost btn-sm" href="#/verify/${round.id}">Verify this round</a><button class="btn btn-ghost btn-sm" data-action="share">Share this page</button></div>
+    <div class="legend res-legend"><span><i class="given"></i>Given by backers</span><span><i class="matched"></i>Matching</span><span class="muted small">Each row: given + matching = what the project receives</span></div>
     <div class="results">
       ${ps.map((p) => `
       <div class="res-row card-navy">
@@ -390,9 +407,8 @@ function resultsView() {
         ${compare ? `<div class="res-cmp">Money-only split would give <b>${esc(fmtGnot(propById.get(p.id)))}</b> (${p.match >= propById.get(p.id) ? "+" : "−"}${esc(fmtGnot(p.match >= propById.get(p.id) ? p.match - propById.get(p.id) : propById.get(p.id) - p.match))} difference)</div>` : ""}
       </div>`).join("")}
     </div>
-    <div class="legend"><span><i class="given"></i>Given by backers</span><span><i class="matched"></i>Matching</span></div>
     ${extrasSection(round)}
-    ${reportPanel()}${mechPanel()}${auditPanel()}
+    ${fold("More ways to check this round", reportPanel() + mechPanel() + auditPanel(), "more")}
     <div class="card-white check"><b>The books balance, to the last micro-GNOT.</b> Pool ${esc(fmtGnot(round.pool, { maxFrac: 6 }))} + gifts ${esc(fmtGnot(round.totalDonated, { maxFrac: 6 }))} = payouts ${esc(fmtGnot(totalPaid, { maxFrac: 6 }))} + returned ${esc(fmtGnot(round.refund, { maxFrac: 6 }))}.
       <a class="link" target="_blank" rel="noopener" href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}:round/${round.id}/results">Verify on-chain →</a> <a class="link" href="#/verify/${round.id}">Recompute it yourself →</a></div>
   </main>`;
