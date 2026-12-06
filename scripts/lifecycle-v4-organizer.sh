@@ -50,7 +50,7 @@ PY
 )
   [ "$h" -ge "$need" ] || { echo "demo-donor$n has $h ugnot but needs about $need. Run first: bash scripts/fund-v4-demo.sh"; exit 1; }
 done <<< "$NEEDS"
-read -r -s -p "Password for key '$KEY' (typed here only, not stored): " PW; echo
+if [ -z "${PW:-}" ]; then read -r -s -p "Password for key '$KEY' (typed here only, not stored): " PW; echo; fi
 run() { printf '%s\n' "$PW" | "$@" -insecure-password-stdin "$KEY" 2>&1 || true; }
 ok_or_die() { echo "$1" | grep -q "^OK!" || { echo "$1"; echo "FAILED (nothing further was sent)"; exit 1; }; }
 hash_of() { echo "$1" | awk '/^TX HASH:/{print $3}'; }; height_of() { echo "$1" | awk '/^HEIGHT:/{print $2}'; }

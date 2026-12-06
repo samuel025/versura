@@ -117,6 +117,6 @@ export async function qrender(path) {
 /** Every round, newest first (capped so the list page stays quick). */
 export async function getRounds(limit = 24) {
   const n = await roundCount(), ids = [];
-  for (let i = n; i >= 1 && ids.length < limit; i--) ids.push(i);
+  for (let i = n; i >= 1 && ids.length < limit; i--) if (!(CONFIG.hiddenRounds || []).includes(i)) ids.push(i);
   return Promise.all(ids.map((i) => getRound(i)));
 }
