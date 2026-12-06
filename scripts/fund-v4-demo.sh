@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 NS="g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96"; ORG="$NS"; CHAIN="onyx-1"
 REMOTE="https://rpc.onyx.testnets.gno.land:443"; RPC="https://rpc.onyx.testnets.gno.land"
 D="$HOME/.versura-demo"; PW="$(cat "$D/password")"; LOG="deployments/onyx.md"
-ORG_TARGET="${ORG_TARGET:-12000000}"
+ORG_TARGET="${ORG_TARGET:-9000000}"
 addr() { awk -v k="$1" '$1==k{print $2}' "$D/addresses.txt"; }
 bal() { python3 -I - "$RPC" "$1" <<'PY'
 import json, sys, base64, urllib.request
@@ -24,24 +24,21 @@ send() { # from to amount
   echo "- sent ${3}ugnot from $1 to $4, height $(echo "$out" | awk '/^HEIGHT:/{print $2}') tx \`$(echo "$out" | awk '/^TX HASH:/{print $3}')\`" >> "$LOG"
 }
 { echo ""; echo "## Funding for the v4 demo $(date -u +%Y-%m-%dT%H:%MZ) (demo wallets, author-controlled)"; echo "GNOT moved between the author's own demo wallets so the organizer can deploy v4 and open a demo round."; } >> "$LOG"
+# pick a demo payout wallet that can cover an amount (plus its own fee)
+source_for() { local need=$1 n; for n in 2 1 3 5 4 6; do local h; h=$(bal "$(addr demo-payout$n)"); [ "$h" -ge $((need + 300000)) ] && { echo "demo-payout$n"; return; }; done; echo ""; }
 have=$(bal "$ORG")
 if [ "$have" -lt "$ORG_TARGET" ]; then
-  need=$((ORG_TARGET - have)); echo "Organizer has $have, sending $need from demo-payout1"
-  send demo-payout1 "$ORG" "$need" organizer || { echo "FAILED"; exit 1; }
+  need=$((ORG_TARGET - have)); src=$(source_for "$need"); [ -n "$src" ] || { echo "No demo payout wallet can cover $need for the organizer; use the faucet."; exit 1; }
+  echo "Organizer has $have, sending $need from $src"
+  send "$src" "$ORG" "$need" organizer || { echo "FAILED"; exit 1; }
 else echo "Organizer already has enough ($have)"; fi
-# wallet target balances (ugnot): enough for a few transactions (fee 0.3 GNOT each) plus storage deposits and gifts
-TARGETS="1 2300000
-2 2300000
-4 2300000
-5 1800000
-6 1800000
-7 2300000
-8 1500000
-9 2000000
-10 2000000"
+. scripts/v4-demo-needs.sh
 while read -r n target; do
+  target=$((target + 300000)) # margin
   a=$(addr demo-donor$n); h=$(bal "$a")
   if [ "$h" -ge "$target" ]; then echo "donor $n has enough"; continue; fi
-  need=$((target - h)); send demo-payout2 "$a" "$need" "demo-donor$n" && echo "donor $n +$need" || echo "donor $n FAILED (see above)"
-done <<< "$TARGETS"
+  need=$((target - h)); src=$(source_for "$need")
+  [ -n "$src" ] || { echo "donor $n needs $need but no demo payout wallet can cover it; use the faucet or fund one"; continue; }
+  send "$src" "$a" "$need" "demo-donor$n" && echo "donor $n +$need (from $src)" || echo "donor $n FAILED (see above)"
+done <<< "$NEEDS"
 echo; echo "Done. Next: bash scripts/deploy-v4.sh (needs your key password), then bash scripts/lifecycle-v4-organizer.sh"

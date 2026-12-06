@@ -36,9 +36,10 @@ d = r.get("ResponseBase", r).get("Data"); c = json.loads(base64.b64decode(d))["B
 print(c.split("ugnot")[0] or 0)
 PY
 }
-for n in 1 2 4 5 6 7 8 9 10; do
-  h=$(bal "$(addr_of $n)"); [ "$h" -ge 1200000 ] || { echo "demo-donor$n has only $h ugnot. Fill the demo wallets first: bash scripts/fund-v4-demo.sh"; exit 1; }
-done
+. scripts/v4-demo-needs.sh
+while read -r n need; do
+  h=$(bal "$(addr_of $n)"); [ "$h" -ge "$need" ] || { echo "demo-donor$n has $h ugnot but needs about $need for its part. Fill the demo wallets first: bash scripts/fund-v4-demo.sh"; exit 1; }
+done <<< "$NEEDS"
 pinfo() { # project id -> "exists approved" / "exists pending" / "missing"
   q "$PKG.RoundJSON($RID)" | python3 -I -c "
 import sys, json

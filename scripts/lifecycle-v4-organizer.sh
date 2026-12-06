@@ -33,11 +33,23 @@ d = r.get("ResponseBase", r).get("Data"); c = json.loads(base64.b64decode(d))["B
 print(c.split("ugnot")[0] or 0)
 PY
 )
-NEED=$((POOL + 1500000))
+NEED=$((POOL + 2500000))
 if [ -n "$HAVE" ] && [ "$HAVE" -lt "$NEED" ]; then
   echo "The organizer has $((HAVE/1000)) milli-GNOT but needs about $((NEED/1000)) (pool + fees)."
   echo "Top it up first, for example:  bash scripts/fund-v4-demo.sh, then run this again."; exit 1
 fi
+# Do not create a round the demo wallets cannot finish: check what each of them needs first.
+. scripts/v4-demo-needs.sh
+while read -r n need; do
+  w=$(addr demo-donor$n); h=$(python3 -I - "$RPC" "$w" <<'PY'
+import json, sys, base64, urllib.request
+r = json.load(urllib.request.urlopen(sys.argv[1] + '/abci_query?path=%22auth%2Faccounts%2F' + sys.argv[2] + '%22', timeout=30))["result"]["response"]
+d = r.get("ResponseBase", r).get("Data"); c = json.loads(base64.b64decode(d))["BaseAccount"]["coins"] if d else ""
+print(c.split("ugnot")[0] or 0)
+PY
+)
+  [ "$h" -ge "$need" ] || { echo "demo-donor$n has $h ugnot but needs about $need. Run first: bash scripts/fund-v4-demo.sh"; exit 1; }
+done <<< "$NEEDS"
 read -r -s -p "Password for key '$KEY' (typed here only, not stored): " PW; echo
 run() { printf '%s\n' "$PW" | "$@" -insecure-password-stdin "$KEY" 2>&1 || true; }
 ok_or_die() { echo "$1" | grep -q "^OK!" || { echo "$1"; echo "FAILED (nothing further was sent)"; exit 1; }; }
@@ -54,6 +66,19 @@ PY
 )
 echo "Round will end at block $END (~$MINUTES minutes)."
 { echo ""; echo "## Participants-only demo round (short, v4) $(date -u +%Y-%m-%dT%H:%MZ)"; echo "Wallets other than the organizer are DEMO wallets held by the project author. Not organic usage."; } >> "$LOG"
+PREV=$(python3 - "$RPC" "$PKG" <<'PY'
+import json, sys, base64, urllib.request
+R, pkg = sys.argv[1], sys.argv[2]
+u = R + '/abci_query?path=%22vm%2Fqeval%22&data=0x' + (pkg + ".RoundCount()").encode().hex()
+r = json.load(urllib.request.urlopen(u, timeout=30))["result"]["response"]
+print("".join(c for c in base64.b64decode(r.get("ResponseBase", r)["Data"]).decode() if c.isdigit()) or 0)
+PY
+)
+if [ "${PREV:-0}" -ge 1 ]; then
+  echo "==> Claim the refund of the previous round ($PREV), if it has one"
+  out=$(run gnokey maketx call -pkgpath "$PKG" -func RefundRemainder -args "$PREV" -gas-fee "$FEE" -gas-wanted "$GAS" -broadcast -chainid "$CHAIN" -remote "$REMOTE")
+  if echo "$out" | grep -q "^OK!"; then echo "  claimed"; echo "- RefundRemainder v4 round $PREV height $(height_of "$out") tx \`$(hash_of "$out")\`" >> "$LOG"; else echo "  nothing to claim"; fi
+fi
 echo "==> CreateRound"
 out=$(run gnokey maketx call -pkgpath "$PKG" -func CreateRound \
   -args "Participants-only demo (short round)" \
