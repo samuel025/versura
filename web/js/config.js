@@ -6,6 +6,8 @@ export const CONFIG = {
   chainId: "onyx-1",
   rpc: "https://rpc.onyx.testnets.gno.land",
   realm: "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4",
+  updatesRealm: "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/updates",
+  challengesRealm: "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/challenges",
   hiddenRounds: [1, 3], // failed demo attempts on v4 (wallets ran short; nothing was matched): kept on chain and in deployments/onyx.md, left out of the Rounds list
   showcase: 4, // the finished, verified demo round the home page and docs point at
   explorer: "https://onyx.testnets.gno.land",

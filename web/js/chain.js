@@ -1,6 +1,7 @@
 // Read-only access to the realm over the node's RPC. No backend, no database:
 // every number on screen is read from chain state.
 import { CONFIG } from "./config.js";
+import { parseChallenges, parseUpdates } from "./extras.js";
 
 async function rpc(path) {
   const res = await fetch(CONFIG.rpc + path, { headers: { accept: "application/json" } });
@@ -119,4 +120,13 @@ export async function getRounds(limit = 24) {
   const n = await roundCount(), ids = [];
   for (let i = n; i >= 1 && ids.length < limit; i--) if (!(CONFIG.hiddenRounds || []).includes(i)) ids.push(i);
   return Promise.all(ids.map((i) => getRound(i)));
+}
+
+/** Sponsor challenges on a round (companion realm). Returns [] if the realm has none or cannot be read. */
+export async function getChallenges(roundId) {
+  try { return parseChallenges(parseGno(await qeval(CONFIG.challengesRealm, `ChallengesJSON(${Number(roundId)})`))); } catch { return []; }
+}
+/** A project's published updates (companion realm), oldest first. Returns [] if none or unreadable. */
+export async function getUpdates(roundId, projectId) {
+  try { return parseUpdates(parseGno(await qeval(CONFIG.updatesRealm, `UpdatesJSON(${Number(roundId)},${Number(projectId)})`))); } catch { return []; }
 }

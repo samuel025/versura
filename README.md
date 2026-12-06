@@ -70,6 +70,13 @@ For hackathons and peer funding. The organizer can name up to five **co-curators
 - Rounds 1 and 3 on v4 were failed attempts (demo wallets ran out of GNOT for fees and storage deposits, so approvals or gifts did not land); they are kept on chain, left out of the app's Rounds list, and noted in `deployments/onyx.md`. Round 2 is an earlier clean run of the same demo.
 - Cross-check: 60 random whole rounds are settled by the JavaScript engine and must match the realm exactly (`node scripts/gen-round-vectors.mjs --check`).
 
+## Project updates and sponsor challenges (companion realms)
+Two small realms that read the v4 realm and sit beside it. Both are shown on a round's page in the app.
+- **Project updates** (`…/versura/updates`, source `r/versura_updates`): after a round is paid out, a funded project's payout address can publish milestones and progress (status, text, optional https link; at most 50 per project). They are the team's own statements and are labelled **not independently verified**. A project description cannot pose as the payout address (tested).
+- **Sponsor challenges** (`…/versura/challenges`, source `r/versura_challenges`): a sponsor locks a bonus behind one project before the round is finalized. After the payout anyone can settle it: the bonus goes to the project's payout address if its final match reached the threshold, otherwise back to the sponsor in full. The final match already reflects the round's weights and approvals. Nothing else can move the bonus.
+- Proof on-chain: round 4 (see above). The challenge on Fernwick Tool Library (threshold 2 GNOT, match 2.5) paid its bonus to the project; the one on a project backed only by outside wallets was refunded. Both realms are mutation-checked (8 and 12 guard mutations all caught); see `docs/threat-model.md` style notes in the test files.
+- Deploy: `bash scripts/deploy-extras.sh`. Settle from the command line: `bash scripts/settle-challenges.sh <round>`.
+
 ## Round lifecycle
 
 1. **`CreateRound`** (anyone with a registered name, sends the pool): name, description, optional https link, end block, min donation, per-donor cap, optional max match share.

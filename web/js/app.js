@@ -1,5 +1,5 @@
 import { CONFIG, COSTS } from "./config.js";
-import { roundCount, getRound, getTip, donorTotal, hasName, donorWeight, isCurator, qrender, getRounds } from "./chain.js";
+import { getChallenges, getUpdates, roundCount, getRound, getTip, donorTotal, hasName, donorWeight, isCurator, qrender, getRounds } from "./chain.js";
 import { hasWallet, connect, disconnect, onAccount, getAddress, callRealm, explain } from "./wallet.js";
 import {
   fmtGnot, parseGnot, allocate, excess, proportional, projectScore,
@@ -11,6 +11,7 @@ import { rankProjects } from "./advisor.js";
 import { verifyRound } from "./verify.js";
 import { planRound } from "./plan.js";
 import { receiptText } from "./receipt.js";
+import { statusLabel, STATUSES, UPDATE_LIMITS, challengeState, validateChallenge, validateUpdate } from "./extras.js";
 import { SCENARIOS, sybilScenario, runScenario, POOL, whaleScenario, newcomersScenario } from "./lab.js";
 import { METHODS, compareMechanisms } from "./compare.js";
 import { impactReport, reportText } from "./report.js";
@@ -37,7 +38,10 @@ async function loadRound(id) {
   const [tip, count] = await Promise.all([getTip(), roundCount()]);
   if (!id) id = count;
   if (!id || id < 1) return { round: null, tip, count };
-  return { round: await getRound(id), tip, count };
+  const round = await getRound(id);
+  const [challenges, ...ups] = await Promise.all([getChallenges(id), ...round.projects.map((p) => (round.status === "Distributed" && p.donations > 0n ? getUpdates(id, p.id) : Promise.resolve([])))]);
+  round.challenges = challenges; round.projects.forEach((p, i) => { p.updates = ups[i]; });
+  return { round, tip, count };
 }
 
 function sorted(round) {
@@ -311,10 +315,43 @@ function roundView() {
     </div>
     ${demoBanner(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${partBanner(round)}${allowlistBanner(round)}${action}${advisorPanel(round, open)}${organizerTools(round, open)}
     ${ps.length ? `<div class="grid3">${ps.map((p) => projectCard(round, p, max, open)).join("")}</div>` : `<div class="empty">${emptyArt()}<p class="muted">No projects have been added yet.</p></div>`}
+    ${extrasSection(round)}
     <p class="fine-left" style="margin-top:20px">Estimated matches update as people give and are final only after the round is finalized. ${round.status !== "Open" ? `<a class="link" href="#/round/${round.id}/results">See the results →</a>` : ""}</p>
     ${auditPanel()}
     ${nameHelp()}
   </main>`;
+}
+
+/* ---------- sponsor challenges and project updates (companion realms) ---------- */
+function extrasSection(round) {
+  if (CONFIG.sample) return "";
+  const byId = new Map(round.projects.map((p) => [p.id, p]));
+  const ch = round.challenges || [];
+  const me = state.me, done = round.status === "Distributed";
+  const rows = ch.map((c) => { const p = byId.get(c.project);
+    return `<li><b>${esc(fmtGnot(c.bonus))}</b> for <b>${esc(p?.name ?? "Project " + c.project)}</b> if its final match reaches ${esc(fmtGnot(c.minMatch))}. <span class="tag">${esc(challengeState(c, p?.match ?? 0n, round.status))}</span>${done && !c.settled ? ` <button class="btn btn-ghost btn-sm" data-action="settle" data-id="${c.id}">Settle</button>` : ""}</li>`; }).join("");
+  const approved = round.projects.filter((p) => p.approved);
+  const sponsor = round.status === "Open" && approved.length ? `<form class="inline-form" data-form="sponsor" style="margin-top:12px">
+      <select class="input" name="project" aria-label="Project">${approved.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>
+      <input class="input" name="bonus" inputmode="decimal" value="1" aria-label="Bonus in GNOT" style="max-width:90px"><span class="muted small">GNOT bonus if its match reaches</span>
+      <input class="input" name="minMatch" inputmode="decimal" value="2" aria-label="Match threshold in GNOT" style="max-width:90px"><span class="muted small">GNOT</span>
+      <button class="btn btn-primary btn-sm" ${me ? "" : 'data-action="connect" type="button"'}>${me ? "Sponsor this project" : "Connect wallet"}</button></form>` : "";
+  const chBlock = rows || sponsor ? `<section class="card-white extras"><h3>Sponsor challenges</h3>
+    <p class="muted small">A sponsor locks a bonus behind one project. After the round is paid out, anyone can settle it: the bonus goes to the project if its final match reached the threshold, and otherwise comes back to the sponsor in full. The match already counts backers by this round’s rules, so it is not a head count. Nothing can move the bonus any other way.</p>
+    ${rows ? `<ul class="plain-list">${rows}</ul>` : `<p class="muted small">No challenges yet.</p>`}${sponsor}</section>` : "";
+  const withUpdates = round.projects.filter((p) => (p.updates || []).length);
+  const mine = done && me ? round.projects.filter((p) => p.donations > 0n && p.payout === me) : [];
+  const post = mine.length ? `<form class="update-form" data-form="post-update"><h4>Post an update as ${esc(mine.length === 1 ? mine[0].name : "your project")}</h4>
+      ${mine.length > 1 ? `<select class="input" name="project">${mine.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>` : `<input type="hidden" name="project" value="${mine[0].id}">`}
+      <input class="input" name="milestone" maxlength="${UPDATE_LIMITS.milestone}" placeholder="Milestone (optional for a note)" aria-label="Milestone">
+      <select class="input" name="status" aria-label="Status">${STATUSES.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select>
+      <textarea class="input" name="text" maxlength="${UPDATE_LIMITS.text}" rows="3" placeholder="What happened, or what is planned" aria-label="Update text" required></textarea>
+      <input class="input" name="link" maxlength="${UPDATE_LIMITS.link}" placeholder="https:// link to evidence (optional)" aria-label="Evidence link">
+      <button class="btn btn-primary btn-sm">Publish update</button></form>` : "";
+  const upBlock = withUpdates.length || post ? `<section class="card-white extras"><h3>Updates from funded projects</h3>
+    <p class="muted small">Published by each project’s payout address after the payout. <b>Not independently verified:</b> an update shows what the team said, not that the work was done. Judge the evidence links yourself.</p>
+    ${withUpdates.map((p) => `<div class="upd-proj"><h4>${esc(p.name)}</h4>${p.updates.map((u) => `<div class="upd"><span class="tag">${esc(statusLabel(u.status))}</span> <span class="muted small">block ${u.height}</span>${u.milestone ? ` <b>${esc(u.milestone)}</b>` : ""}<p>${esc(u.text)}</p>${u.link ? `<a class="link small" href="${esc(u.link)}" target="_blank" rel="noopener noreferrer">Evidence →</a>` : ""}</div>`).join("")}</div>`).join("")}${post}</section>` : "";
+  return chBlock + upBlock;
 }
 
 function nameHelp() {
@@ -354,6 +391,7 @@ function resultsView() {
       </div>`).join("")}
     </div>
     <div class="legend"><span><i class="given"></i>Given by backers</span><span><i class="matched"></i>Matching</span></div>
+    ${extrasSection(round)}
     ${reportPanel()}${mechPanel()}${auditPanel()}
     <div class="card-white check"><b>The books balance, to the last micro-GNOT.</b> Pool ${esc(fmtGnot(round.pool, { maxFrac: 6 }))} + gifts ${esc(fmtGnot(round.totalDonated, { maxFrac: 6 }))} = payouts ${esc(fmtGnot(totalPaid, { maxFrac: 6 }))} + returned ${esc(fmtGnot(round.refund, { maxFrac: 6 }))}.
       <a class="link" target="_blank" rel="noopener" href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}:round/${round.id}/results">Verify on-chain →</a> <a class="link" href="#/verify/${round.id}">Recompute it yourself →</a></div>
@@ -965,6 +1003,10 @@ function prepareSubmission() {
   render();
   if (v.ok) $("#sub-out")?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
+async function settleChallenge(id) {
+  if (!state.me) { try { await connect(); } catch (e) { toast(e.message); } return; }
+  try { await callRealm("Settle", [Number(id)], "", CONFIG.challengesRealm); toast("Settled."); setTimeout(() => refresh(true), 1500); } catch (e) { toast(explain(e.message)); }
+}
 async function approveProject(pid) {
   const round = state.round; if (!round) return;
   if (!state.me) { try { await connect(); } catch (e) { toast(e.message); } return; }
@@ -1154,6 +1196,7 @@ document.addEventListener("click", async (ev) => {
   else if (a === "audit") runAudit();
   else if (a === "verify") runVerify();
   else if (a === "approve") approveProject(el.dataset.project);
+  else if (a === "settle") settleChallenge(el.dataset.id);
   else if (a === "mech") runMech();
   else if (a === "report") runReport();
   else if (a === "report-copy") copyReport();
@@ -1217,6 +1260,12 @@ async function handleForms(form) {
     } else if (kind === "topup") {
       const amt = parseGnot(v("amount")); if (amt == null || amt <= 0n) return toast("Enter an amount like 5.");
       await callRealm("TopUpPool", [state.round.id], `${amt}ugnot`); toast("Added to the pool. Thank you!"); setTimeout(() => refresh(true), 1500);
+    } else if (kind === "sponsor") {
+      const sv = validateChallenge({ projectId: v("project"), bonus: v("bonus"), minMatch: v("minMatch") }, state.round); if (!sv.ok) return toast(sv.error);
+      await callRealm("CreateChallenge", sv.args, sv.send, CONFIG.challengesRealm); toast("Challenge created. The bonus is locked until the round is paid out."); setTimeout(() => refresh(true), 1500);
+    } else if (kind === "post-update") {
+      const uv = validateUpdate({ milestone: v("milestone"), status: v("status"), text: v("text"), link: v("link") }); if (!uv.ok) return toast(uv.error);
+      const c = uv.clean; await callRealm("PostUpdate", [state.round.id, Number(v("project")), c.milestone, c.status, c.text, c.link], "", CONFIG.updatesRealm); toast("Update published."); form.reset(); setTimeout(() => refresh(true), 1500);
     } else if (kind === "add-curator") {
       const c = v("curator"); if (!/^g1[a-z0-9]{38}$/.test(c)) return toast("The address should start with g1 and be 40 characters.");
       await callRealm("AddCurator", [state.round.id, c]); toast("Co-curator added."); form.reset(); setTimeout(() => refresh(true), 1500);
