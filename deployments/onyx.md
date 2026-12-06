@@ -311,3 +311,6 @@ Wallets other than the organizer are DEMO wallets held by the project author. No
 - demo-donor8 gave 250000ugnot to project 3, height 1671828 tx `hoxcUKyS4fFfMxEWcfGxnHk86cgVcYgpw+ie2nfS2zQ=`
 - Finalize (called by demo-donor6; anyone may), height 1671900 tx `ZeZAQF27uuiEe2/Uq37J8BnitltzgF19risARVoMVys=`
 - Distribute (called by demo-donor5; anyone may), height 1671902 tx `BH1ojgyJ1vuramXasJ8lTuWzmHJuebsfCnfMD+QxHho=`
+
+## Note on v4 round 1
+Round 1 on v4 ran, but two gifts (demo-donor4 to projects 1 and 2) failed on insufficient coins for the storage deposit, so no project had two backers and nothing was matched (pool refundable in full). What it did show on-chain: four submissions, six approvals by two co-curators, one project left pending, and the verifier passes 13 of 13. A second run with larger wallet budgets follows.
