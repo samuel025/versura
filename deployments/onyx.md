@@ -356,3 +356,25 @@ Wallets other than the organizer are DEMO wallets held by the project author. No
 - demo-donor8 gave 250000ugnot to project 3, height 1672022 tx `5uzJWbp8mlHS5J15zr2Bk9ZLLYZTL1xVbYaFMk0txu4=`
 - Finalize (called by demo-donor6; anyone may), height 1672135 tx `VMAZlZr0RBHbR6FBhzYJiGqHy2Hg+y8EPB0GgFEjE6o=`
 - Distribute (called by demo-donor5; anyone may), height 1672136 tx `15tjJbk+LS3Wcnx25ZSyumT6ALACSiix3O2NJvae4IY=`
+
+## Deploy companion realms (updates, challenges) 2026-12-06T19:15Z
+- `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/updates`
+  - block height: 1672575
+  - gas used: 11922009
+  - tx hash: `Uv6xkzuiQEtFxpDieeERFibmYy1jn9jL7vvXE5BkIhs=`
+- `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/challenges`
+  - block height: 1672577
+  - gas used: 13412511
+  - tx hash: `CcUs2zvEZbhaUjJ7CujTNp13w+WxFCiEWgJC+GqznKo=`
+
+## Funding for the v4 demo 2026-12-06T19:17Z (demo wallets, author-controlled)
+GNOT moved between the author's own demo wallets so the organizer can deploy v4 and open a demo round.
+- sent 5873800ugnot from demo-payout3 to organizer, height 1672602 tx `MTR2skVXKANtPR1/Flo3d9WqPBeY0z4sFiiXK81kPlM=`
+- sent 2138500ugnot from demo-payout2 to demo-donor1, height 1672604 tx `2cB862oaxmSKw8rBwT3H5HPOSdcsFVBfLKmOQsKY+qw=`
+- sent 2135500ugnot from demo-payout1 to demo-donor2, height 1672607 tx `GZoLFc3oiz9wA3TwTVFoRzHAGzrulwlFpd/cBSHz0BA=`
+- sent 3441500ugnot from demo-payout5 to demo-donor4, height 1672610 tx `rMus9k2yYCkidBKm4qOzW/NG2FWG1jGJMWJUGLfO4iM=`
+- sent 1614600ugnot from demo-payout2 to demo-donor5, height 1672612 tx `PuwqCbJVLU9SE5w53AbukAjphXx47VWEh/CHIeSxYyE=`
+- sent 1023800ugnot from demo-payout1 to demo-donor7, height 1672617 tx `1Fzx9n+IRkZb+X5VVYc3jLmje8EhuQL7rmeC5vIFY7g=`
+- sent 1164800ugnot from demo-payout3 to demo-donor8, height 1672619 tx `YV4zHuSrQwxp8lbIDe6rJtiw5dgnq0Sgla0BO/xu3hQ=`
+- sent 1219200ugnot from demo-payout3 to demo-donor9, height 1672622 tx `RaaMBAY+4QGm4rk5ss/SBOnAeTZqvbRRS29mQz1+kuE=`
+- sent 1694500ugnot from demo-payout4 to demo-donor10, height 1672625 tx `GBAFay6mEhKa20pF1Q7hXb48VOIpBuJDGL/2DPKjOX0=`

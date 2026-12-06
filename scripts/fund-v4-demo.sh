@@ -25,7 +25,7 @@ send() { # from to amount
 }
 { echo ""; echo "## Funding for the v4 demo $(date -u +%Y-%m-%dT%H:%MZ) (demo wallets, author-controlled)"; echo "GNOT moved between the author's own demo wallets so the organizer can deploy v4 and open a demo round."; } >> "$LOG"
 # pick a demo payout wallet that can cover an amount (plus its own fee)
-source_for() { local need=$1 n; for n in 2 1 3 5 4 6; do local h; h=$(bal "$(addr demo-payout$n)"); [ "$h" -ge $((need + 300000)) ] && { echo "demo-payout$n"; return; }; done; echo ""; }
+source_for() { local need=$1 n; for n in 2 1 3 5 4 6; do local h; h=$(bal "$(addr demo-payout$n)"); [ "$h" -ge $((need + 50000)) ] && { echo "demo-payout$n"; return; }; done; echo ""; }
 have=$(bal "$ORG")
 if [ "$have" -lt "$ORG_TARGET" ]; then
   need=$((ORG_TARGET - have)); src=$(source_for "$need"); [ -n "$src" ] || { echo "No demo payout wallet can cover $need for the organizer; use the faucet."; exit 1; }
@@ -34,7 +34,7 @@ if [ "$have" -lt "$ORG_TARGET" ]; then
 else echo "Organizer already has enough ($have)"; fi
 . scripts/v4-demo-needs.sh
 while read -r n target; do
-  target=$((target + 300000)) # margin
+  target=$((target + 100000)) # margin
   a=$(addr demo-donor$n); h=$(bal "$a")
   if [ "$h" -ge "$target" ]; then echo "donor $n has enough"; continue; fi
   need=$((target - h)); src=$(source_for "$need")
