@@ -5,8 +5,8 @@
 Built in Gno, deployed on the Onyx testnet (`onyx-1`) for the Gnome Tavern hackathon.
 
 - **Try it:** https://versura-web.vercel.app
-- **Demo round (on-chain page):** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4:round/2
-- **A finished round, paid out on-chain:** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4:round/2/results (Finalize and Distribute transactions are in [`deployments/onyx.md`](deployments/onyx.md))
+- **Demo round (on-chain page):** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4:round/4
+- **A finished round, paid out on-chain:** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4:round/4/results (Finalize and Distribute transactions are in [`deployments/onyx.md`](deployments/onyx.md))
 - **Realm (current, v4):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4` (participants-only rounds with project approval and co-curators, plus everything in v3 and v2)
 - **Realm v3 (kept):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v3` (organizer allowlist; round 3 is the allowlist demo)
 - **Realm v2 (kept):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v2` with a finished demo round
@@ -57,7 +57,7 @@ For each project, take the square root of every donor's total gift, add those up
 
 An organizer can list trusted wallets when creating a round and choose what unlisted wallets are worth: 100% (no allowlist, the default), 25%, or 0%. Each donor's weight is frozen at their first gift. The weight scales a backer's term in the quadratic sum (and their plain-money term by the weight squared), so fake wallets stop buying matching power while real gifts still reach projects in full. The math is the pure package [`p/versura/qfw`](p/versura/qfw), tested against 594 cross-checked vectors (`node scripts/gen-qfw-vectors.mjs --check`).
 
-- Proof it works on-chain: round 3 on v3 ([results](https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4:round/2/results)). Two listed backers earned a 2.07 GNOT match; three unlisted wallets backing another project earned none. The independent verifier recomputes it: 13 of 13 checks.
+- Proof it works on-chain: round 3 on v3 ([results](https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4:round/4/results)). Two listed backers earned a 2.07 GNOT match; three unlisted wallets backing another project earned none. The independent verifier recomputes it: 13 of 13 checks.
 - Honest limits: an allowlist moves trust to the organizer, so it is only as good as the list. It does not stop collusion between real listed friends, and honest unlisted newcomers lose matching power. The Fairness Lab quantifies both.
 - Demo rounds 1 and 2 on v3 were failed attempts (demo wallets ran out of GNOT); they are kept on-chain and noted in `deployments/onyx.md`.
 
@@ -65,9 +65,9 @@ An organizer can list trusted wallets when creating a round and choose what unli
 
 For hackathons and peer funding. The organizer can name up to five **co-curators** and choose how many approvals (1 to 6) a submitted project needs. Teams submit a project; it is pending until it has enough approvals, then it can receive gifts and its team counts fully for matching. A team cannot fund its own project, cannot give until its own project is approved, and cannot give before submitting. Everyone else counts at the round's "unlisted" setting (0% makes it strict). Nobody can approve their own project or approve twice, and curators are fixed once the first gift is made.
 
-- Proof on-chain: round 2 on v4 ([results](https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4:round/2/results)). Four invented teams submitted, two co-curators approved three, and one project stayed pending. Two approved teams backing each of two projects earned 2.5 GNOT apiece; a project backed only by three outside wallets earned none. A gift to the pending project and a team funding its own project were refused. Verifier: 13 of 13.
+- Proof on-chain: round 4 on v4 ([results](https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4:round/4/results)). Four invented teams submitted, two co-curators approved three, and one project stayed pending. Two approved teams backing each of two projects earned 2.5 GNOT apiece; a project backed only by two outside wallets earned none. A gift to the pending project and a team funding its own project were refused. A sponsor locked two conditional bonuses: the one on a project whose match reached its threshold was paid to that project, the other was refunded in full. The funded team then posted two project updates. Verifier: 13 of 13. (One planned gift from the sponsor wallet failed for lack of GNOT; it is noted in `deployments/onyx.md`.)
 - Honest limits: approvers are trusted people, collusion between real teams is not stopped, and the approvals are only as good as the curators. See [`docs/threat-model.md`](docs/threat-model.md).
-- Round 1 on v4 was a failed attempt (two gifts ran out of GNOT for storage deposits); it is kept and noted in `deployments/onyx.md`.
+- Rounds 1 and 3 on v4 were failed attempts (demo wallets ran out of GNOT for fees and storage deposits, so approvals or gifts did not land); they are kept on chain, left out of the app's Rounds list, and noted in `deployments/onyx.md`. Round 2 is an earlier clean run of the same demo.
 - Cross-check: 60 random whole rounds are settled by the JavaScript engine and must match the realm exactly (`node scripts/gen-round-vectors.mjs --check`).
 
 ## Round lifecycle
@@ -95,7 +95,7 @@ Every round has a **Verify** page (`#/verify/<id>`) that reads each project's do
 The same checks run from the command line against the public RPC, without our website:
 
 ```
-node scripts/verify.mjs 2 --replay   # round 2 on v4, the participants-only demo round: 13 of 13 checks pass
+node scripts/verify.mjs 4 --replay   # round 4 on v4, the participants-only demo round: 13 of 13 checks pass
 ```
 
 Add `--replay` to print every donor's term, each project's S, D, excess and the final split, step by step (the Verify page shows the same replay under the checks, with each project expandable). It exits 1 on a mismatch. A pass means the numbers are consistent with the published rules. It does not prove donors are different people (see the limits above). The checks are tested against tampered rounds (changed match, score, refund, cap violations) in `web/test/verify.test.mjs`.

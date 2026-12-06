@@ -467,3 +467,10 @@ GNOT moved between the author's own demo wallets so the organizer can deploy v4 
 - demo-donor8 gave 250000ugnot to project 3, height 1673252 tx `dWxUMkSvJZjg+Q63Npb3eImzl54b3jPf8i9RZdVHP34=`
 - Finalize (called by demo-donor6; anyone may), height 1673273 tx `kX4ILERVTj10EAFb8YL4V5sE/IeWUKgZBMPcpjdzbFY=`
 - Distribute (called by demo-donor5; anyone may), height 1673274 tx `+WkERHMAUxX3PkDvkZH/s9m0jwJzwqs0nnnY4Tx4B30=`
+- PostUpdate planned (project 1, by its payout wallet), height 1673291 tx `l67SocQkKc8zcMtwAa5HE4zdJvt4j/YrJJZXIC9wEAo=`
+- PostUpdate in-progress (project 1), height 1673293 tx `YbidL72AAYkH1GozPqoeIicwa8kHFYRvxaxI8d+T1fg=`
+- Settle challenge 3 (round 4), height 1673306 tx `yKoffzw2nR8scCgEPwnYvrbrxeHHVmVIl+GlxtClhZk=`
+- Settle challenge 4 (round 4), height 1673307 tx `ghb+Oidb+mwO++DGhNHC0O/ha2ZifD6KXA1r+c6fEs8=`
+
+## Note on v4 rounds 3 and 4 (2026-12-06)
+Round 3 failed: project 3's second approval and four gifts did not land because a co-curator wallet ran out of GNOT. Round 4 is the clean run with the companion realms: verifier 13/13; projects 1 and 2 earned 2.5 GNOT each, project 3 (two outside wallets) earned 0, project 4 stayed pending. One planned gift from demo-donor6 (sponsor wallet) failed for lack of GNOT. Challenge 3 (project 1, threshold met) paid its bonus to the project; challenge 4 (project 3, threshold missed) was refunded to the sponsor. Settlement was done by demo-payout1 because the first settler wallet could not pay the fee.
