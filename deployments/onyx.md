@@ -474,3 +474,19 @@ GNOT moved between the author's own demo wallets so the organizer can deploy v4 
 
 ## Note on v4 rounds 3 and 4 (2026-12-06)
 Round 3 failed: project 3's second approval and four gifts did not land because a co-curator wallet ran out of GNOT. Round 4 is the clean run with the companion realms: verifier 13/13; projects 1 and 2 earned 2.5 GNOT each, project 3 (two outside wallets) earned 0, project 4 stayed pending. One planned gift from demo-donor6 (sponsor wallet) failed for lack of GNOT. Challenge 3 (project 1, threshold met) paid its bonus to the project; challenge 4 (project 3, threshold missed) was refunded to the sponsor. Settlement was done by demo-payout1 because the first settler wallet could not pay the fee.
+
+## Deploy v5 and companions 2026-12-07T21:26Z
+- `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v5`
+  - block height: 1697789
+  - gas used: 66016174
+  - tx hash: `vIFXyYcKRXUT1XecFbIznN+oX0Qg47OvwccCc1aGpUM=`
+- `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/updates/v2`
+  - block height: 1697790
+  - gas used: 11155900
+  - tx hash: `HAvzJdIRmMYYkbY0iYZdryaBvENMpi7YTEVVaufd3O8=`
+- `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/challenges/v2`
+  - block height: 1697792
+  - gas used: 12959267
+  - tx hash: `nTqJ/mPsvQ3X6k+GnuWfUV0X0dRc+tDBgahE/gDTUeY=`
+
+Checked after the deploy (2026-12-07): `v5` and `challenges/v2` answer queries and their on-chain source is identical to the repository. `updates/v2` does **not**: its transaction (height 1697790) is recorded as successful, but the RPC reports the package as not available and the explorer returns 404. Cause unknown.

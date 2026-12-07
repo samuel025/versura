@@ -17,6 +17,7 @@ deploy() { # $1 = package path, $2 = directory
 echo "" >> "$LOG"; echo "## Deploy v5 and companions $(date -u +%Y-%m-%dT%H:%MZ)" >> "$LOG"
 for spec in "versura_v5:versura/v5:versura.gno render.gno" "versura_updates_v2:versura/updates/v2:updates.gno" "versura_challenges_v2:versura/challenges/v2:challenges.gno"; do
   IFS=: read -r dir path files <<< "$spec"
+  [ -z "${ONLY:-}" ] || [ "$ONLY" = "$path" ] || continue   # ONLY=versura/updates/v2 redeploys one realm
   STAGE="$(mktemp -d)"; cp "r/$dir/gnomod.toml" "$STAGE/"; for f in $files; do cp "r/$dir/$f" "$STAGE/"; done
   deploy "gno.land/r/$NS/$path" "$STAGE"; rm -rf "$STAGE"
 done
