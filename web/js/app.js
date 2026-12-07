@@ -175,7 +175,7 @@ function liveCard(round, tip) {
   const ph = phase(round, tip), list = sorted(round).slice(0, 3), max = list[0]?.est ?? 0n;
   return `
   <div class="live-card" aria-label="Live round">
-    <div class="live-top"><span class="pill pill-live"><i></i>${esc(ph.key === "open" ? "Live" : ph.key === "done" ? "Complete" : "Round")}</span><span class="muted small">${esc(round.name)}</span></div>
+    <div class="live-top"><span class="pill pill-live"><i></i>${esc(ph.key === "open" ? "Live" : ph.key === "done" ? "Finished" : "Round")}</span><span class="muted small">${esc(round.name)}</span></div>
     <div class="live-label">Shared pool</div>
     <div class="live-num">${esc(fmtGnot(round.pool, { unit: false }))}<small> GNOT</small></div>
     <div class="live-sub">${esc(ph.label)}</div>

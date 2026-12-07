@@ -306,3 +306,4 @@ select.input { appearance: auto; }
 .start-steps li.now > b { background: var(--sky); color: #fff; } .start-steps li.done > b { background: #1f8f5f; color: #fff; }
 .start-steps li span { font-weight: 700; color: var(--harbor); line-height: 28px; } .start-steps li p { margin: 4px 0 8px; }
 .advanced { margin: 6px 0 16px; } .advanced > summary { cursor: pointer; font-weight: 700; color: var(--harbor); padding: 8px 0; }
+.tool + .grid3 { margin-top: 22px; }
