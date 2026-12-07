@@ -21,6 +21,7 @@ export function parseUpdates(json) {
 export function challengeState(c, match, roundStatus) {
   if (c.settled) return c.met ? "Paid to the project" : "Refunded to the sponsor";
   if (roundStatus === "Distributed") return match >= c.minMatch ? "Met. Waiting for someone to settle it" : "Not met. Waiting for someone to settle it";
+  if (roundStatus === "Cancelled") return "Round cancelled. Settle to refund the sponsor";
   if (roundStatus === "Finalized") return "Waiting for the payout";
   return "Open: decided when the round is paid out";
 }

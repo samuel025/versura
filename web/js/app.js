@@ -369,7 +369,7 @@ function extrasSection(round) {
   if (CONFIG.sample) return "";
   const byId = new Map(round.projects.map((p) => [p.id, p]));
   const ch = round.challenges || [];
-  const me = state.me, done = round.status === "Distributed";
+  const me = state.me, done = round.status === "Distributed" || round.status === "Cancelled"; // a cancelled round refunds the sponsor
   const rows = ch.map((c) => { const p = byId.get(c.project);
     return `<li><b>${esc(fmtGnot(c.bonus))}</b> for <b>${esc(p?.name ?? "Project " + c.project)}</b> if its final match reaches ${esc(fmtGnot(c.minMatch))}. <span class="tag">${esc(challengeState(c, p?.match ?? 0n, round.status))}</span>${done && !c.settled ? ` <button class="btn btn-ghost btn-sm" data-action="settle" data-id="${c.id}">Settle</button>` : ""}</li>`; }).join("");
   const approved = round.projects.filter((p) => p.approved);
@@ -731,7 +731,7 @@ function replaySection(rp, round) {
   return `<section class="card-white replay"><h3>Replay, step by step</h3>
     <p class="muted small">Everything below is integer arithmetic, rounded down, exactly as the realm does it. Pool ${esc(fmtGnot(rp.pool, { maxFrac: 6 }))} (${esc(nf(rp.pool))} ugnot), total excess ${esc(nf(rp.totalExcess))}${rp.cap !== null ? `, per-project cap ${esc(nf(rp.cap))} ugnot` : ""}. Open a project to see every term.</p>
     ${proj}
-    <p class="fine-left">${rp.wholePoolReturned ? "No project has excess, so the whole pool is returned. " : ""}Allocated ${esc(nf(rp.allocated))} ugnot; unallocated remainder (rounding dust${rp.cap !== null ? " and cap excess" : ""}) ${esc(nf(rp.refund))} ugnot returns to the organizer.</p></section>`;
+    <p class="fine-left">${state.round.status === "Cancelled" ? "This round was cancelled: nothing is matched. Donors take back their gifts and pool contributors take back their money." : `${rp.wholePoolReturned ? "No project has excess, so the whole pool is returned. " : ""}Allocated ${esc(nf(rp.allocated))} ugnot; unallocated remainder (rounding dust${rp.cap !== null ? " and cap excess" : ""}) ${esc(nf(rp.refund))} ugnot returns to the organizer.`}</p></section>`;
 }
 
 function verifyView() {

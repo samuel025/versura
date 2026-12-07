@@ -30,6 +30,8 @@ export function parseGno(out) {
   if (str) return JSON.parse(str[1]);
   const num = /^\((-?\d+) (?:u?int\d*)\)$/.exec(s);
   if (num) return BigInt(num[1]);
+  const flag = /^\((true|false) bool\)$/.exec(s);
+  if (flag) return flag[1] === "true";
   throw new Error("unexpected response");
 }
 
