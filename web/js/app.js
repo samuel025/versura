@@ -155,7 +155,7 @@ function projectCard(round, p, max, open) {
     <div class="match"><div class="match-top"><span>${label}</span><b>${esc(fmtGnot(p.est))}</b></div>${bar(p, max)}</div>
     ${open && p.donors < 2 ? `<p class="card-hint">${p.donors === 0 ? "No backers yet. A project needs two different backers to earn a match." : "Needs a second backer to earn a match."}</p>` : ""}
     ${p.rejected ? `<p class="card-hint"><b>Rejected by the curators.</b> It cannot receive gifts.</p>` : round.status === "Cancelled" ? `<p class="card-hint">The round was cancelled.</p>` : open && p.approved === false ? pendingBlock(round, p) : open ? `<button class="btn btn-primary btn-block" data-action="donate" data-project="${p.id}">Back this project</button>`
-           : `<a class="btn btn-ghost-light btn-block" href="#/round/${round.id}/results">See result</a>`}${staffButtons(round, p)}
+           : round.status === "Open" ? `<p class="card-hint">Giving has closed. Results come after the round is finalized.</p>` : `<a class="btn btn-ghost-light btn-block" href="#/round/${round.id}/results">See result</a>`}${staffButtons(round, p)}
   </article>`;
 }
 
@@ -482,7 +482,7 @@ const pct = (bps) => `${Number(bps) / 100}%`;
 const myBps = (round) => (!isWeighted(round) ? 10000 : state.myW?.roundId === round.id && state.myW.me === state.me ? state.myW.bps : round.unlistedBps);
 async function ensureCurator() {
   const round = state.round, me = state.me;
-  if (!round || !me || !round.participantsOnly || CONFIG.sample) return;
+  if (!round || !me || CONFIG.sample) return; // any round can have co-curators
   if (state.cur?.roundId === round.id && state.cur.me === me) return;
   const v = await isCurator(round.id, me);
   if (state.round?.id === round.id && state.me === me) { state.cur = { roundId: round.id, me, v }; render(); }
