@@ -28,11 +28,11 @@ export function challengeState(c, match, roundStatus) {
 
 /** Validate the "sponsor a project" form. Returns { ok, error, args, send }. */
 export function validateChallenge({ projectId, bonus, minMatch }, round) {
-  if (!round || round.status !== "Open") return { ok: false, error: "Challenges can only be created before the round is finalized." };
+  if (!round || round.status !== "Open") return { ok: false, error: "Challenges can only be created while the round is open." };
   if (!round.projects.some((p) => p.id === Number(projectId) && p.approved)) return { ok: false, error: "Choose an approved project." };
   const b = parseGnot(bonus), m = parseGnot(minMatch);
   if (b == null || b <= 0n) return { ok: false, error: "Enter a bonus like 1." };
-  if (m == null || m <= 0n) return { ok: false, error: "Enter the match the project must reach, like 2." };
+  if (m == null || m <= 0n) return { ok: false, error: "Enter the pool amount the project must reach, like 2." };
   return { ok: true, args: [round.id, Number(projectId), m.toString()], send: `${b}ugnot` };
 }
 

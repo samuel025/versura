@@ -77,7 +77,7 @@ const PLAIN = [
   [/only ugnot/i, "Only GNOT (ugnot) is accepted."],
   [/payout address cannot donate/i, "A project's own payout address cannot give to it."],
   [/round has not ended/i, "The round has not ended yet."],
-  [/already finalized/i, "This round is already finalized."],
+  [/already finalized/i, "This round has already been counted."],
   [/not awaiting distribution/i, "Nothing left to pay out."],
   [/only the organizer/i, "Only the round's organizer can do that."],
   [/insufficient|not enough/i, "Your balance is too low for this gift plus fees."],

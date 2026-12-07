@@ -109,7 +109,7 @@ function footer() {
   <footer class="site-footer"><div class="wrap">
     <div class="foot-grid">
       <div><a class="brand" href="#/">${logoMark(28)}<span>Versura</span></a>
-        <p class="muted small">Quadratic funding for Gno public goods. The matching is computed and paid on-chain, so anyone can recompute it. Built for the Gnome Tavern hackathon.</p></div>
+        <p class="muted small">Community funding for Gno projects. The rules and payments are public, so anyone can check them. Built for the Gnome Tavern hackathon.</p></div>
       <div><h4>Product</h4><a href="#/">Current round</a><a href="#/submit">Submit a project</a><a href="#/plan">Round planner</a><a href="#/how">How it works</a><a href="#/docs">Docs</a><a href="#/lab">Fairness Lab</a><a href="${esc(CONFIG.faucet)}" target="_blank" rel="noopener">Testnet faucet</a></div>
       <div><h4>Verify</h4><a href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}" target="_blank" rel="noopener">Realm page on Onyx</a>
         ${CONFIG.repo ? `<a href="${esc(CONFIG.repo)}" target="_blank" rel="noopener">Source code</a>` : ""}<a href="#/how">Limits we state openly</a></div>
@@ -167,7 +167,7 @@ function projectCard(round, p, max, open) {
     <div class="match"><div class="match-top"><span>${label}</span><b>${esc(fmtGnot(p.est))}</b></div>${bar(p, max)}</div>
     ${open && p.donors < 2 ? `<p class="card-hint">${p.donors === 0 ? "No one yet. It takes two different people to unlock money from the pool." : "One more person unlocks money from the pool."}</p>` : ""}
     ${p.rejected ? `<p class="card-hint"><b>Rejected by the curators.</b> It cannot receive gifts.</p>` : round.status === "Cancelled" ? `<p class="card-hint">The round was cancelled.</p>` : open && p.approved === false ? pendingBlock(round, p) : open ? `<button class="btn btn-primary btn-block" data-action="donate" data-project="${p.id}">Back this project</button>`
-           : round.status === "Open" ? `<p class="card-hint">Giving has closed. Results come after the round is finalized.</p>` : `<a class="btn btn-ghost-light btn-block" href="#/round/${round.id}/results">See result</a>`}${staffButtons(round, p)}
+           : round.status === "Open" ? `<p class="card-hint">Giving has closed. Results appear once the round is counted.</p>` : `<a class="btn btn-ghost-light btn-block" href="#/round/${round.id}/results">See result</a>`}${staffButtons(round, p)}
   </article>`;
 }
 
@@ -185,17 +185,17 @@ function liveCard(round, tip) {
 }
 
 const faq = [
-  ["Why does my project with many small gifts beat one with a big gift?", "Matching is based on how many different people back a project, not how much money each gave. Ten people giving 1 GNOT show broader support than one person giving 10 GNOT, so the first earns the match."],
+  ["Why does my project with many small gifts beat one with a big gift?", "The shared pool follows how many different people gave, not how much each gave. Ten people giving 1 GNOT show more support than one person giving 10 GNOT, so the first project gets more from the pool."],
   ["Can someone cheat by splitting a gift across several names?", "They can raise a project's weight, and we say so openly. A registered name, a minimum gift and a per-person cap raise the cost of fake accounts, which is Sybil mitigation, not a cure. Everything is public, so anyone can audit a round."],
-  ["Why does my project show a match of 0?", "A project earns a match only when at least two different people back it. Matching rewards how many people give, so one backer, even with a large gift, adds nothing to the match. The gift itself still reaches the project in full. Ask a friend to back it too."],
-  ["Why is there a limit on how much I can give?", "Each round sets the most one person can give to one project. It stops a single wallet from swinging the result, which is the point of quadratic funding. The organizer picks the limit when the round starts."],
-  ["Where does my money go?", "Gifts are held by the Versura realm on-chain. When the round ends, anyone can finalize it and pay out: each project receives its gifts plus its match. Unused matching pool goes back to the organizer."],
+  ["Why does my project get 0 from the pool?", "A project gets money from the pool only when at least two different people give to it. One person, even with a large gift, unlocks nothing. The gift itself still reaches the project in full. Ask a friend to back it too."],
+  ["Why is there a limit on how much I can give?", "Each round sets the most one person can give to one project. It stops a single wallet from swinging the result, which is the point of sharing the pool this way. The organizer picks the limit when the round starts."],
+  ["Where does my money go?", "A program on the blockchain holds it, not us. When the round ends, anyone can count the result and send the money: each project gets its gifts plus its share of the pool. Pool money that is not used goes back to whoever put it in."],
   ["What does it cost to give?", `About ${COSTS.gasGnot} GNOT in network fees, plus a refundable storage deposit of roughly ${COSTS.storageGnot} GNOT the first time you back a project (measured on a local network, approximate).`],
   ["Is this real money?", "No. This is a testnet: GNOT here has no monetary value. The rounds you see are demos seeded by the project author with invented projects, and they are labeled that way. The mechanism and the code are real, which is what you can check."],
-  ["Why use this instead of just sending money to a project?", "A direct gift only counts as much as its size. Here, a shared matching pool adds to projects with broad support, so many small gifts together can outweigh one large one. You also get a public record you can recompute, which a plain transfer does not give you."],
+  ["Why use this instead of just sending money to a project?", "A direct gift only counts as much as its size. Here, a shared pool adds money to projects many people support, so many small gifts together can outweigh one large one. You also get a public record you can recompute, which a plain transfer does not give you."],
   ["How do I get my project into a round?", "Open Submit a project, choose the round, and fill in your project name, a short description and the address that should receive the money. The page prepares a message and a link for the organizer, who reviews it and adds your project. Nothing is added automatically and Versura stores nothing about you."],
-  ["Who can start a round?", "Anyone with a registered name. You put up the matching pool, write what the round funds, set the minimum gift and the per-person limit, and list projects with payout addresses. The rules are fixed once the round starts, and unused pool is returned to you at the end."],
-  ["Can I check that a payout was fair?", "Yes. Open Verify on any round: your browser reads every donor's total from the chain and recomputes scores, matches, the refund and the books. There is also a one-line command that does the same without this website."],
+  ["Who can start a round?", "Anyone with a registered name. You put money in the shared pool, write what the round funds, set the minimum gift and the per-person limit, and list projects with payout addresses. The rules are fixed once the round starts, and unused pool is returned to you at the end."],
+  ["Can I check that a payout was fair?", "Yes. Open Verify on any round: your browser reads every donor's total from the chain and recalculates every amount. There is also a one-line command that does the same without this website."],
   ["Do I need a name?", "Yes. Giving requires a name registered in the Gno user registry. It is free and takes one transaction; the app can do it for you."],
 ];
 const faqHtml = () => `<div class="faq">${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>`;
@@ -256,7 +256,7 @@ function proofSection(round) {
 function tryBand(round) {
   const open = phase(round, state.tip).key === "open";
   return `<section class="wrap section try"><div class="card-navy try-card"><div><h2>Try it in two minutes</h2>
-    <ol><li>Get free testnet GNOT from the <a class="link" href="${esc(CONFIG.faucet)}" target="_blank" rel="noopener">faucet</a>.</li><li>Connect the Adena wallet (the app registers your free name in one click).</li><li>Back a project and watch the match update.</li></ol></div>
+    <ol><li>Get free testnet GNOT from the <a class="link" href="${esc(CONFIG.faucet)}" target="_blank" rel="noopener">faucet</a>.</li><li>Connect the Adena wallet (the app registers your free name in one click).</li><li>Back a project and watch the numbers change.</li></ol></div>
     <div class="cta-col"><a class="btn btn-primary btn-lg" href="#/round/${round.id}">${open ? "Back a project" : "See the round"}</a><a class="btn btn-ghost btn-lg" href="#/new">Start a round</a></div></div></section>`;
 }
 
@@ -264,7 +264,7 @@ function homeView() {
   const { round, tip } = state;
   if (!round) {
     return `<main class="wrap section center"><div class="empty">${emptyArt()}<h2>No round is open yet</h2>
-    <p class="muted">Rounds appear here as soon as an organizer opens one. Read how matching works while you wait.</p><a class="btn btn-primary" href="#/how">How it works</a></div></main>`;
+    <p class="muted">Rounds appear here as soon as an organizer opens one. Read how it works while you wait.</p><a class="btn btn-primary" href="#/how">How it works</a></div></main>`;
   }
   const ph = phase(round, tip), ps = sorted(round), max = ps[0]?.est ?? 0n, open = ph.key === "open";
   const backers = round.projects.reduce((a, p) => a + p.donors, 0);
@@ -361,15 +361,15 @@ function extrasSection(round) {
   const ch = round.challenges || [];
   const me = state.me, done = round.status === "Distributed" || round.status === "Cancelled"; // a cancelled round refunds the sponsor
   const rows = ch.map((c) => { const p = byId.get(c.project);
-    return `<li><b>${esc(fmtGnot(c.bonus))}</b> for <b>${esc(p?.name ?? "Project " + c.project)}</b> if its final match reaches ${esc(fmtGnot(c.minMatch))}. <span class="tag">${esc(challengeState(c, p?.match ?? 0n, round.status))}</span>${done && !c.settled ? ` <button class="btn btn-ghost btn-sm" data-action="settle" data-id="${c.id}">Settle</button>` : ""}</li>`; }).join("");
+    return `<li><b>${esc(fmtGnot(c.bonus))}</b> for <b>${esc(p?.name ?? "Project " + c.project)}</b> if it gets at least ${esc(fmtGnot(c.minMatch))}. <span class="tag">${esc(challengeState(c, p?.match ?? 0n, round.status))}</span>${done && !c.settled ? ` <button class="btn btn-ghost btn-sm" data-action="settle" data-id="${c.id}">Settle</button>` : ""}</li>`; }).join("");
   const approved = round.projects.filter((p) => p.approved);
   const sponsor = round.status === "Open" && approved.length ? `<form class="inline-form" data-form="sponsor" style="margin-top:12px">
       <select class="input" name="project" aria-label="Project">${approved.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>
-      <input class="input" name="bonus" inputmode="decimal" value="1" aria-label="Bonus in GNOT" style="max-width:90px"><span class="muted small">GNOT bonus if its match reaches</span>
-      <input class="input" name="minMatch" inputmode="decimal" value="2" aria-label="Match threshold in GNOT" style="max-width:90px"><span class="muted small">GNOT</span>
+      <input class="input" name="bonus" inputmode="decimal" value="1" aria-label="Bonus in GNOT" style="max-width:90px"><span class="muted small">GNOT bonus if the pool gives it at least</span>
+      <input class="input" name="minMatch" inputmode="decimal" value="2" aria-label="Amount from the pool, in GNOT" style="max-width:90px"><span class="muted small">GNOT</span>
       <button class="btn btn-primary btn-sm" ${me ? "" : 'data-action="connect" type="button"'}>${me ? "Sponsor this project" : "Connect wallet"}</button></form>` : "";
   const chBlock = rows || sponsor ? `<section class="card-white extras"><h3>Sponsor challenges</h3>
-    <p class="muted small">A sponsor locks a bonus behind one project. After the round is paid out (or cancelled, which refunds the sponsor), anyone can settle it: the bonus goes to the project if its final match reached the threshold, and otherwise comes back to the sponsor in full. The match already counts backers by this round’s rules, so it is not a head count. Nothing can move the bonus any other way.</p>
+    <p class="muted small">A sponsor can promise one project an extra bonus. If the project gets at least the chosen amount from the pool, it receives the bonus; if not, or if the round is cancelled, the sponsor gets it back. Anyone can press Settle once the round is over.</p>
     ${rows ? `<ul class="plain-list">${rows}</ul>` : `<p class="muted small">No challenges yet.</p>`}${sponsor}</section>` : "";
   const withUpdates = round.projects.filter((p) => (p.updates || []).length);
   const mine = CONFIG.updatesRealm && round.status === "Distributed" && me ? round.projects.filter((p) => p.donations > 0n && p.payout === me) : [];
@@ -420,7 +420,7 @@ function nameHelp() {
 function resultsView() {
   const { round } = state;
   if (!round) return errorView("That round doesn’t exist yet.");
-  if (round.status === "Open" || round.status === "Cancelled") return `<main class="wrap section center"><div class="empty">${emptyArt()}<h2>Results appear after the round is finalized</h2><a class="btn btn-primary" href="#/round/${round.id}">Back to the round</a></div></main>`;
+  if (round.status === "Open" || round.status === "Cancelled") return `<main class="wrap section center"><div class="empty">${emptyArt()}<h2>Results appear after the round is counted</h2><a class="btn btn-primary" href="#/round/${round.id}">Back to the round</a></div></main>`;
   const ps = round.projects.map((p) => ({ ...p, payout: p.donations + p.match }));
   ps.sort((a, b) => (b.payout > a.payout ? 1 : -1));
   const maxPay = ps.reduce((m, p) => (p.payout > m ? p.payout : m), 1n);
@@ -432,17 +432,17 @@ function resultsView() {
   <main class="wrap section">
     <a class="back" href="#/round/${round.id}">← Round</a>
     <div class="round-head"><div><span class="pill">${round.status === "Distributed" ? "Complete" : "Finalized"}</span><h1 class="h-md">Results: ${esc(round.name)}</h1>
-      <p class="muted">Each project receives what it was given plus its share of the matching pool.</p></div>
+      <p class="muted">Each project receives what people gave it, plus its share of the shared pool.</p></div>
       <div class="round-stats">${stat("paid to projects", esc(fmtGnot(totalPaid)))}${stat("returned to organizer", esc(fmtGnot(round.refund)))}</div></div>
     ${demoBanner(round)}${outcomeCard(round, true)}
     <div class="toolbar"><button class="btn btn-ghost btn-sm" data-action="toggle-compare">${compare ? "Hide" : "Show"}: what if money alone decided?</button>
       <a class="btn btn-ghost btn-sm" href="#/verify/${round.id}">Verify this round</a><button class="btn btn-ghost btn-sm" data-action="share">Share this page</button></div>
-    <div class="legend res-legend"><span><i class="given"></i>Given by backers</span><span><i class="matched"></i>Matching</span><span class="muted small">Each row: given + matching = what the project receives</span></div>
+    <div class="legend res-legend"><span><i class="given"></i>Given by backers</span><span><i class="matched"></i>From the pool</span><span class="muted small">Each row: gifts + pool = what the project receives</span></div>
     <div class="results">
       ${ps.map((p) => `
       <div class="res-row card-navy">
         <div class="res-name"><b>${esc(p.name)}</b><span>${p.donors} ${p.donors === 1 ? "backer" : "backers"}</span></div>
-        <div class="stack" role="img" aria-label="${esc(p.name)}: ${esc(fmtGnot(p.donations))} given plus ${esc(fmtGnot(p.match))} match">
+        <div class="stack" role="img" aria-label="${esc(p.name)}: ${esc(fmtGnot(p.donations))} given plus ${esc(fmtGnot(p.match))} from the pool">
           <span class="seg given" style="width:${Number((p.donations * 1000n) / maxPay) / 10}%"></span><span class="seg matched" style="width:${Number((p.match * 1000n) / maxPay) / 10}%"></span></div>
         <div class="res-eq"><span>${esc(fmtGnot(p.donations))}</span> + <span class="m">${esc(fmtGnot(p.match))}</span> = <b>${esc(fmtGnot(p.payout))}</b></div>
         ${compare ? `<div class="res-cmp">Money-only split would give <b>${esc(fmtGnot(propById.get(p.id)))}</b> (${p.match >= propById.get(p.id) ? "+" : "−"}${esc(fmtGnot(p.match >= propById.get(p.id) ? p.match - propById.get(p.id) : propById.get(p.id) - p.match))} difference)</div>` : ""}
@@ -510,8 +510,8 @@ function partBanner(round) {
   const you = !isWeighted(round) ? "" : !state.me ? " Connect your wallet to see how your gifts count."
     : !known ? " Checking your wallet…"
     : bps >= 10000 ? " <b>Your wallet counts fully</b> (you are a participant or listed)."
-    : ` <b>Your wallet counts at ${pct(bps)}</b> for matching. Your gift still reaches the project in full, and the weight is fixed when you first give.`;
-  return `<section class="card-white allow-note"><b>Participants-only round.</b> A submitted project needs ${n} ${n === 1 ? "approval" : "approvals"} from the organizer or the ${round.curators} co-${round.curators === 1 ? "curator" : "curators"} before it can receive gifts. Teams whose project is approved count fully for matching and cannot fund their own project; other wallets count at ${pct(round.unlistedBps)}. Their gifts still reach the project in full. This limits fake wallets, and it is only as good as the people approving.${you}</section>`;
+    : ` <b>Your wallet counts at ${pct(bps)}</b> when the pool is shared. Your gift still reaches the project in full, and this is fixed when you first give.`;
+  return `<section class="card-white allow-note"><b>Participants-only round.</b> A submitted project needs ${n} ${n === 1 ? "approval" : "approvals"} from the organizer or the ${round.curators} co-${round.curators === 1 ? "curator" : "curators"} before it can receive gifts. Teams whose project is approved count fully when the pool is shared and cannot fund their own project; other wallets count at ${pct(round.unlistedBps)}. Their gifts still reach the project in full. This limits fake wallets, and it is only as good as the people approving.${you}</section>`;
 }
 async function ensureMyWeight() {
   const round = state.round, me = state.me;
@@ -525,9 +525,9 @@ function allowlistBanner(round) {
   const known = state.me && state.myW?.roundId === round.id && state.myW.me === state.me, bps = known ? state.myW.bps : null;
   const you = !state.me ? "Connect your wallet to see whether you are on the list."
     : !known ? "Checking your wallet…"
-    : bps >= 10000 ? "<b>Your wallet is on the list:</b> your gifts count fully for matching."
-    : `<b>Your wallet is not on the list:</b> your gifts count at ${pct(bps)} for matching. Your gift still reaches the project in full. The weight is fixed when you first give to this round.`;
-  return `<section class="card-white allow-note"><b>Allowlist round.</b> The organizer has listed ${round.listedCount} trusted ${round.listedCount === 1 ? "wallet" : "wallets"}. Any other wallet counts at <b>${pct(round.unlistedBps)}</b> for matching. This limits fake wallets, and it is only as good as the organizer’s list.<p class="small" style="margin:6px 0 0">${you}</p></section>`;
+    : bps >= 10000 ? "<b>Your wallet is on the list:</b> your gifts count fully when the pool is shared."
+    : `<b>Your wallet is not on the list:</b> your gifts count at ${pct(bps)} when the pool is shared. Your gift still reaches the project in full. This is fixed when you first give to this round.`;
+  return `<section class="card-white allow-note"><b>Allowlist round.</b> The organizer has listed ${round.listedCount} trusted ${round.listedCount === 1 ? "wallet" : "wallets"}. Any other wallet counts at <b>${pct(round.unlistedBps)}</b> when the pool is shared. This limits fake wallets, and it is only as good as the organizer’s list.<p class="small" style="margin:6px 0 0">${you}</p></section>`;
 }
 
 /* ---------- my support ---------- */
@@ -543,8 +543,8 @@ async function loadMine() {
 
 function meView() {
   const { round } = state, m = state.mine;
-  const shell = (inner) => `<main class="wrap section narrow"><div class="center"><span class="pill">My support</span><h1 class="h-md">What you’ve backed</h1>
-    <p class="lead">A record of your gifts, read straight from the chain. Anyone can check it.</p></div>${inner}</main>`;
+  const shell = (inner) => `<main class="wrap section narrow"><div class="center"><span class="pill">My gifts</span><h1 class="h-md">What you’ve backed</h1>
+    <p class="lead">Everything you have given. It is public, so anyone can check it.</p></div>${inner}</main>`;
   if (!round) return shell(`<div class="empty">${emptyArt()}<p class="muted">There is no round to show yet.</p></div>`);
   if (!state.me) return shell(`<div class="empty">${emptyArt()}<p class="muted">Connect your wallet to see your gifts in ${esc(round.name)}.</p><button class="btn btn-primary" data-action="connect">Connect wallet</button></div>`);
   if (!m || m.roundId !== round.id || m.me !== state.me) { setTimeout(loadMine, 0); return shell(`<p class="center muted">Reading your gifts…</p>`); }
@@ -557,8 +557,8 @@ function meView() {
     const top = done && rank(p.id) <= 3 && p.match > 0n;
     return `<div class="res-row card-navy"><div class="res-name"><b>${esc(p.name)}</b><span>#${rank(p.id)} of ${round.projects.length}${top ? " · you backed a top project" : ""}</span></div>
       <div class="res-eq"><span>You gave</span> <b>${esc(fmtGnot(given))}</b></div>
-      <div class="res-cmp">The project has ${p.donors} ${p.donors === 1 ? "backer" : "backers"} and a ${done ? "final" : "current estimated"} match of ${esc(fmtGnot(done ? p.match : (ranked.find((x) => x.id === p.id)?.est ?? 0n)))}.
-        <a class="link" target="_blank" rel="noopener" href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}:round/${round.id}/project/${p.id}">See the donor trail →</a></div></div>`;
+      <div class="res-cmp">The project has ${p.donors} ${p.donors === 1 ? "backer" : "backers"} and ${done ? "got" : "would currently get"} ${esc(fmtGnot(done ? p.match : (ranked.find((x) => x.id === p.id)?.est ?? 0n)))} from the pool.
+        <a class="link" target="_blank" rel="noopener" href="${esc(CONFIG.explorer)}/r/${esc(CONFIG.realm.replace("gno.land/r/", ""))}:round/${round.id}/project/${p.id}">See who gave →</a></div></div>`;
   }).join("") : `<div class="empty small"><p class="muted">You haven’t given in this round yet.</p><a class="btn btn-primary" href="#/round/${round.id}">Back a project</a></div>`;
   return shell(`<div class="stat-strip"><div class="card-white check"><b>${esc(state.name || short(state.me))}</b> gave <b>${esc(fmtGnot(total))}</b> across <b>${m.rows.length}</b> ${m.rows.length === 1 ? "project" : "projects"} in <i>${esc(round.name)}</i>.${round.demo ? " This round is a demo round." : ""}</div></div>
     ${m.rows.length ? `<div class="center" style="margin-top:16px"><button class="btn btn-primary btn-sm" data-action="receipt-copy">Copy receipt</button> <button class="btn btn-ghost btn-sm" data-action="receipt-dl">Download receipt</button></div>` : ""}
@@ -639,7 +639,7 @@ function organizerTools(round, open) {
   const mine = state.me && state.me === round.organizer;
   const topup = `<section class="card-white tool"><div><h3>Add to the shared pool</h3><p class="muted small">A bigger pool means more extra money for projects. Anything not used comes back to you.</p></div>
     <form class="inline-form" data-form="topup"><input class="input" name="amount" inputmode="decimal" value="5" aria-label="Amount in GNOT"><button class="btn btn-primary btn-sm" ${state.me ? "" : 'data-action="connect" type="button"'}>${state.me ? "Add GNOT" : "Connect wallet"}</button></form></section>`;
-  const add = mine ? `<section class="card-white tool"><div><h3>Add a project</h3><p class="muted small">You are the organizer. Projects can be added until the round ends. The payout address receives the project’s gifts and match.</p></div>
+  const add = mine ? `<section class="card-white tool"><div><h3>Add a project</h3><p class="muted small">You are the organizer. Projects can be added until the round ends. The payout address receives the project’s money.</p></div>
     <form class="stack-form" data-form="add-project"><input class="input" name="pname" placeholder="Project name" maxlength="80" required aria-label="Project name" value="${esc(state.prefill?.name ?? "")}">
       <textarea class="input" name="pdesc" rows="2" maxlength="400" placeholder="What will this project do? (up to 400 characters)" aria-label="Project description">${esc(state.prefill?.desc ?? "")}</textarea>
       <input class="input" name="payout" placeholder="Payout address (g1…)" value="${esc(state.prefill?.payout ?? state.me)}" required pattern="g1[a-z0-9]{38}" aria-label="Payout address">
@@ -668,8 +668,8 @@ function organizerTools(round, open) {
 const gn = (u) => Number(u) / 1e6;
 function plainAdvice(a) {
   const top = a.rows.find((r) => r.added > 0n) ?? a.rows[0];
-  if (!top || top.added === 0n) return "No project would gain matching from this gift right now. A project needs at least two different backers before it earns a match.";
-  return `${top.name} gains the most, about ${fmtGnot(top.added)} of matching, because ${top.donors === 0 ? "your gift would be its first backer" : top.donors === 1 ? "you would be its second backer, which is what unlocks matching" : `its ${top.donors} backers plus you change how the pool is shared`}. These are estimates: matches change as others give, and the pool is a fixed amount, so more for one project means a little less for the others.`;
+  if (!top || top.added === 0n) return "This gift would not unlock pool money right now. A project needs at least two different people first.";
+  return `${top.name} gains the most, about ${fmtGnot(top.added)} extra from the pool, because ${top.donors === 0 ? "your gift would be its first backer" : top.donors === 1 ? "you would be its second backer, which is what unlocks pool money" : `its ${top.donors} backers plus you change how the pool is shared`}. These are estimates: amounts change as others give, and the pool is a fixed amount, so more for one project means a little less for the others.`;
 }
 function advisorPanel(round, open) {
   if (!open || !round.projects.length) return "";
@@ -1039,7 +1039,7 @@ function submitView() {
       <p class="muted small">Send this to the organizer (${esc(chosen.organizerName || short(chosen.organizer))}), for example where the round was announced. They open the link, check it, and add your project.</p>
       <textarea class="input" readonly rows="11" aria-label="Message for the organizer">${esc(s.out.message)}</textarea>
       <div class="cta-row"><button class="btn btn-primary btn-sm" data-action="sub-copy-msg">Copy message</button><button class="btn btn-ghost btn-sm" data-action="sub-copy-link">Copy organizer link only</button></div>
-      <ol class="small sub-steps"><li>The organizer reviews your submission and adds the project.</li><li>Check the round page to see it listed, then tell people to back it.</li><li>Gifts and matching reach your payout address when the round is paid out. Double-check the address: <b>it can’t be changed afterwards</b>.</li></ol></section>` : "";
+      <ol class="small sub-steps"><li>The organizer reviews your submission and adds the project.</li><li>Check the round page to see it listed, then tell people to back it.</li><li>Gifts and pool money reach your payout address when the round is paid out. Double-check the address: <b>it can’t be changed afterwards</b>.</li></ol></section>` : "";
   return `<main class="wrap section narrow">${head}${missing}
     <form class="card-white form-card" data-form="submit" style="margin-top:24px" novalidate>
       ${f("Round", `<select class="input" data-sub="round" name="round">${opts}</select>`, "round", "Only rounds that are still open can take projects.")}
@@ -1047,11 +1047,11 @@ function submitView() {
         ${blurb ? `<p class="muted small">${esc(blurb)}</p>` : ""}${chosen.demo ? demoBanner(chosen) : `<p class="fine-left">Versura does not vet organizers. Make sure you know who runs this round before you submit.</p>`}</div>
       ${f("Project name", `<input class="input" data-sub="name" name="name" maxlength="${LIMITS.name}" value="${esc(s.name)}" autocomplete="off" placeholder="e.g. Lamplight Library Nights">`, "name")}
       ${f("What will it do?", `<textarea class="input" data-sub="desc" name="desc" rows="3" maxlength="${LIMITS.desc}" placeholder="One or two sentences backers will read.">${esc(s.desc)}</textarea>`, "desc", `Up to ${LIMITS.desc} characters.`)}
-      ${f("Payout address", `<input class="input mono" data-sub="payout" name="payout" value="${esc(s.payout)}" autocomplete="off" spellcheck="false" placeholder="g1…">`, "payout", "The address that receives your project’s gifts and matching. Use one you control; it can’t be changed after the project is added.")}
+      ${f("Payout address", `<input class="input mono" data-sub="payout" name="payout" value="${esc(s.payout)}" autocomplete="off" spellcheck="false" placeholder="g1…">`, "payout", "The address that receives your project’s money. Use one you control; it can’t be changed after the project is added.")}
       ${state.me ? `<div><button type="button" class="btn btn-ghost btn-sm" data-action="sub-use-me">Use my connected wallet (${esc(short(state.me))})</button></div>` : ""}
       ${f("How can the organizer reach you? (optional)", `<input class="input" data-sub="contact" name="contact" maxlength="${LIMITS.contact}" value="${esc(s.contact)}" autocomplete="off" placeholder="e.g. a Discord handle">`, "contact", "Only included in the message you copy.")}
       <label class="check"><input type="checkbox" data-sub="consent" name="consent" ${s.consent ? "checked" : ""}> <span>I control this payout address and agree to my project being listed in this round.</span></label>${err("consent")}${err("round")}
-      ${chosen.openSubmissions ? `<p class="help-line">This round lets teams add their own project. ${chosen.participantsOnly ? `It is listed as pending until ${chosen.approvalsNeeded} ${chosen.approvalsNeeded === 1 ? "approval" : "approvals"} from the organizer or a co-curator, and you cannot give to this round until it is approved.` : "It is listed on-chain straight away."} It <b>can’t be edited or removed</b>. Each name can add one project per round.</p>` : `<p class="fine-left">This round’s organizer adds projects, so you’ll prepare a message for them.</p>`}
+      ${chosen.openSubmissions ? `<p class="help-line">This round lets teams add their own project. ${chosen.participantsOnly ? `It is listed as pending until ${chosen.approvalsNeeded} ${chosen.approvalsNeeded === 1 ? "approval" : "approvals"} from the organizer or a co-curator, and you cannot give to this round until it is approved.` : "It is listed on-chain straight away."} You <b>can’t edit it afterwards</b>; the round’s reviewers can reject a project that has no gifts. Each name can add one project per round.</p>` : `<p class="fine-left">This round’s organizer adds projects, so you’ll prepare a message for them.</p>`}
       <button class="btn btn-primary btn-lg">${chosen.openSubmissions ? (state.me ? "Add my project now" : "Connect wallet to add my project") : "Prepare my submission"}</button></form>${outBlock}</main>`;
 }
 
@@ -1094,7 +1094,7 @@ function howView() {
   return `
   <main class="wrap section">
     <div class="center narrow"><span class="pill">How it works</span><h1 class="h-md">Why many small gifts beat one big one</h1>
-    <p class="lead">Quadratic funding asks a simple question: how many people care? Try it below.</p></div>
+    <p class="lead">The question is simple: how many people care? Try it below.</p></div>
     <section class="explorer card-white" aria-label="Try quadratic matching">
       <div class="ex-grid">
         <div class="ex-col"><h3>Project A</h3><label>Backers <output id="ex-a-n">10</output><input type="range" id="ex-a-nr" min="1" max="30" value="10"></label>
@@ -1105,9 +1105,9 @@ function howView() {
       <div id="ex-out" class="ex-out" aria-live="polite"></div>
     </section>
     <div class="grid3 steps" style="margin-top:36px">
-      <div class="card-navy step"><div class="ico">${iconGive()}</div><h3>The round</h3><p>An organizer funds a matching pool and lists projects. People give within a minimum and a per-person limit.</p></div>
-      <div class="card-navy step"><div class="ico">${iconCrowd()}</div><h3>The match</h3><p>For each project we add up the square roots of each person’s total, square that sum, and subtract the money given. The extra is its weight.</p></div>
-      <div class="card-navy step"><div class="ico">${iconCheck()}</div><h3>The proof</h3><p>The same integer math runs in the realm and in this page. Everything rounds down, and the books always balance.</p></div>
+      <div class="card-navy step"><div class="ico">${iconGive()}</div><h3>The round</h3><p>Someone puts money in a shared pool and lists projects. People give, between a smallest and a largest amount.</p></div>
+      <div class="card-navy step"><div class="ico">${iconCrowd()}</div><h3>Sharing the pool</h3><p>The more different people give to a project, the bigger its share. (The exact formula is called quadratic funding; the details are below.)</p></div>
+      <div class="card-navy step"><div class="ico">${iconCheck()}</div><h3>Checking it</h3><p>Anyone can redo the calculation from public records and get the same result.</p></div>
     </div>
     <section class="card-white limits"><h3>Limits we state openly</h3><ul>
       <li>A registered name is not proof of one human. One person can register several names.</li>
@@ -1123,12 +1123,12 @@ function howView() {
 /* ---------- explorer (how page) ---------- */
 /** One honest sentence about who wins the explorer, and why. */
 function exSay(A, B, m) {
-  if (m[0] === 0n && m[1] === 0n) return "Nobody has more than one backer, so nobody earns a match and the pool is returned.";
+  if (m[0] === 0n && m[1] === 0n) return "No project has two backers, so nothing is shared and the pool is returned.";
   if (m[0] === m[1]) return "Even support, so an even split.";
   const [w, l, wn, ln] = m[0] > m[1] ? ["Project A", "Project B", A, B] : ["Project B", "Project A", B, A];
-  if (wn.n > ln.n) return `${w} gets more matching: more people backed it.`;
-  if (wn.n === ln.n) return `${w} gets more matching: same number of backers, but each gave more.`;
-  return `${w} gets more matching even though fewer people backed it. Matching grows with the number of people and also with how much each gives, so here ${wn.n} larger gifts outweigh ${ln.n} smaller ones. One person alone still earns nothing.`;
+  if (wn.n > ln.n) return `${w} gets more from the pool: more people backed it.`;
+  if (wn.n === ln.n) return `${w} gets more from the pool: same number of backers, but each gave more.`;
+  return `${w} gets more from the pool even though fewer people backed it. The share grows with the number of people and also with how much each gives, so here ${wn.n} larger gifts outweigh ${ln.n} smaller ones. One person alone still earns nothing.`;
 }
 
 function wireExplorer() {
@@ -1141,8 +1141,8 @@ function wireExplorer() {
     const sa = mk(A), sb = mk(B), pool = 100n * UGNOT;
     const { matches } = allocate(pool, [excess(sa.s, sa.d), excess(sb.s, sb.d)]);
     const total = (x, m) => x.n * x.g * UGNOT + m;
-    const row = (name, x, m) => `<div class="ex-row"><b>${name}</b><span>${x.n} × ${x.g} GNOT = ${x.n * x.g} GNOT given</span><span class="m">+ ${esc(fmtGnot(m))} match</span><b>${esc(fmtGnot(total(x, m)))}</b></div>`;
-    $("#ex-out").innerHTML = `<p class="muted small">Matching pool: 100 GNOT</p>${row("Project A", A, matches[0])}${row("Project B", B, matches[1])}
+    const row = (name, x, m) => `<div class="ex-row"><b>${name}</b><span>${x.n} × ${x.g} GNOT = ${x.n * x.g} GNOT given</span><span class="m">+ ${esc(fmtGnot(m))} from pool</span><b>${esc(fmtGnot(total(x, m)))}</b></div>`;
+    $("#ex-out").innerHTML = `<p class="muted small">Shared pool: 100 GNOT</p>${row("Project A", A, matches[0])}${row("Project B", B, matches[1])}
       <p class="ex-say">${exSay(A, B, matches)}</p>`;
   };
   document.querySelectorAll("#ex-out ~ *, .explorer input").forEach(() => {});
@@ -1194,13 +1194,13 @@ function renderDonate() {
     <label class="field"><span>Amount (GNOT)</span><input id="d-amount" class="input" inputmode="decimal" value="${esc(d.amount)}" autocomplete="off" aria-describedby="d-help"></label>
     <div class="presets">${["1", "2", "5"].map((v) => `<button type="button" class="chip" data-action="preset" data-v="${v}">${v} GNOT</button>`).join("")}</div>
     <p id="d-help" class="help-line ${problem ? "bad" : ""}" role="status">${problem ? esc(problem) : d.before > 0n ? `You have already given ${esc(fmtGnot(d.before))} here.` : `Gifts from ${esc(fmtGnot(round.minDonation))} to ${esc(fmtGnot(round.perDonorCap))} per person for each project. The limit keeps any one wallet from deciding the result.`}</p>
-    ${prev && backersAfter < 2 ? `<div class="preview preview-hint"><b>This project needs a second backer to earn a match</b>
-      <span>${proj.donors === 0 ? "You would be its first backer." : "You would be its only backer."} Matching rewards how many different people give, so with one backer the match stays at 0. Your gift still reaches the project in full.</span></div>` : ""}
-    ${prev && backersAfter >= 2 ? `<div class="preview"><b>Your ${esc(fmtGnot(amt))} adds about ${esc(fmtGnot(prev.added))} of matching</b>
+    ${prev && backersAfter < 2 ? `<div class="preview preview-hint"><b>One more person unlocks money from the pool</b>
+      <span>${proj.donors === 0 ? "You would be its first backer." : "You would be its only backer."} With only one person, it gets nothing from the pool yet. Your gift still reaches the project in full.</span></div>` : ""}
+    ${prev && backersAfter >= 2 ? `<div class="preview"><b>Your ${esc(fmtGnot(amt))} brings about ${esc(fmtGnot(prev.added))} extra from the pool</b>
       <span>${esc(proj.name)} goes from ${esc(fmtGnot(prev.matchBefore))} to ${esc(fmtGnot(prev.matchAfter))}${prev.rankAfter < prev.rankBefore ? ` and moves from #${prev.rankBefore} to #${prev.rankAfter} of ${prev.count}` : ` (#${prev.rankAfter} of ${prev.count})`}.</span>
       <em>An estimate: it changes as others give.</em></div>` : ""}
-    ${isWeighted(round) ? `<p class="help-line">${myBps(round) >= 10000 ? "You are on this round’s allowlist: your gift counts fully for matching." : `This round has an allowlist and your wallet is not on it, so your gift counts at ${pct(myBps(round))} for matching (the preview above includes this). The project still receives your full gift.`}</p>` : ""}
-    <p class="fees muted small">Network fee ≈ ${COSTS.gasGnot} GNOT, plus a refundable storage deposit of ≈ ${COSTS.storageGnot} GNOT the first time you back a project. Approximate.</p>
+    ${isWeighted(round) ? `<p class="help-line">${myBps(round) >= 10000 ? "You are on this round’s trusted list: your gift counts fully when the pool is shared." : `This round has a trusted list and your wallet is not on it, so your gift counts at ${pct(myBps(round))} when the pool is shared (included above). The project still receives your full gift.`}</p>` : ""}
+    <p class="fees muted small">Network fee ≈ ${COSTS.gasGnot} GNOT, plus a refundable deposit of ≈ ${COSTS.storageGnot} GNOT the first time you back a project. Approximate.</p>
     ${state.me && d.named === false ? `<div class="reg-inline"><b>One quick step: pick a name (free)</b>
       <p class="muted small">Giving needs a name in the Gno registry, so each gift comes from a named account. You only do this once.</p>
       <div class="inline-form"><input class="input" id="d-nym" value="${esc(d.nym)}" placeholder="nym-yourname123" autocomplete="off" aria-label="Name to register">
@@ -1318,7 +1318,7 @@ async function handleForms(form) {
     if (kind === "new-round") {
       const pool = parseGnot(v("pool")), min = parseGnot(v("min")), cap = parseGnot(v("cap")), days = Number(v("days"));
       if (!v("name")) return fail("Give the round a name.");
-      if (pool == null || pool <= 0n) return fail("Enter a matching pool like 20.");
+      if (pool == null || pool <= 0n) return fail("Enter a pool amount like 20.");
       if (min == null || min <= 0n || cap == null || cap < min) return fail("The most one person can give must be at least the smallest gift.");
       if (!(days >= 1 && days <= 60)) return fail("Choose between 1 and 60 days.");
       const share = v("share") ? Number(v("share")) : 0;
