@@ -33,9 +33,13 @@ What Versura protects, from whom, how, and what it does not protect. Written for
 | The allowlist could change after gifts started | It closes at the first gift |
 | Unused sponsor money went to the organizer | Each contributor takes back their share |
 | Project slots could be filled with spam | Optional submission bond; curators can reject projects without gifts |
+| Nothing could be done about suspicious wallets found late | Optional review window: two curators can lower a weight, never raise it, with a public reason and reply |
 | A bad round could not be stopped | Curators can cancel before the end; everyone reclaims their money |
 
 The approval count protects only as far as the curators are independent: the organizer chooses them.
+
+The review window adds a risk of its own: two colluding curators can cut honest backers of a rival project after
+seeing the gifts. The cut, its reason and the reply stay public, but nothing on-chain reverses it.
 
 ## What Versura does not protect against
 

@@ -62,6 +62,7 @@ function timeLeft(round, tip) {
 
 function phase(round, tip) {
   const left = timeLeft(round, tip);
+  if (round.status === "Open" && !left && tip.height < round.endHeight + (round.reviewBlocks ?? 0)) return { key: "review", label: `Under review · ${round.endHeight + round.reviewBlocks - tip.height} blocks left` };
   if (round.status === "Open") return left ? { key: "open", label: `Open · ends in ~${left}` } : { key: "ended", label: "Ended · ready to finalize" };
   if (round.status === "Finalized") return { key: "final", label: "Finalized · ready to pay out" };
   if (round.status === "Cancelled") return { key: "cancelled", label: "Cancelled · money can be taken back" };
@@ -131,6 +132,18 @@ function dueBars(round) {
 function staffButtons(round, p) {
   if (round.status !== "Open" || p.rejected || p.donations > 0n || !isStaff(round)) return "";
   return `<button class="btn btn-ghost-light btn-block" data-action="reject" data-project="${p.id}">Reject this project</button>`;
+}
+// Review window: the rule, the cuts made so far with replies, and the forms for curators and affected donors.
+function reviewPanel(round, key) {
+  const cuts = round.cuts ?? [];
+  if (!round.reviewBlocks && !cuts.length) return "";
+  const mine = cuts.find((c) => c.donor === state.me);
+  const list = cuts.map((c) => `<li><code>${esc(short(c.donor))}</code>: ${pct(c.from)} → ${pct(c.to)}. ${esc(c.reason)}${c.reply ? `<br><span class="muted">Reply: ${esc(c.reply)}</span>` : ""}</li>`).join("");
+  const form = key === "review" && isStaff(round) ? `<form class="stack-form" data-form="reduce-weight"><input class="input mono" name="donor" placeholder="Donor address (g1…)" required pattern="g1[a-z0-9]{38}" aria-label="Donor address">
+      <select class="input" name="bps" aria-label="New weight"><option value="0">0%</option><option value="2500">25%</option><option value="5000">50%</option></select>
+      <input class="input" name="reason" maxlength="200" required placeholder="Reason (public and permanent)" aria-label="Reason"><button class="btn btn-primary btn-sm">Vote to reduce</button></form>` : "";
+  const reply = mine && !mine.reply ? `<form class="inline-form" data-form="reply-cut"><input class="input" name="reply" maxlength="200" required placeholder="Your reply (public and permanent)" aria-label="Your reply"><button class="btn btn-primary btn-sm">Reply</button></form>` : "";
+  return `<section class="card-white tool"><div><h3>Review window</h3><p class="muted small">For ${round.reviewBlocks} blocks after the end, curators can lower a wallet’s matching weight. At least two must agree. Gifts still reach projects in full.</p>${list ? `<ul>${list}</ul>` : `<p class="muted small">No weights have been reduced.</p>`}</div>${form}${reply}</section>`;
 }
 function projectCard(round, p, max, open) {
   const label = round.status === "Open" ? "Estimated match" : "Match";
@@ -318,7 +331,7 @@ function roundView() {
   let action = "";
   if (ph.key === "ended") action = `<div class="action-bar"><div><b>This round has ended.</b><span>Anyone can finalize it to lock in the matching.</span></div><button class="btn btn-primary" data-action="finalize">Finalize round</button></div>`;
   else if (ph.key === "final") action = `<div class="action-bar"><div><b>Matching is locked in.</b><span>Anyone can pay out the projects. ${round.paidProjects}/${round.projects.length} paid.</span></div><button class="btn btn-primary" data-action="distribute">Pay out projects</button></div>`;
-  action += dueBars(round);
+  action += dueBars(round) + reviewPanel(round, ph.key);
   return `
   <main class="wrap section">
     <a class="back" href="#/">← Home</a>
@@ -619,16 +632,18 @@ function organizerTools(round, open) {
       <input class="input mono" name="payout" placeholder="Payout address (g1…)" value="${esc(state.prefill?.payout ?? state.me)}" required pattern="g1[a-z0-9]{38}" aria-label="Payout address">
       <button class="btn btn-primary btn-sm" ${state.me ? "" : 'data-action="connect" type="button"'}>${state.me ? "Add my project" : "Connect wallet"}</button></form></section>` : "";
   const staff = isStaff(round);
-  const curators = mine && round.participantsOnly && round.donors === 0 ? `<section class="card-white tool"><div><h3>Add a co-curator</h3><p class="muted small">A co-curator can approve projects and list wallets, so you do not hold all the say. This round needs ${round.approvalsNeeded} approval(s) per project and has ${round.curators} co-curator(s). Curators are fixed once the first gift is made. You can add up to 5.</p></div>
+  const curators = mine && round.donors === 0 ? `<section class="card-white tool"><div><h3>Add a co-curator</h3><p class="muted small">A co-curator can approve projects, list wallets and review weights, so you do not hold all the say. This round has ${round.curators} co-curator(s). Curators are fixed once the first gift is made. You can add up to 5.</p></div>
     <form class="inline-form" data-form="add-curator"><input class="input mono" name="curator" placeholder="g1…" required pattern="g1[a-z0-9]{38}" aria-label="Co-curator address"><button class="btn btn-primary btn-sm">Add curator</button></form></section>` : "";
   const trusted = staff && isWeighted(round) && round.donors === 0 ? `<section class="card-white tool"><div><h3>List trusted wallets</h3><p class="muted small">Wallets on the list count fully for matching; others count at ${pct(round.unlistedBps)}. Paste addresses separated by commas, spaces or new lines (up to 50 at a time). <b>The list closes at the first gift.</b>${round.participantsOnly && round.approvalsNeeded > 1 ? ` A wallet is listed once ${round.approvalsNeeded} curators have named it.` : ""} ${round.listedCount} listed so far.</p></div>
     <form class="stack-form" data-form="list-wallets"><textarea class="input mono" name="wallets" rows="3" placeholder="g1…, g1…" aria-label="Wallet addresses to list"></textarea>
       <button class="btn btn-primary btn-sm">List wallets</button></form></section>` : "";
   const bond = mine && round.openSubmissions && round.donors === 0 && !round.projects.some((p) => p.submitter) ? `<section class="card-white tool"><div><h3>Submission bond</h3><p class="muted small">Each team locks this much to add a project and takes it back after the round. It slows spam. Current bond: ${esc(fmtGnot(round.submissionBond))}.</p></div>
     <form class="inline-form" data-form="set-bond"><input class="input" name="amount" inputmode="decimal" value="1" aria-label="Bond in GNOT"><button class="btn btn-primary btn-sm">Set bond</button></form></section>` : "";
+  const review = mine && round.donors === 0 ? `<section class="card-white tool"><div><h3>Review window</h3><p class="muted small">Blocks after the end in which two curators can lower doubtful wallets’ matching weight. Needs at least one co-curator. 0 turns it off. Current: ${round.reviewBlocks ?? 0}.</p></div>
+    <form class="inline-form" data-form="set-review"><input class="input" name="blocks" inputmode="numeric" value="20000" aria-label="Review window in blocks"><button class="btn btn-primary btn-sm">Set window</button></form></section>` : "";
   const cancel = staff ? `<section class="card-white tool"><div><h3>Cancel this round</h3><p class="muted small">Nothing is matched and everyone takes their money back. Needs ${round.participantsOnly ? round.approvalsNeeded : 1} curator vote(s), and only works before the round ends.</p></div>
     <button class="btn btn-ghost btn-sm" data-action="cancel-round">Vote to cancel</button></section>` : "";
-  return `${prefillBanner(round)}<div class="tools">${add}${curators}${bond}${trusted}${self}${topup}${cancel}</div>`;
+  return `${prefillBanner(round)}<div class="tools">${add}${curators}${review}${bond}${trusted}${self}${topup}${cancel}</div>`;
 }
 
 /* ---------- advisor: where would my gift help most? ---------- */
@@ -1304,6 +1319,13 @@ async function handleForms(form) {
     } else if (kind === "post-update") {
       const uv = validateUpdate({ milestone: v("milestone"), status: v("status"), text: v("text"), link: v("link") }); if (!uv.ok) return toast(uv.error);
       const c = uv.clean; await callRealm("PostUpdate", [state.round.id, Number(v("project")), c.milestone, c.status, c.text, c.link], "", CONFIG.updatesRealm); toast("Update published."); form.reset(); setTimeout(() => refresh(true), 1500);
+    } else if (kind === "set-review") {
+      if (!/^\d+$/.test(v("blocks"))) return toast("Enter a whole number of blocks.");
+      await callRealm("SetReviewWindow", [state.round.id, v("blocks")]); toast("Review window set."); setTimeout(() => refresh(true), 1500);
+    } else if (kind === "reduce-weight") {
+      await callRealm("ReduceWeight", [state.round.id, v("donor"), v("bps"), v("reason")]); toast("Vote recorded. The weight changes once two curators agree."); form.reset(); setTimeout(() => refresh(true), 1500);
+    } else if (kind === "reply-cut") {
+      await callRealm("ReplyToCut", [state.round.id, v("reply")]); toast("Reply published."); setTimeout(() => refresh(true), 1500);
     } else if (kind === "set-bond") {
       const bond = parseGnot(v("amount"));
       if (bond == null) return toast("Enter an amount like 1 or 2.5.");

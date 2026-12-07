@@ -48,7 +48,7 @@ export async function getRound(id) {
     maxMatchBps: big(raw.maxMatchBps), totalDonated: big(raw.totalDonated), refund: big(raw.refund),
     unlistedBps: Number(raw.unlistedBps ?? 10000), listedCount: Number(raw.listedCount ?? 0),
     participantsOnly: raw.participantsOnly === true, approvalsNeeded: Number(raw.approvalsNeeded ?? 0), curators: Number(raw.curators ?? 0),
-    toppedUp: big(raw.toppedUp ?? 0), submissionBond: big(raw.submissionBond ?? 0), description: raw.description ?? "", link: raw.link ?? "", organizerName: raw.organizerName ?? "",
+    toppedUp: big(raw.toppedUp ?? 0), submissionBond: big(raw.submissionBond ?? 0), reviewBlocks: Number(raw.reviewBlocks ?? 0), cuts: raw.cuts ?? [], description: raw.description ?? "", link: raw.link ?? "", organizerName: raw.organizerName ?? "",
     projects: raw.projects.map((p) => ({
       ...p, approved: p.approved !== false, rejected: p.rejected === true, approvals: Number(p.approvals ?? 0), submitter: p.submitter ?? "",
       donations: big(p.donations), score: big(p.score), match: big(p.match),

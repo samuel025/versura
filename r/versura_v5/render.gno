@@ -157,6 +157,19 @@ func renderRound(r *Round) string {
 	if estimate {
 		out += "\nThe match is an **estimate** that changes as donors join.\n"
 	}
+	if r.ReviewBlocks > 0 {
+		out += "\n**Review window:** for " + strconv.FormatInt(r.ReviewBlocks, 10) + " blocks after the end, curators (at least two together) can lower a wallet's matching weight. Gifts are not affected.\n"
+	}
+	if r.Cuts.Size() > 0 {
+		out += "\n## Reduced weights\n\n| Wallet | Weight | Reason | Reply |\n|---|---|---|---|\n"
+		shown := 0
+		r.Cuts.Iterate("", "", func(addr string, v any) bool {
+			c := v.(*Cut)
+			out += "| `" + addr + "` | " + strconv.FormatUint(c.From, 10) + " → " + strconv.FormatUint(c.To, 10) + " | " + sanitize.TableCell(c.Reason) + " | " + sanitize.TableCell(c.Reply) + " |\n"
+			shown++
+			return shown >= maxListed
+		})
+	}
 	if r.Status == Cancelled {
 		out += "\n**This round was cancelled.** Donors can take their gifts back with `ClaimDonation`, contributors with `RefundRemainder`.\n"
 	}
@@ -237,6 +250,20 @@ func renderHow() string {
 		"Anyone can recompute the matching from on-chain state.\n"
 }
 
+func cutsJSON(r *Round) string {
+	b := "["
+	r.Cuts.Iterate("", "", func(addr string, v any) bool {
+		c := v.(*Cut)
+		if len(b) > 1 {
+			b += ","
+		}
+		b += "{\"donor\":" + strconv.Quote(addr) + ",\"from\":" + strconv.FormatUint(c.From, 10) + ",\"to\":" + strconv.FormatUint(c.To, 10) +
+			",\"reason\":" + strconv.Quote(c.Reason) + ",\"reply\":" + strconv.Quote(c.Reply) + "}"
+		return false
+	})
+	return b + "]"
+}
+
 // RoundJSON returns a machine-readable view of one round, built from on-chain state.
 // Amounts are ugnot. Before Finalize, "match" is the current estimate.
 func RoundJSON(id int) string {
@@ -262,7 +289,7 @@ func RoundJSON(id int) string {
 		",\"demo\":" + strconv.FormatBool(r.Demo) + ",\"openSubmissions\":" + strconv.FormatBool(r.OpenSubmissions) + ",\"unlistedBps\":" + strconv.FormatUint(r.UnlistedBps, 10) + ",\"listedCount\":" + num(r.Listed.Size()) + ",\"participantsOnly\":" + strconv.FormatBool(r.ParticipantsOnly) + ",\"approvalsNeeded\":" + u(r.ApprovalsNeeded) + ",\"curators\":" + num(r.Curators.Size()) + ",\"donors\":" + num(r.Donors.Size()) +
 		",\"totalDonated\":" + u(r.TotalDonated) + ",\"refund\":" + u(r.Refund) +
 		",\"estimate\":" + strconv.FormatBool(r.Status == Open) + ",\"refundPaid\":" + strconv.FormatBool(r.Claimed.Has(r.Organizer.String())) +
-		",\"paidProjects\":" + num(r.Cursor) + ",\"submissionBond\":" + u(r.SubmissionBond) + ",\"projects\":["
+		",\"paidProjects\":" + num(r.Cursor) + ",\"submissionBond\":" + u(r.SubmissionBond) + ",\"reviewBlocks\":" + strconv.FormatInt(r.ReviewBlocks, 10) + ",\"cuts\":" + cutsJSON(r) + ",\"projects\":["
 	for i, p := range ps {
 		if i > 0 {
 			b += ","

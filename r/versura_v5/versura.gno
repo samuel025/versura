@@ -76,6 +76,21 @@ func (s Status) String() string {
 	return "Distributed"
 }
 
+// Review window limits. A cut always needs at least MinCutVotes curators.
+const (
+	MaxReviewBlocks int64  = 1_000_000
+	MinCutVotes     uint64 = 2
+	MaxReasonLen           = 200
+)
+
+// Cut records a reduced matching weight, with the curators' reason and the donor's answer.
+type Cut struct {
+	From   uint64 // weight in bps before the first cut
+	To     uint64 // weight now
+	Reason string
+	Reply  string
+}
+
 type Project struct {
 	ID          int
 	Name        string
@@ -128,6 +143,9 @@ type Round struct {
 	Claimed          *avl.Tree // contributor address -> true: pool share or contribution taken back
 	Returned         *avl.Tree // "pid/donor" -> true: gift taken back from a cancelled round
 	ListVotes        *avl.Tree // "wallet/curator" -> true (participants-only rounds)
+	ReviewBlocks     int64     // blocks after EndHeight in which weights can be reduced
+	CutVotes         *avl.Tree // "donor/bps/curator" -> true
+	Cuts             *avl.Tree // donor address -> *Cut
 	SubmissionBond   uint64
 	RejectedCount    int
 }
@@ -266,6 +284,7 @@ func CreateRound(cur realm, name, description, link string, endHeight int64, min
 		ParticipantsOnly: participantsOnly, ApprovalsNeeded: approvalsNeeded, Curators: avl.NewTree(), Participants: avl.NewTree(),
 	}
 	r.Contributions, r.Claimed, r.Returned, r.ListVotes = avl.NewTree(), avl.NewTree(), avl.NewTree(), avl.NewTree()
+	r.CutVotes, r.Cuts = avl.NewTree(), avl.NewTree()
 	r.Contributions.Set(caller.String(), pool)
 	rounds.Set(key(id), r)
 	chain.Emit("RoundCreated", "round", strconv.Itoa(id), "pool", strconv.FormatUint(pool, 10))
@@ -599,6 +618,9 @@ func Finalize(cur realm, roundID int) {
 	if runtime.ChainHeight() < r.EndHeight {
 		panic("versura: round has not ended")
 	}
+	if runtime.ChainHeight() < r.EndHeight+r.ReviewBlocks {
+		panic("versura: the review window is still open")
+	}
 	matches, refund := qf.Allocate(r.Pool, r.excesses(), r.MaxMatchBps)
 	for i, p := range r.projectList() {
 		p.Match = matches[i]
@@ -833,6 +855,104 @@ func BondDue(roundID, projectID int) uint64 {
 		return 0
 	}
 	return r.project(projectID).Bond
+}
+
+// SetReviewWindow adds a period after the end in which curators can lower the matching weight of
+// wallets they have reasons to doubt. Organizer only, before the first gift, so donors know the rule.
+func SetReviewWindow(cur realm, roundID int, blocks int64) {
+	caller := requireUser(cur)
+	r := getRound(roundID)
+	if caller != r.Organizer {
+		panic("versura: only the organizer can set the review window")
+	}
+	if r.Status != Open || runtime.ChainHeight() >= r.EndHeight || r.TotalDonated > 0 {
+		panic("versura: the review window is fixed once the first gift is made")
+	}
+	if blocks < 0 || blocks > MaxReviewBlocks {
+		panic("versura: review window out of range")
+	}
+	r.ReviewBlocks = blocks
+}
+
+// ReduceWeight records a curator's vote to lower one donor's matching weight to newBps. It works only
+// during the review window and can never raise a weight. When enough curators (at least two) vote for
+// the same value, every project the donor backed is recalculated. Gifts still reach projects in full.
+func ReduceWeight(cur realm, roundID int, donor address, newBps uint64, reason string) {
+	caller := requireUser(cur)
+	r := getRound(roundID)
+	if !r.isCurator(caller) {
+		panic("versura: only the organizer or a curator can reduce a weight")
+	}
+	h := runtime.ChainHeight()
+	if r.Status != Open || h < r.EndHeight || h >= r.EndHeight+r.ReviewBlocks {
+		panic("versura: weights can only be reduced during the review window")
+	}
+	if caller == donor {
+		panic("versura: you cannot vote on your own wallet")
+	}
+	if !r.Weights.Has(donor.String()) {
+		panic("versura: this wallet did not give to the round")
+	}
+	old := r.weightOf(donor)
+	if newBps >= old {
+		panic("versura: a weight can only be reduced")
+	}
+	if reason == "" || len(reason) > MaxReasonLen {
+		panic("versura: give a reason of at most " + strconv.Itoa(MaxReasonLen) + " characters")
+	}
+	prefix := donor.String() + "/" + strconv.FormatUint(newBps, 10) + "/"
+	if r.CutVotes.Has(prefix + caller.String()) {
+		panic("versura: you already voted for this cut")
+	}
+	r.CutVotes.Set(prefix+caller.String(), true)
+	chain.Emit("CutVoted", "round", strconv.Itoa(roundID), "donor", donor.String(), "bps", strconv.FormatUint(newBps, 10),
+		"by", caller.String(), "reason", reason)
+	var votes uint64
+	r.CutVotes.Iterate(prefix, prefix+"~", func(_ string, _ any) bool {
+		votes++
+		return false
+	})
+	need := r.needed()
+	if need < MinCutVotes {
+		need = MinCutVotes
+	}
+	if votes < need {
+		return
+	}
+	for _, p := range r.projectList() {
+		v := p.Donors.Get(donor.String())
+		if v == nil {
+			continue
+		}
+		total := v.(uint64)
+		p.Score = p.Score - qfw.ScoreDelta(0, total, old) + qfw.ScoreDelta(0, total, newBps)
+		p.WMoney = p.WMoney - qfw.MoneyDelta(0, total, old) + qfw.MoneyDelta(0, total, newBps)
+	}
+	r.Weights.Set(donor.String(), newBps)
+	c := &Cut{From: old}
+	if v := r.Cuts.Get(donor.String()); v != nil {
+		c = v.(*Cut)
+	}
+	c.To, c.Reason = newBps, reason
+	r.Cuts.Set(donor.String(), c)
+	chain.Emit("WeightReduced", "round", strconv.Itoa(roundID), "donor", donor.String(), "bps", strconv.FormatUint(newBps, 10))
+}
+
+// ReplyToCut lets a donor whose weight was reduced answer publicly, once.
+func ReplyToCut(cur realm, roundID int, reply string) {
+	caller := requireUser(cur)
+	v := getRound(roundID).Cuts.Get(caller.String())
+	if v == nil {
+		panic("versura: your weight was not reduced")
+	}
+	c := v.(*Cut)
+	if c.Reply != "" {
+		panic("versura: you already replied")
+	}
+	if reply == "" || len(reply) > MaxReasonLen {
+		panic("versura: reply with at most " + strconv.Itoa(MaxReasonLen) + " characters")
+	}
+	c.Reply = reply
 }
 
 // PayoutOf returns a project's payout address, so other realms need not parse Render pages.

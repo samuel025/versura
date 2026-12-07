@@ -288,6 +288,9 @@ function referencePage(ctx) {
     ${row("RefundRemainder", "Pool contributor", "roundID", "Pays you your share of the unused pool, or everything you put in if the round was cancelled.")}
     ${row("SetSubmissionBond", "Organizer", "roundID, bond", "Makes each submission lock this much ugnot until the round is over.")}
     ${row("RejectProject", "Organizer or curator", "roundID, projectID", "Votes to remove a project that has no gifts.")}
+    ${row("SetReviewWindow", "Organizer", "roundID, blocks", "Adds a review period after the end, set before the first gift.")}
+    ${row("ReduceWeight", "Organizer or curator", "roundID, donor, newBps, reason", "Votes to lower a donor's matching weight during the review window. At least two must agree.")}
+    ${row("ReplyToCut", "Affected donor", "roundID, reply", "Answers a reduced weight publicly, once.")}
     ${row("CancelRound", "Organizer or curator", "roundID", "Votes to cancel a running round, before its end block.")}
     ${row("ClaimDonation", "Donor", "roundID, projectID", "Returns your gifts from a cancelled round.")}
     ${row("ClaimBond", "Submitter", "roundID, projectID", "Returns your submission bond after the round.")}

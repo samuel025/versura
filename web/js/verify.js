@@ -35,7 +35,8 @@ export function verifyRound(round, donors, complete = new Map(), weights = new M
     partial.length ? `${partial.map((r) => `${r.name} (read ${r.listed} of ${r.reported})`).join("; ")}. Checks that need every donor are skipped, not passed.` : `${rows.reduce((a, r) => a + r.listed, 0)} donor totals across ${rows.length} projects.`);
 
   // 2. Donations and scores per project.
-  const weighted = (round.unlistedBps ?? 10000) < 10000; // allowlist round: donors carry weights
+  const cuts = new Map((round.cuts ?? []).map((c) => [c.donor, c])); // weights reduced in the review window
+  const weighted = (round.unlistedBps ?? 10000) < 10000 || cuts.size > 0; // donors carry weights
   const dBad = rows.filter((r) => r.donorsComplete && r.listed === r.reported && r.money !== r.p.donations);
   add("donations", "Each project's donations equal the sum of its donors' totals", !allFull ? "skip" : dBad.length ? "fail" : "pass",
     dBad.map((r) => `${r.name}: donors sum to ${r.money}, realm says ${r.p.donations}`).join("; "));
@@ -46,11 +47,13 @@ export function verifyRound(round, donors, complete = new Map(), weights = new M
   if (weighted) {
     const allowed = new Set([FULL, BigInt(round.unlistedBps)]), seen = new Map(), bad = [];
     for (const r of rows) for (const e of r.entries) {
-      if (!allowed.has(e.bps)) bad.push(`${r.name}: ${e.addr.slice(0, 8)}… has weight ${e.bps}`);
+      const cut = cuts.get(e.addr);
+      const fine = cut ? e.bps === BigInt(cut.to) && cut.to < cut.from && allowed.has(BigInt(cut.from)) : allowed.has(e.bps);
+      if (!fine) bad.push(`${r.name}: ${e.addr.slice(0, 8)}… has weight ${e.bps}`);
       if (seen.has(e.addr) && seen.get(e.addr) !== e.bps) bad.push(`${e.addr.slice(0, 8)}… has different weights on different projects`);
       seen.set(e.addr, e.bps);
     }
-    add("weights", `Every donor's weight is 10000 (listed) or ${round.unlistedBps} (unlisted), and the same on every project`, bad.length ? "fail" : allFull ? "pass" : "skip",
+    add("weights", `Every donor's weight is 10000 (listed) or ${round.unlistedBps ?? 10000} (unlisted)${cuts.size ? ", or the recorded reduced value" : ""}, and the same on every project`, bad.length ? "fail" : allFull ? "pass" : "skip",
       !bad.length && !allFull ? "Some donor lists were not read in full." : bad.join("; "));
     const wBad = rows.filter((r) => r.donorsComplete && r.listed === r.reported && r.d !== r.p.d);
     add("wmoney", "Each project's weighted money D equals the sum of floor(total × weight² / 10⁸)", !allFull ? "skip" : wBad.length ? "fail" : "pass",
