@@ -1,5 +1,5 @@
 import { CONFIG, COSTS } from "./config.js";
-import { getChallenges, getUpdates, roundCount, getRound, getTip, donorTotal, hasName, donorWeight, isCurator, getRounds, projectDonors, getDue } from "./chain.js";
+import { getChallenges, getUpdates, roundCount, getRound, getTip, donorTotal, hasName, donorWeight, isCurator, getRounds, projectDonors, getDue, getBalance } from "./chain.js";
 import { hasWallet, connect, disconnect, onAccount, getAddress, callRealm, explain } from "./wallet.js";
 import {
   fmtGnot, parseGnot, allocate, excess, proportional, projectScore,
@@ -55,6 +55,14 @@ function sorted(round) {
   return round.projects.map((p, i) => ({ ...p, est: est[i] })).sort((a, b) => (b.est > a.est ? 1 : b.est < a.est ? -1 : a.id - b.id));
 }
 
+/** "about 8 minutes", "about 2 days": nobody thinks in blocks. */
+function span(blocks, tip) {
+  const sec = blocks * (tip?.secPerBlock || 5);
+  const [n, unit] = sec >= 172800 ? [sec / 86400, "day"] : sec >= 5400 ? [sec / 3600, "hour"] : [sec / 60, "minute"];
+  const v = Math.max(1, Math.round(n));
+  return `about ${v} ${unit}${v === 1 ? "" : "s"}`;
+}
+
 function timeLeft(round, tip) {
   const blocks = round.endHeight - tip.height;
   if (blocks <= 0) return null;
@@ -65,11 +73,11 @@ function timeLeft(round, tip) {
 
 function phase(round, tip) {
   const left = timeLeft(round, tip);
-  if (round.status === "Open" && !left && tip.height < round.endHeight + (round.reviewBlocks ?? 0)) return { key: "review", label: `Under review · ${round.endHeight + round.reviewBlocks - tip.height} blocks left` };
-  if (round.status === "Open") return left ? { key: "open", label: `Open · ends in ~${left}` } : { key: "ended", label: "Ended · ready to finalize" };
-  if (round.status === "Finalized") return { key: "final", label: "Finalized · ready to pay out" };
-  if (round.status === "Cancelled") return { key: "cancelled", label: "Cancelled · money can be taken back" };
-  return { key: "done", label: "Complete" };
+  if (round.status === "Open" && !left && tip.height < round.endHeight + (round.reviewBlocks ?? 0)) return { key: "review", label: `Being checked · ${span(round.endHeight + round.reviewBlocks - tip.height, tip)} left` };
+  if (round.status === "Open") return left ? { key: "open", label: `Open · ends in ~${left}` } : { key: "ended", label: "Ended · ready to count" };
+  if (round.status === "Finalized") return { key: "final", label: "Counted · ready to pay out" };
+  if (round.status === "Cancelled") return { key: "cancelled", label: "Cancelled · you can take your money back" };
+  return { key: "done", label: "Finished and paid" };
 }
 
 const gk = (func, args, send) =>
@@ -88,9 +96,8 @@ function header() {
       <a href="#/rounds" data-nav="rounds">Rounds</a>
       <a href="#/submit" data-nav="submit">Submit</a>
       <a href="#/new" data-nav="new">Start a round</a>
-      <a href="#/docs" data-nav="docs">Docs</a>
-      <a href="#/lab" data-nav="lab">Fairness Lab</a>
-      <a href="#/me" data-nav="me">My support</a>
+      <a href="#/how" data-nav="how">How it works</a>
+      <a href="#/me" data-nav="me">My gifts</a>
     </nav>
     <button class="btn btn-primary btn-sm" data-action="${a ? "wallet-menu" : "connect"}">${a ? `<span class="dot"></span>${esc(state.name || short(a))}` : "Connect wallet"}</button>
   </div></header>
@@ -136,27 +143,29 @@ function staffButtons(round, p) {
   if (round.status !== "Open" || p.rejected || p.donations > 0n || !isStaff(round)) return "";
   return `<button class="btn btn-ghost-light btn-block" data-action="reject" data-project="${p.id}">Reject this project</button>`;
 }
-// Review window: the rule, the cuts made so far with replies, and the forms for curators and affected donors.
+// Review window: a one-line summary; wallet addresses and reasons sit behind "Show".
 function reviewPanel(round, key) {
   const cuts = round.cuts ?? [];
   if (!round.reviewBlocks && !cuts.length) return "";
   const mine = cuts.find((c) => c.donor === state.me);
-  const list = cuts.map((c) => `<li><code>${esc(short(c.donor))}</code>: ${pct(c.from)} → ${pct(c.to)}. ${esc(c.reason)}${c.reply ? `<br><span class="muted">Reply: ${esc(c.reply)}</span>` : ""}</li>`).join("");
-  const form = key === "review" && isStaff(round) ? `<form class="stack-form" data-form="reduce-weight"><input class="input mono" name="donor" placeholder="Donor address (g1…)" required pattern="g1[a-z0-9]{38}" aria-label="Donor address">
-      <select class="input" name="bps" aria-label="New weight"><option value="0">0%</option><option value="2500">25%</option><option value="5000">50%</option></select>
-      <input class="input" name="reason" maxlength="200" required placeholder="Reason (public and permanent)" aria-label="Reason"><button class="btn btn-primary btn-sm">Vote to reduce</button></form>` : "";
-  const reply = mine && !mine.reply ? `<form class="inline-form" data-form="reply-cut"><input class="input" name="reply" maxlength="200" required placeholder="Your reply (public and permanent)" aria-label="Your reply"><button class="btn btn-primary btn-sm">Reply</button></form>` : "";
-  return `<section class="card-white tool"><div><h3>Review window</h3><p class="muted small">For ${round.reviewBlocks} blocks after the end, curators can lower a wallet’s matching weight. At least two must agree. Gifts still reach projects in full.</p>${list ? `<ul>${list}</ul>` : `<p class="muted small">No weights have been reduced.</p>`}</div>${form}${reply}</section>`;
+  const list = cuts.map((c) => `<li><code>${esc(short(c.donor))}</code> now counts at ${pct(c.to)} (was ${pct(c.from)}). ${esc(c.reason)}${c.reply ? `<br><span class="muted">Their reply: ${esc(c.reply)}</span>` : ""}</li>`).join("");
+  const summary = cuts.length ? `<b>${cuts.length} ${cuts.length === 1 ? "wallet was" : "wallets were"} marked as doubtful</b> and count less when the pool is shared. Their gifts still reached the projects in full.`
+    : `After giving closes, the round’s reviewers have ${span(round.reviewBlocks, state.tip)} to stop doubtful wallets from steering the pool. Gifts always reach the projects in full.`;
+  const form = key === "review" && isStaff(round) ? `<form class="stack-form" data-form="reduce-weight"><input class="input mono" name="donor" placeholder="Wallet address (g1…)" required pattern="g1[a-z0-9]{38}" aria-label="Wallet address">
+      <select class="input" name="bps" aria-label="How much it should count"><option value="0">Do not count it</option><option value="2500">Count a quarter</option><option value="5000">Count half</option></select>
+      <input class="input" name="reason" maxlength="200" required placeholder="Why? (everyone can read this, forever)" aria-label="Reason"><button class="btn btn-primary btn-sm">Vote</button><small class="muted">Two reviewers must agree.</small></form>` : "";
+  const reply = mine && !mine.reply ? `<form class="inline-form" data-form="reply-cut"><input class="input" name="reply" maxlength="200" required placeholder="Your wallet was marked. Reply (public)" aria-label="Your reply"><button class="btn btn-primary btn-sm">Reply</button></form>` : "";
+  return `<section class="card-white tool"><div><h3>Fairness check</h3><p class="muted small">${summary}</p>${list ? fold("Which wallets, and why", `<div><ul>${list}</ul></div>`, "cuts") : ""}</div>${form}${reply}</section>`;
 }
 function projectCard(round, p, max, open) {
-  const label = round.status === "Open" ? "Estimated match" : "Match";
+  const label = round.status === "Open" ? "Extra from the pool (so far)" : "Extra from the pool";
   return `
   <article class="card-navy project" data-project="${p.id}">
     <h3>${esc(p.name)}</h3>
     <p class="desc">${esc(p.description) || "&nbsp;"}</p>
     <div class="kv"><div><b>${p.donors}</b><span>${p.donors === 1 ? "backer" : "backers"}</span></div><div><b>${esc(fmtGnot(p.donations, { unit: false }))}</b><span>GNOT given</span></div></div>
     <div class="match"><div class="match-top"><span>${label}</span><b>${esc(fmtGnot(p.est))}</b></div>${bar(p, max)}</div>
-    ${open && p.donors < 2 ? `<p class="card-hint">${p.donors === 0 ? "No backers yet. A project needs two different backers to earn a match." : "Needs a second backer to earn a match."}</p>` : ""}
+    ${open && p.donors < 2 ? `<p class="card-hint">${p.donors === 0 ? "No one yet. It takes two different people to unlock money from the pool." : "One more person unlocks money from the pool."}</p>` : ""}
     ${p.rejected ? `<p class="card-hint"><b>Rejected by the curators.</b> It cannot receive gifts.</p>` : round.status === "Cancelled" ? `<p class="card-hint">The round was cancelled.</p>` : open && p.approved === false ? pendingBlock(round, p) : open ? `<button class="btn btn-primary btn-block" data-action="donate" data-project="${p.id}">Back this project</button>`
            : round.status === "Open" ? `<p class="card-hint">Giving has closed. Results come after the round is finalized.</p>` : `<a class="btn btn-ghost-light btn-block" href="#/round/${round.id}/results">See result</a>`}${staffButtons(round, p)}
   </article>`;
@@ -167,7 +176,7 @@ function liveCard(round, tip) {
   return `
   <div class="live-card" aria-label="Live round">
     <div class="live-top"><span class="pill pill-live"><i></i>${esc(ph.key === "open" ? "Live" : ph.key === "done" ? "Complete" : "Round")}</span><span class="muted small">${esc(round.name)}</span></div>
-    <div class="live-label">Matching pool</div>
+    <div class="live-label">Shared pool</div>
     <div class="live-num">${esc(fmtGnot(round.pool, { unit: false }))}<small> GNOT</small></div>
     <div class="live-sub">${esc(ph.label)}</div>
     <ul class="live-list">${list.map((p) => `<li><span>${esc(p.name)}</span>${bar(p, max)}</li>`).join("") || `<li class="muted small">No projects yet.</li>`}</ul>
@@ -202,40 +211,18 @@ function errorView(msg) {
 const NS = CONFIG.realm.split("/")[2];
 const exp = (path) => `${esc(CONFIG.explorer)}/r/${esc(path)}`;
 
-function trustChips(round) {
-  const done = state.count >= 1;
-  return `<ul class="chips" aria-label="Why you can trust it">
-    ${done ? `<li><a href="#/round/${CONFIG.showcase}/results"><b>✓</b> A round paid out on-chain</a></li>` : ""}
-    <li><a href="#/verify/${round.id}"><b>✓</b> Recompute any round yourself</a></li>
-    <li><a href="#/lab"><b>✓</b> Attack-tested in public</a></li>
-    <li><a href="${esc(CONFIG.repo)}" target="_blank" rel="noopener"><b>✓</b> Open source, MIT</a></li></ul>`;
-}
-
 function whySection(round) {
   const card = (ico, h, body, extra = "") => `<div class="card-white why-card"><div class="why-ico" aria-hidden="true">${ico}</div><h3>${h}</h3><p>${body}</p>${extra}</div>`;
   return `<section class="wrap section why"><div class="center narrow"><span class="pill">Why Versura</span><h2>Funding that rewards who is <i>behind</i> a project, not who is loudest.</h2>
     <p class="lead">Public goods are usually funded by whoever has the biggest wallet, or by a small group behind closed doors. Versura lets many people decide, and lets anyone check the result.</p></div>
     <div class="why-grid">
-      ${card("＋", "Your gift is amplified", "A shared matching pool is added on top of projects with real breadth. In our finished participants-only demo round, each project backed by two approved teams (1 GNOT in total) received 2.5 GNOT of matching on top, while a project backed only by outside wallets received none.", state.count >= 1 ? `<a class="link small" href="#/round/${CONFIG.showcase}/results">See that round →</a><span class="tag">demo round, author-controlled wallets</span>` : `<span class="tag">demo data</span>`)}
+      ${card("＋", "Your gift is amplified", "The shared pool adds money to projects that several people gave to. In our demo round, two projects with two backers each received 2.5 GNOT from the pool, and a third got nothing after reviewers stopped counting its three backers (a staged example).", `<a class="link small" href="#/round/${CONFIG.showcase}/results">See that round →</a><span class="tag">demo round, author-controlled wallets</span>`)}
       ${card("◎", "Breadth beats big checks", "One large gift can’t buy the pool. The square-root rule and a per-person limit mean support from many people counts for more than one deep pocket.")}
       ${card("⚖", "No committee, no black box", "Rules are fixed when a round starts. Funds sit in a Gno realm, payouts are computed by code, and anyone can finalize and pay out when it ends.")}
       ${card("✓", "Check every payout", "Open Verify and your browser recomputes the whole round from chain data: every donor total, score, match, the refund, and the books to the last unit.", `<a class="link small" href="#/verify/${round.id}">Verify this round →</a>`)}
       ${card("⚔", "Stress-tested in the open", "The Fairness Lab attacks the mechanism with Sybil wallets, whales and colluding friends, and shows what holds and what doesn’t. We would rather you see the limits first.", `<a class="link small" href="#/lab">Try to cheat it →</a>`)}
       ${card("⌘", "Built to be reused", "The matching math is a pure package any Gno realm can import. A second realm already does, and there is a starter kit with cross-checked test vectors.", `<a class="link small" href="#/docs/build">Starter kit and docs →</a>`)}
     </div></section>`;
-}
-
-function rolesSection(round) {
-  const open = phase(round, state.tip).key === "open";
-  const role = (h, sub, items, cta, href, ext = false) => `<div class="card-navy role"><h3>${h}</h3><p class="muted">${sub}</p><ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>
-    <a class="btn btn-primary" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ""}>${cta}</a></div>`;
-  return `<section class="band-cream"><div class="wrap section"><h2 class="center">Pick your role</h2>
-    <div class="grid4 roles">
-      ${role("I want to give", "Back what you believe in and watch the match grow.", ["Small gifts welcome (the demo rounds start at 0.1 GNOT)", "A free name, registered in one click", "See what your gift adds before you sign"], open ? "Back a project" : "See the round", `#/round/${round.id}`)}
-      ${role("I have a project", "Get your project in front of backers.", ["Pick the round and send the organizer your details", "You choose the payout address; nothing is listed without your say-so", "The organizer reviews and adds it in one click"], "Submit your project", "#/submit")}
-      ${role("I run a community or fund", "Open a round for the projects you care about.", ["You set the pool, the minimum and the per-person limit", "Rules can’t be changed after the round starts", "Get an impact report you can share"], "Start a round", "#/new")}
-      ${role("I build on Gno", "Don’t rewrite the math. Import it.", ["Pure package, integer-only, tested", "Nine test vectors cross-checked in two languages", "A complete example realm to copy"], "Open the docs", "#/docs/build")}
-    </div></div></section>`;
 }
 
 function compareSection() {
@@ -253,7 +240,7 @@ function proofSection(round) {
   const link = (h, t, href, ext = true) => `<a class="card-white proof" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ""}><b>${h}</b><span>${t}</span></a>`;
   return `<section class="band-sky"><div class="wrap section"><h2 class="center">Proof, not promises</h2>
     <div class="grid4 proofs">
-      ${state.count >= 1 ? link("A round, paid out", "Create, give, finalize, distribute: on Onyx, with the transaction record.", `${exp(`${NS}/versura/v5:round/${CONFIG.showcase}/results`)}`) : ""}
+      ${CONFIG.showcase >= 1 ? link("A round, paid out", "Create, give, finalize, distribute: on Onyx, with the transaction record.", `${exp(`${NS}/versura/v5:round/${CONFIG.showcase}/results`)}`) : ""}
       ${link("Recompute it yourself", "Every check, step by step, in your browser or one command.", `#/verify/${round.id}`, false)}
       ${link("A second realm, same engine", "An independent realm that settles a round with the shared math.", `${exp(`${NS}/grants:round/1`)}`)}
       ${link("Docs and deployments", "How it works, every function, and the realms on Onyx.", "#/docs/reference", false)}
@@ -286,15 +273,14 @@ function homeView() {
     <section class="hero"><canvas class="hero-canvas" aria-hidden="true"></canvas>
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <span class="pill"><span class="dot-sm"></span>Quadratic funding · computed on-chain</span>
+          <span class="pill"><span class="dot-sm"></span>Community funding for Gno projects</span>
           <h1>Many small gifts beat one big check.</h1>
-          <p class="lead">Back the Gno projects you believe in. A shared matching pool is split by <b>how many people</b> support each one, so your voice counts as much as anyone’s.</p>
+          <p class="lead">Give a little to a project you like. A shared pool adds more, based on <b>how many people</b> gave, not how much.</p>
           <div class="cta-row">
             <a class="btn btn-primary btn-lg" href="#/round/${round.id}">${open ? "Back a project" : "See the round"}</a>
             <a class="btn btn-ghost btn-lg" href="#/how">How it works</a>
           </div>
-          <p class="fine-left">${esc(ph.label)} · Gifts and payouts are enforced by a Gno realm, not by us.</p>
-          ${trustChips(round)}
+          <p class="fine-left">${esc(ph.label)}</p>
         </div>
         <div class="hero-float">${liveCard(round, tip)}</div>
       </div>
@@ -302,25 +288,22 @@ function homeView() {
     </section>
     ${round.demo ? `<div class="wrap">${demoBanner(round)}</div>` : ""}
     <section class="band-cream"><div class="wrap stats">
-      ${stat("in the matching pool", esc(fmtGnot(round.pool)))}${stat("backers", backers)}${stat("projects", round.projects.length)}${stat("given so far", esc(fmtGnot(round.totalDonated)))}
+      ${stat("in the shared pool", esc(fmtGnot(round.pool)))}${stat("backers", backers)}${stat("projects", round.projects.length)}${stat("given so far", esc(fmtGnot(round.totalDonated)))}
     </div></section>
     <section class="wrap section">
       <div class="section-head"><h2>${esc(round.name)}</h2><a class="link" href="#/round/${round.id}">All ${round.projects.length} projects →</a></div>
       ${ps.length ? `<div class="grid3">${ps.slice(0, 6).map((p) => projectCard(round, p, max, open)).join("")}</div>` : `<div class="empty small">${emptyArt()}<p class="muted">The organizer hasn’t added projects yet.</p></div>`}
     </section>
     ${demoSection()}
-    ${whySection(round)}
-    ${rolesSection(round)}
     <section class="band-sky"><div class="wrap section">
-      <h2 class="center">Three steps. No trust required.</h2>
+      <h2 class="center">How it works</h2>
       <div class="grid3 steps">
-        <div class="card-navy step"><div class="ico">${iconGive()}</div><h3>1 · Give a little</h3><p>Pick a project and give any amount above the minimum. Your wallet signs; the realm holds the funds.</p></div>
-        <div class="card-navy step"><div class="ico">${iconCrowd()}</div><h3>2 · Breadth wins</h3><p>The matching pool is split by the number of different backers, not the size of the biggest gift.</p></div>
-        <div class="card-navy step"><div class="ico">${iconCheck()}</div><h3>3 · Check the math</h3><p>Every figure is computed from public on-chain state. Re-run it yourself and you get the same payouts.</p></div>
+        <div class="card-navy step"><div class="ico">${iconGive()}</div><h3>1 · Give a little</h3><p>Pick a project and give any amount, even a small one.</p></div>
+        <div class="card-navy step"><div class="ico">${iconCrowd()}</div><h3>2 · More people, more money</h3><p>The shared pool goes mostly to projects that many people gave to.</p></div>
+        <div class="card-navy step"><div class="ico">${iconCheck()}</div><h3>3 · Everyone can check it</h3><p>The rules and every payment are public. Nobody can quietly change the result.</p></div>
       </div>
     </div></section>
-    ${compareSection()}
-    ${proofSection(round)}
+    <section class="wrap section narrow center"><p class="muted">Testnet demo: the money here has no real value, and demo rounds are labelled. <a class="link" href="#/how">The details, limits and proof →</a></p></section>
     <section class="wrap section narrow"><h2 class="center">Questions, answered plainly</h2>${faqHtml()}</section>
     ${tryBand(round)}
   </main>`;
@@ -332,24 +315,23 @@ function roundView() {
   const ph = phase(round, tip), ps = sorted(round), max = ps[0]?.est ?? 0n, open = ph.key === "open";
   const cap = round.maxMatchBps > 0n ? ` · one project gets at most ${Number(round.maxMatchBps) / 100}% of the pool` : "";
   let action = "";
-  if (ph.key === "ended") action = `<div class="action-bar"><div><b>This round has ended.</b><span>Anyone can finalize it to lock in the matching.</span></div><button class="btn btn-primary" data-action="finalize">Finalize round</button></div>`;
-  else if (ph.key === "final") action = `<div class="action-bar"><div><b>Matching is locked in.</b><span>Anyone can pay out the projects. ${round.paidProjects}/${round.projects.length} paid.</span></div><button class="btn btn-primary" data-action="distribute">Pay out projects</button></div>`;
+  if (ph.key === "ended") action = `<div class="action-bar"><div><b>Giving has closed.</b><span>Anyone can count the result.</span></div><button class="btn btn-primary" data-action="finalize">Count the result</button></div>`;
+  else if (ph.key === "final") action = `<div class="action-bar"><div><b>The result is counted.</b><span>Anyone can send the money to the projects. ${round.paidProjects}/${round.projects.length} paid.</span></div><button class="btn btn-primary" data-action="distribute">Pay out projects</button></div>`;
   action += dueBars(round) + reviewPanel(round, ph.key);
   return `
   <main class="wrap section">
     <a class="back" href="#/">← Home</a>
     <div class="round-head">
       <div><span class="pill ${open ? "pill-live" : ""}">${open ? "<i></i>" : ""}${esc(ph.label)}</span><h1 class="h-md">${esc(round.name)}</h1>
-        <p class="muted">Gifts from ${esc(fmtGnot(round.minDonation))} up to ${esc(fmtGnot(round.perDonorCap))} per person for each project${esc(cap)}.</p>${open ? `<p class="fine-left"><a class="link" href="#/submit/${round.id}">${round.openSubmissions ? "Add your project to this round →" : "Have a project? Submit it to this round →"}</a></p>` : ""}</div>
-      <div class="round-stats">${stat("matching pool", esc(fmtGnot(round.pool)))}${stat("given so far", esc(fmtGnot(round.totalDonated)))}${stat("projects", round.projects.length)}</div>
+        <p class="muted">Give ${esc(fmtGnot(round.minDonation))} to ${esc(fmtGnot(round.perDonorCap))} per project${esc(cap)}.</p>${open ? `<p class="fine-left"><a class="link" href="#/submit/${round.id}">${round.openSubmissions ? "Add your project to this round →" : "Have a project? Submit it to this round →"}</a></p>` : ""}</div>
+      <div class="round-stats">${stat("shared pool", esc(fmtGnot(round.pool)))}${stat("given so far", esc(fmtGnot(round.totalDonated)))}${stat("projects", round.projects.length)}</div>
     </div>
-    ${demoBanner(round)}${outcomeCard(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${open ? partBanner(round) + allowlistBanner(round) : fold("How this round decides who counts", partBanner(round) + allowlistBanner(round), "rules")}${action}${advisorPanel(round, open)}${organizerTools(round, open)}
+    ${demoBanner(round)}${open ? startSteps() : ""}${outcomeCard(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${open ? partBanner(round) + allowlistBanner(round) : fold("How this round decides who counts", partBanner(round) + allowlistBanner(round), "rules")}${action}${advisorPanel(round, open)}${organizerTools(round, open)}
     ${ps.length ? `<div class="grid3">${ps.map((p) => projectCard(round, p, max, open)).join("")}</div>` : `<div class="empty">${emptyArt()}<p class="muted">No projects have been added yet.</p></div>`}
     ${open ? extrasSection(round) : ""}
-    <p class="fine-left" style="margin-top:20px">${round.status === "Cancelled" ? "Nothing is matched in a cancelled round." : "Estimated matches update as people give and are final only after the round is finalized."} ${round.status !== "Open" && round.status !== "Cancelled" ? `<a class="link" href="#/round/${round.id}/results">See the results →</a>` : ""}</p>
+    <p class="fine-left" style="margin-top:20px">${round.status === "Cancelled" ? "The pool is not shared out in a cancelled round." : "Amounts from the pool change as people give. They are final when the round is counted."} ${round.status !== "Open" && round.status !== "Cancelled" ? `<a class="link" href="#/round/${round.id}/results">See the results →</a>` : ""}</p>
     ${round.status === "Cancelled" && round.challenges?.length ? extrasSection(round) : ""}
-    ${fold("Check this round: who gave to the same projects?", auditPanel(), "audit")}
-    ${open ? nameHelp() : ""}
+    ${fold("For the curious: who gave to the same projects?", auditPanel(), "audit")}
   </main>`;
 }
 
@@ -398,6 +380,31 @@ function extrasSection(round) {
     <p class="muted small">Published by each project’s payout address after the payout. <b>Not independently verified:</b> an update shows what the team said, not that the work was done. Judge the evidence links yourself.</p>
     ${withUpdates.map((p) => `<div class="upd-proj"><h4>${esc(p.name)}</h4>${p.updates.map((u) => `<div class="upd"><span class="tag">${esc(statusLabel(u.status))}</span> <span class="muted small">block ${u.height}</span>${u.milestone ? ` <b>${esc(u.milestone)}</b>` : ""}<p>${esc(u.text)}</p>${u.link ? `<a class="link small" href="${esc(u.link)}" target="_blank" rel="noopener noreferrer">Evidence →</a>` : ""}</div>`).join("")}</div>`).join("")}${post}</section>` : "";
   return chBlock + upBlock;
+}
+
+// What a first-time giver still needs. Disappears once everything is in place.
+function startSteps() {
+  if (CONFIG.sample) return "";
+  const r = state.ready?.me === state.me ? state.ready : null;
+  const done = [!!state.me, !!r?.coins, !!r?.named];
+  if (done.every(Boolean)) return "";
+  const next = done.indexOf(false);
+  const step = (i, title, body) => `<li class="${done[i] ? "done" : i === next ? "now" : ""}"><b>${done[i] ? "✓" : i + 1}</b><div><span>${title}</span>${!done[i] && i === next ? body : ""}</div></li>`;
+  return `<section class="card-white start-steps"><h3>Before your first gift</h3><ol>
+    ${step(0, "Connect a wallet", `<p class="muted small">New to this? Install the free <a class="link" href="https://adena.app" target="_blank" rel="noopener">Adena wallet</a>, then connect.</p><button class="btn btn-primary btn-sm" data-action="connect">Connect wallet</button>`)}
+    ${step(1, "Get free test money", `<p class="muted small">Copy your address from Adena into the <a class="link" href="${esc(CONFIG.faucet)}" target="_blank" rel="noopener">faucet</a>. This page notices when it arrives.</p>`)}
+    ${step(2, "Pick a name (once, free)", `<p class="muted small">Like <code>nym-bluefox123</code>: “nym-”, 5 to 13 letters, then 3 numbers.</p><form class="inline-form" data-form="register"><input class="input" name="nym" placeholder="nym-yourname123" autocomplete="off" aria-label="Your name" pattern="nym-[a-z]{5,13}[0-9]{3}" required><button class="btn btn-primary btn-sm">Save name</button></form>`)}
+  </ol></section>`;
+}
+async function ensureReady() {
+  const me = state.me;
+  if (!me || CONFIG.sample || state.route?.name !== "round") return;
+  if (state.ready?.me === me && state.ready.coins && state.ready.named) return;
+  const [coins, named] = await Promise.all([getBalance(me).catch(() => 0n), hasName(me).catch(() => false)]);
+  if (state.me !== me) return;
+  const changed = state.ready?.me !== me || state.ready.coins !== coins > 0n || state.ready.named !== named;
+  state.ready = { me, coins: coins > 0n, named };
+  if (changed) render();
 }
 
 function nameHelp() {
@@ -594,15 +601,18 @@ function newRoundView() {
   const f = (id, label, input, help = "") => `<label class="field"><span>${label}</span>${input}${help ? `<small class="muted">${help}</small>` : ""}</label>`;
   const inp = (name, v, extra = "") => `<input class="input" name="${name}" value="${esc(v)}" ${extra} autocomplete="off">`;
   return `<main class="wrap section narrow"><div class="center"><span class="pill">Start a round</span><h1 class="h-md">Fund what matters to you</h1>
-    <p class="lead">Put up a matching pool, list the projects, and let many small gifts decide how it is shared. Everything runs on-chain.</p><p><a class="link" href="#/plan">Not sure about the settings? Try them in the round planner first →</a></p></div>
+    <p class="lead">Put money in a shared pool, add projects, and let people’s small gifts decide how the pool is split.</p></div>
     <form class="card-white form-card" data-form="new-round" style="margin-top:24px">
       ${f("n", "Round name", inp("name", "", 'maxlength="80" required placeholder="e.g. Open-source tools round"'))}
       ${f("d", "What does this round fund?", `<textarea class="input" name="description" rows="4" maxlength="800" placeholder="Say who it is for and why. Donors read this before they give."></textarea>`, "Up to 800 characters.")}
       ${f("l", "Link (optional)", inp("link", "", 'type="url" placeholder="https://…"'), "Must start with https://.")}
       <div class="form-row">
-        ${f("p", "Matching pool (GNOT)", inp("pool", "20", 'inputmode="decimal" required'), "You send this now. Whatever the matching does not use comes back to you.")}
+        ${f("p", "Shared pool (GNOT)", inp("pool", "20", 'inputmode="decimal" required'), "You send this now. Anything not shared out comes back to you.")}
         ${f("t", "Open for (days)", inp("days", "7", 'inputmode="numeric" required'))}
       </div>
+      ${CAN_OPEN ? `<label class="check opt-box"><input type="checkbox" name="open" checked> <span><b>Let teams add their own project</b><br><small class="muted">Anyone with a name can add one project. You can reject one that has no gifts yet.</small></span></label>` : ""}
+      <details class="advanced" data-fold="adv" ${state.folds?.adv ? "open" : ""}><summary>Advanced settings (the defaults are fine)</summary>
+      <p><a class="link small" href="#/plan">Try settings in the round planner →</a></p>
       <div class="form-row">
         ${f("m", "Smallest gift (GNOT)", inp("min", "0.1", 'inputmode="decimal" required'))}
         ${f("c", "Most one person gives per project (GNOT)", inp("cap", "5", 'inputmode="decimal" required'))}
@@ -612,7 +622,7 @@ function newRoundView() {
         <small class="muted">An optional guard against fake wallets. Gifts always reach the projects in full; this only changes how much a wallet adds to the <i>match</i>. You will list trusted wallets on the round page after creating it. Unlisted donors lose matching power, so only use it if you know your participants. A wallet’s weight is fixed at its first gift.</small></label>` : ""}
       ${CAN_PART ? `<label class="check opt-box"><input type="checkbox" name="part"> <span><b>Participants-only (peer funding)</b><br><small class="muted">For hackathons: teams add their projects, you (and optional co-curators) approve each one, and only approved teams count fully for matching. A team cannot fund its own project. Wallets that are not participants count at the “unlisted” setting above (choose 0% to make it strict).</small>
         <label class="field" style="margin-top:8px"><span>Approvals needed per project</span><select class="input" name="approvals"><option value="1" selected>1: you alone approve</option><option value="2">2: you plus one co-curator</option><option value="3">3: you plus two co-curators</option></select></label></span></label>` : ""}
-      ${CAN_OPEN ? `<label class="check opt-box"><input type="checkbox" name="open" checked> <span><b>Let teams add their own project</b><br><small class="muted">Any registered name can add one project to this round, with no message to you. You can still add projects yourself. Nothing is vetted and a project can’t be removed once added, so only turn this on if you’re happy for anyone to list.</small></span></label>` : ""}
+      </details>
       <p class="fine-left">Each round needs a name registered in the Gno registry (free, one transaction). You will be able to add projects right after. ${state.me ? "" : "Connect your wallet first."}</p>
       ${vetNote}
       <div class="form-actions"><button class="btn btn-primary btn-lg" ${state.me ? "" : 'data-action="connect" type="button"'}>${state.me ? "Start the round" : "Connect wallet"}</button></div>
@@ -643,8 +653,8 @@ function organizerTools(round, open) {
       <button class="btn btn-primary btn-sm">List wallets</button></form></section>` : "";
   const bond = mine && round.openSubmissions && round.donors === 0 && !round.projects.some((p) => p.submitter) ? `<section class="card-white tool"><div><h3>Submission bond</h3><p class="muted small">Each team locks this much to add a project and takes it back after the round. It slows spam. Current bond: ${esc(fmtGnot(round.submissionBond))}.</p></div>
     <form class="inline-form" data-form="set-bond"><input class="input" name="amount" inputmode="decimal" value="1" aria-label="Bond in GNOT"><button class="btn btn-primary btn-sm">Set bond</button></form></section>` : "";
-  const review = mine && round.donors === 0 ? `<section class="card-white tool"><div><h3>Review window</h3><p class="muted small">Blocks after the end in which two curators can lower doubtful wallets’ matching weight. Needs at least one co-curator. 0 turns it off. Current: ${round.reviewBlocks ?? 0}.</p></div>
-    <form class="inline-form" data-form="set-review"><input class="input" name="blocks" inputmode="numeric" value="20000" aria-label="Review window in blocks"><button class="btn btn-primary btn-sm">Set window</button></form></section>` : "";
+  const review = mine && round.donors === 0 ? `<section class="card-white tool"><div><h3>Fairness check</h3><p class="muted small">Time after the end in which two reviewers can stop doubtful wallets from steering the pool. Add a co-curator first. 0 turns it off. Now: ${round.reviewBlocks ? span(round.reviewBlocks, state.tip) : "off"}.</p></div>
+    <form class="inline-form" data-form="set-review"><input class="input" name="hours" inputmode="decimal" value="24" aria-label="Hours for the check" style="max-width:90px"><span class="muted small">hours</span><button class="btn btn-primary btn-sm">Save</button></form></section>` : "";
   const cancel = staff ? `<section class="card-white tool"><div><h3>Cancel this round</h3><p class="muted small">Nothing is matched and everyone takes their money back. Needs ${round.participantsOnly ? round.approvalsNeeded : 1} curator vote(s), and only works before the round ends.</p></div>
     <button class="btn btn-ghost btn-sm" data-action="cancel-round">Vote to cancel</button></section>` : "";
   return `${prefillBanner(round)}<div class="tools">${add}${curators}${review}${bond}${trusted}${self}${topup}${cancel}</div>`;
@@ -1102,6 +1112,7 @@ function howView() {
       <li>Anyone can recompute any round from on-chain state, so cheating leaves a public trail.</li></ul></section>
     <section class="narrow" style="margin-top:44px"><h2 class="center">Questions</h2>${faqHtml()}</section>
     <section class="narrow">${nameHelp()}</section>
+    ${fold("For the curious: why it is built this way, proof, and developer links", `<div>${whySection({ id: CONFIG.showcase })}${compareSection()}${proofSection({ id: CONFIG.showcase })}<p class="center"><a class="link" href="#/lab">Fairness Lab</a> · <a class="link" href="#/plan">Round planner</a> · <a class="link" href="#/docs">Docs</a></p></div>`, "curious")}
   </main>`;
 }
 
@@ -1324,8 +1335,10 @@ async function handleForms(form) {
       const uv = validateUpdate({ milestone: v("milestone"), status: v("status"), text: v("text"), link: v("link") }); if (!uv.ok) return toast(uv.error);
       const c = uv.clean; await callRealm("PostUpdate", [state.round.id, Number(v("project")), c.milestone, c.status, c.text, c.link], "", CONFIG.updatesRealm); toast("Update published."); form.reset(); setTimeout(() => refresh(true), 1500);
     } else if (kind === "set-review") {
-      if (!/^\d+$/.test(v("blocks"))) return toast("Enter a whole number of blocks.");
-      await callRealm("SetReviewWindow", [state.round.id, v("blocks")]); toast("Review window set."); setTimeout(() => refresh(true), 1500);
+      const hours = Number(v("hours"));
+      if (!v("hours") || !(hours >= 0 && hours <= 720)) return toast("Enter the number of hours, from 0 to 720.");
+      const blocks = Math.min(1000000, Math.round((hours * 3600) / (state.tip?.secPerBlock || 5)));
+      await callRealm("SetReviewWindow", [state.round.id, blocks]); toast("Saved."); setTimeout(() => refresh(true), 1500);
     } else if (kind === "reduce-weight") {
       await callRealm("ReduceWeight", [state.round.id, v("donor"), v("bps"), v("reason")]); toast("Vote recorded. The weight changes once two curators agree."); form.reset(); setTimeout(() => refresh(true), 1500);
     } else if (kind === "reply-cut") {
@@ -1366,7 +1379,7 @@ document.addEventListener("submit", async (ev) => {
   const nym = f.nym.value.trim();
   if (!/^nym-[a-z]{5,13}\d{3}$/.test(nym)) return toast("Use nym-, 5–13 lowercase letters, then 3 digits.");
   if (CONFIG.sample) return toast("Sample mode is read-only.");
-  try { await callRealm("Register", [nym], "", "gno.land/r/sys/namereg/v0"); toast(`Registered ${nym}.`); state.name = nym; render(); }
+  try { await callRealm("Register", [nym], "", "gno.land/r/sys/namereg/v0"); toast(`Registered ${nym}.`); state.name = nym; state.ready = null; render(); setTimeout(ensureReady, 1500); }
   catch (e) { toast(explain(e.message)); }
 });
 
@@ -1420,6 +1433,7 @@ async function refresh(force = false) {
     const typing = document.activeElement?.closest?.("#app") && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
     const unchanged = !force && sig === state.sig && !state.error && !state.loading;
     Object.assign(state, { round, tip, count, error: "", loading: false });
+    if (!typing) ensureReady();
     if (unchanged || (!force && typing)) return;
     state.sig = sig;
     ensureMyWeight(); ensureCurator();
@@ -1441,7 +1455,7 @@ function onRoute() {
 
 onAccount(async (acc) => {
   state.me = acc?.address || ""; state.name = ""; state.myW = null; state.cur = null;
-  render(); ensureMyWeight(); ensureCurator();
+  render(); ensureMyWeight(); ensureCurator(); ensureReady();
   if (dlg.open && state.me) refreshBefore();
 });
 

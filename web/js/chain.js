@@ -151,3 +151,12 @@ export async function getUpdates(roundId, projectId) {
   if (!CONFIG.updatesRealm) return [];
   try { return parseUpdates(parseGno(await qeval(CONFIG.updatesRealm, `UpdatesJSON(${Number(roundId)},${Number(projectId)})`))); } catch { return []; }
 }
+
+/** A wallet's ugnot balance. */
+export async function getBalance(address) {
+  if (!/^g1[a-z0-9]{38}$/.test(address)) return 0n;
+  const r = await rpc(`/abci_query?path=${encodeURIComponent(`"bank/balances/${address}"`)}`);
+  const b64 = r.response.ResponseBase?.Data ?? r.response.Data;
+  const m = /(\d+)ugnot/.exec(b64 ? atob(b64) : "");
+  return m ? BigInt(m[1]) : 0n;
+}

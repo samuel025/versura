@@ -298,3 +298,11 @@ select.input { appearance: auto; }
 .res-legend { margin: 6px 0 12px; display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
 .fold + .grid3, .fold + .results, .allow-note + .grid3 { margin-top: 22px; }
 .grid3 { margin-bottom: 8px; }
+
+/* getting started + advanced settings */
+.start-steps { margin: 8px 0 24px; } .start-steps ol { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
+.start-steps li { display: flex; gap: 12px; align-items: flex-start; color: var(--slate); }
+.start-steps li > b { flex: 0 0 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--fog); color: var(--harbor); font-size: 14px; }
+.start-steps li.now > b { background: var(--sky); color: #fff; } .start-steps li.done > b { background: #1f8f5f; color: #fff; }
+.start-steps li span { font-weight: 700; color: var(--harbor); line-height: 28px; } .start-steps li p { margin: 4px 0 8px; }
+.advanced { margin: 6px 0 16px; } .advanced > summary { cursor: pointer; font-weight: 700; color: var(--harbor); padding: 8px 0; }
