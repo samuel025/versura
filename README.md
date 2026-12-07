@@ -18,7 +18,7 @@ Built in Gno, deployed on the Onyx testnet (`onyx-1`) for the Gnome Tavern hacka
 - **Web app (live):** https://versura-web.vercel.app (source in `web/`, plain static files). Pages: docs (in-app guides with worked examples and the starter code), submit a project (teams pick a round and prepare a message for its organizer), rounds, start a round, My support, How it works, **Fairness Lab**, and **Verify** for any round
 - **Deployment record** (heights, tx hashes): [`deployments/onyx.md`](deployments/onyx.md)
 
-## What happened on Onyx
+## Earlier history on Onyx (v0 and v1)
 
 1. Deployed the math package and the realm.
 2. Seeded two demo rounds (author-controlled wallets, invented projects).
@@ -67,7 +67,7 @@ Same money, very different breadth of support. Versura rewards breadth. On an ea
 For each project, take the square root of every donor's total gift, add those up, and square the sum. Subtract the money actually given; the remainder is that project's *excess*. The pool is split in proportion to excess.
 
 - Integer-only, no floats. Fixed-point scale `K = 1e6`, `uint256` in Gno, `BigInt` in JS.
-- Rounding is always down. Leftover dust is returned to the organizer with the unallocated remainder.
+- Rounding is always down. Leftover dust goes back with the unallocated remainder, to the pool contributors in proportion to what each put in.
 - Optional per-project cap on the share of the pool, applied once without redistribution.
 - If total excess is zero, the whole pool is refunded.
 - The web app ports the same math ([`web/js/qf.js`](web/js/qf.js)) so its live preview matches what the realm pays. Both are tested against the same vectors.
@@ -104,7 +104,7 @@ A sponsor locks a bonus behind one project before the round is finalized. After 
 6. **`Distribute`** (anyone, batchable) pays every project its gifts plus its match.
 7. **`RefundRemainder`** (each pool contributor) returns their share of what was not allocated; **`ClaimBond`** returns a submission bond.
 
-Read helpers: `RoundInfo`, `ProjectInfo`, `DonorTotal`, `RoundCount`, and `Render()` pages (`round/<id>`, `round/<id>/results`, `round/<id>/json`, `how`).
+Read helpers: `RoundInfo`, `ProjectInfo`, `DonorTotal`, `RoundCount`, `DonorPage`, `PayoutOf`, `MatchOf`, and `Render()` pages (`round/<id>`, `round/<id>/results`, `round/<id>/json`, `how`).
 
 ## Reuse the engine
 
@@ -207,7 +207,7 @@ cd r/grants && gno test . && gno lint .
 cd examples/qf-starter && gno test . && gno lint .
 ```
 
-Measured gas (local node) is in [`docs/gas.md`](docs/gas.md): Donate about 15 to 21M, Finalize 75M and Distribute 56M for 50 projects, against a 3B block limit.
+Gas measured on a local node **on an earlier version of the realm** (v5 was not re-measured) is in [`docs/gas.md`](docs/gas.md): Donate about 15 to 21M, Finalize 75M and Distribute 56M for 50 projects, against a 3B block limit.
 
 ## Repository layout
 

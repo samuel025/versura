@@ -27,7 +27,7 @@ web/
   api/_core.js        validation, prompt and Gemini call for the function
   dev-server.mjs      local server that also runs api/explain.js (npm run dev)
   .env.example        names of the two env vars; copy to .env.local (never commit real values)
-  test/               77 tests: math, audit, advisor, verifier, lab, compare, report, explain, vectors
+  test/               138 tests: math, audit, advisor, verifier, lab, compare, report, explain, forms, vectors
 ```
 
 Routes: `#/` round, `#/rounds`, `#/new`, `#/me`, `#/how`, `#/lab`, `#/round/<id>`, `#/round/<id>/results`, `#/verify/<id>`.
@@ -39,4 +39,4 @@ Local node (served from localhost only): `index.html?rpc=http://127.0.0.1:26657&
 
 Deploy: Vercel with Root Directory `web`, preset Other, no build. Add `GEMINI_API_KEY` and `GEMINI_MODEL`
 (`gemini-2.5-flash`) in Vercel to enable the explanation; see `docs/gemini-setup.md`. A plain static host
-works too, without the AI explanation. `realm` in `js/config.js` points at the v1 realm.
+works too, without the AI explanation. `realm` in `js/config.js` points at the v5 realm.
