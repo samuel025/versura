@@ -326,8 +326,12 @@ function roundView() {
         <p class="muted">Give ${esc(fmtGnot(round.minDonation))} to ${esc(fmtGnot(round.perDonorCap))} per project${esc(cap)}.</p>${open ? `<p class="fine-left"><a class="link" href="#/submit/${round.id}">${round.openSubmissions ? "Add your project to this round →" : "Have a project? Submit it to this round →"}</a></p>` : ""}</div>
       <div class="round-stats">${stat("shared pool", esc(fmtGnot(round.pool)))}${stat("given so far", esc(fmtGnot(round.totalDonated)))}${stat("projects", round.projects.length)}</div>
     </div>
-    ${demoBanner(round)}${open ? startSteps() : ""}${outcomeCard(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${open ? partBanner(round) + allowlistBanner(round) : fold("How this round decides who counts", partBanner(round) + allowlistBanner(round), "rules")}${action}${advisorPanel(round, open)}${organizerTools(round, open)}
+    ${demoBanner(round)}${open ? startSteps() : ""}${outcomeCard(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${open ? partBanner(round) + allowlistBanner(round) : fold("How this round decides who counts", partBanner(round) + allowlistBanner(round), "rules")}${action}
     ${ps.length ? `<div class="grid3">${ps.map((p) => projectCard(round, p, max, open)).join("")}</div>` : `<div class="empty">${emptyArt()}<p class="muted">No projects have been added yet.</p></div>`}
+    ${/* people come for the projects; tools follow, folded for anyone not running the round */ ""}
+    ${isStaff(round) ? organizerTools(round, open) : ""}
+    ${fold("Not sure where to give?", advisorPanel(round, open), "advice")}
+    ${isStaff(round) ? "" : fold("Add a project, or add money to the pool", organizerTools(round, open), "tools")}
     ${open ? extrasSection(round) : ""}
     <p class="fine-left" style="margin-top:20px">${round.status === "Cancelled" ? "The pool is not shared out in a cancelled round." : "Amounts from the pool change as people give. They are final when the round is counted."} ${round.status !== "Open" && round.status !== "Cancelled" ? `<a class="link" href="#/round/${round.id}/results">See the results →</a>` : ""}</p>
     ${round.status === "Cancelled" && round.challenges?.length ? extrasSection(round) : ""}
@@ -633,14 +637,14 @@ function newRoundView() {
 function organizerTools(round, open) {
   if (!open) return "";
   const mine = state.me && state.me === round.organizer;
-  const topup = `<section class="card-white tool"><div><h3>Add to the matching pool</h3><p class="muted small">Sponsors can grow a running round. More money in the pool means a bigger match for everyone. Money the matching does not use goes back to contributors in proportion to what each put in.</p></div>
+  const topup = `<section class="card-white tool"><div><h3>Add to the shared pool</h3><p class="muted small">A bigger pool means more extra money for projects. Anything not used comes back to you.</p></div>
     <form class="inline-form" data-form="topup"><input class="input" name="amount" inputmode="decimal" value="5" aria-label="Amount in GNOT"><button class="btn btn-primary btn-sm" ${state.me ? "" : 'data-action="connect" type="button"'}>${state.me ? "Add GNOT" : "Connect wallet"}</button></form></section>`;
   const add = mine ? `<section class="card-white tool"><div><h3>Add a project</h3><p class="muted small">You are the organizer. Projects can be added until the round ends. The payout address receives the project’s gifts and match.</p></div>
     <form class="stack-form" data-form="add-project"><input class="input" name="pname" placeholder="Project name" maxlength="80" required aria-label="Project name" value="${esc(state.prefill?.name ?? "")}">
       <textarea class="input" name="pdesc" rows="2" maxlength="400" placeholder="What will this project do? (up to 400 characters)" aria-label="Project description">${esc(state.prefill?.desc ?? "")}</textarea>
       <input class="input" name="payout" placeholder="Payout address (g1…)" value="${esc(state.prefill?.payout ?? state.me)}" required pattern="g1[a-z0-9]{38}" aria-label="Payout address">
       <button class="btn btn-primary btn-sm">Add project</button></form></section>` : "";
-  const self = !mine && round.openSubmissions ? `<section class="card-white tool"><div><h3>Add your project</h3><p class="muted small">This round lets anyone with a registered name add one project. ${round.participantsOnly ? `It is listed as <b>pending</b> until ${round.approvalsNeeded} ${round.approvalsNeeded === 1 ? "approval" : "approvals"} from the organizer or a co-curator; you cannot give to this round until yours is approved, and you cannot fund your own project. ` : "It is listed straight away, and "}${round.submissionBond > 0n ? `Adding it locks a ${esc(fmtGnot(round.submissionBond))} bond that you can claim after the round. ` : ""}It <b>can’t be edited</b>, so check the payout address: it receives your project’s gifts and matching.</p></div>
+  const self = !mine && round.openSubmissions ? `<section class="card-white tool"><div><h3>Add your project</h3><p class="muted small">Anyone with a name can add one project. ${round.participantsOnly ? `It is listed as <b>pending</b> until ${round.approvalsNeeded} ${round.approvalsNeeded === 1 ? "approval" : "approvals"} from the organizer or a co-curator; you cannot give to this round until yours is approved, and you cannot fund your own project. ` : "It is listed straight away. "}${round.submissionBond > 0n ? `Adding it locks a ${esc(fmtGnot(round.submissionBond))} bond that you can claim after the round. ` : ""}It <b>can’t be edited</b>, so check the address below: your project’s money goes there.</p></div>
     <form class="stack-form" data-form="submit-project"><input class="input" name="pname" placeholder="Project name" maxlength="80" required aria-label="Project name" value="${esc(state.prefill?.name ?? "")}">
       <textarea class="input" name="pdesc" rows="2" maxlength="400" placeholder="What will this project do? (up to 400 characters)" aria-label="Project description">${esc(state.prefill?.desc ?? "")}</textarea>
       <input class="input mono" name="payout" placeholder="Payout address (g1…)" value="${esc(state.prefill?.payout ?? state.me)}" required pattern="g1[a-z0-9]{38}" aria-label="Payout address">
@@ -680,7 +684,7 @@ function advisorPanel(round, open) {
       : a.ai?.text ? `<p class="adv-text">${esc(a.ai.text)}</p><p class="fine-left">${a.ai.fallback ? "The AI explanation is not available here, so this is the built-in explanation. " : "Written by an AI model from the numbers above. "}The numbers themselves are computed by this app, not by the AI. This is an estimate, not advice.</p>`
       : `<button class="btn btn-ghost btn-sm" data-action="advisor-explain">Explain in plain words (AI)</button>`}</div>` : "";
   return `<section class="card-white advisor"><h3>Where would my gift help most?</h3>
-    <p class="muted small">Enter an amount to see how much matching it would add to each project right now. It uses the same math as the realm, computed here. ${state.me ? "It takes into account what you already gave." : "Connect a wallet to include what you already gave."}</p>
+    <p class="muted small">Type an amount to see how much extra each project would get from the pool if you gave it now. It counts what you already gave.</p>
     <form class="inline-form" data-form="advisor"><input class="input" name="amount" inputmode="decimal" value="${esc(def)}" aria-label="Gift amount in GNOT"><button class="btn btn-primary btn-sm">Show me</button></form>${table}</section>`;
 }
 
