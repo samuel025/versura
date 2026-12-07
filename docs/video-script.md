@@ -1,13 +1,15 @@
 # Demo video script (about 3 minutes)
 
-1. **0:00 Hook.** Home page: "Many small gifts beat one big check." Show the hero for a few seconds.
-2. **0:15 The idea.** Scroll to Watch it work: "One project backed by five people, one by a single donor. A 50 GNOT pool: the crowd gets it, the single donor gets none."
-3. **0:35 Plan before you launch.** Open the Round planner. Add an attacker with ten wallets and show how much of the pool they capture, then switch on the allowlist and show it drop. "You can test the rules before you put money in."
-4. **1:00 A hackathon round.** Open the finished round 4. "Participants-only: teams submit projects, co-curators approve them, only approved teams count at full power. This project was backed only by outside wallets, so it earned nothing." Point at the pending project and the refused self-funding.
-5. **1:25 Sponsors and accountability.** Scroll to Sponsor challenges: one bonus paid to the project because its match reached the threshold, one refunded in full. Then Updates: the funded team's posts, with the "not independently verified" line.
-6. **1:50 Give.** On the round page show the live preview, connect Adena, and give. Show My support and download the receipt.
-7. **2:10 Verify.** Open Verify for the round: 13 of 13 checks, recomputed in the browser. Mention the independent script and the cross-checked test vectors.
-8. **2:30 Start your own.** Show Start a round with the Participants-only box.
-9. **2:45 Honesty.** Say plainly: "These are demo rounds with my own wallets and invented projects, marked as demo. Sybil mitigation, not Sybil resistance. Approvals move trust to the curators, and nothing here is audited."
+Before recording: start a fresh small round (1 day, pool 2 GNOT), add two projects, and check that you can give to it with Adena. The two demo rounds are closed, so the live gift needs this round.
 
-Checklist: Adena unlocked and on Onyx; a few GNOT in the wallet; the demo banner visible on screen; no keys or mnemonics in frame. Round 4 is the showcase; rounds 1 and 3 on v4 were failed attempts and are not shown.
+1. **0:00 Hook.** Home page: "Many small gifts beat one big check."
+2. **0:15 The idea.** Scroll to Watch it work: "One project backed by five people, one by a single donor. The crowd gets the match, the single donor gets none."
+3. **0:35 Give.** Open your fresh round, show the live preview, connect Adena and give. Show My support.
+4. **1:00 What goes wrong, and what happens then.** Open `#/round/1`. Point at the rejected project and the Review window list: "Two curators cut these three wallets, with a public reason. One replied. Their gifts still reached the project; they just earned no match." Say the cut was staged with your own wallets.
+5. **1:35 Results and sponsors.** Open `#/round/1/results`: two projects earned 2.5 GNOT each, the cut one none. Show the sponsor challenges: one bonus paid, one refunded.
+6. **1:55 Cancellation.** Open `#/round/2`: "A round can be stopped, and everyone takes their money back."
+7. **2:10 Verify.** Open `#/verify/1`: 13 of 13 checks, recomputed in the browser. Mention the command-line script.
+8. **2:30 Try your own rules.** Open the Round planner, add an attacker with ten wallets, then switch on the allowlist.
+9. **2:45 Honesty.** "Demo rounds use my own wallets and invented projects. This is Sybil mitigation, not Sybil resistance. Curators are trusted, and nothing here is audited."
+
+Checklist: Adena unlocked and on Onyx; a few GNOT in the wallet; the demo banner visible; no keys or mnemonics in frame.
