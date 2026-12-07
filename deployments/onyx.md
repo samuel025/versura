@@ -508,3 +508,60 @@ Redeploying `updates/v2` (height 1698430) also reported success and also left no
   - tx hash: `dfxs2s6Gs/SIZIDz0faLrBqxHmjKiFoubaj0Ct/IU1k=`
 
 `updates/v3` (height 1698473) behaved the same way: success reported, no package. Project updates are switched off in the app until this is understood. v5 and `challenges/v2` are unaffected.
+
+## v5 demo 2026-12-07T22:36Z (demo wallets, author-controlled; invented projects; not organic usage)
+- sent 17538600ugnot from demo-payout1 to organizer (1796682976627), height 1698885 tx `EVIDpT4THs10VQeaqScR7Rn6B1+w2Cx0UOsDbxxx26M=`
+- sent 3514600ugnot from demo-payout1 to demo-donor1 (1796682981107), height 1698886 tx `RpQ1HMh9uWjLPr2mDCvR8bRR7ouDGGunz/dnXlwnAfQ=`
+- sent 3314200ugnot from demo-payout1 to demo-donor2 (1796682988719), height 1698887 tx `oUXqR3OjgEhdVjuWTnLEeOClN7viZPblAMidhhtt1to=`
+- sent 5558000ugnot from demo-payout1 to demo-donor3 (1796682992053), height 1698888 tx `E2WYmO5Ka5V9yhqItj/iSYTvcCvxlLA1Sb5bfPDFCSE=`
+- sent 6119800ugnot from demo-payout1 to demo-donor4 (1796682995479), height 1698889 tx `y8UWFCI82Xcx/E83/VCa7IZksQpV76BAaI5rLY34BK0=`
+- sent 3714600ugnot from demo-payout1 to demo-donor5 (1796682998650), height 1698890 tx `BRBPptu/G75JA0qBDF7pJC5h0Hyx7eMqIvnfe88POgY=`
+- sent 1514900ugnot from demo-payout1 to demo-donor6 (1796683002083), height 1698891 tx `zhOBTygawZFqDyACe5RgpNYwRjPj67kibCqweSSB0cY=`
+- sent 4400000ugnot from demo-payout1 to demo-donor7 (1796683005486), height 1698892 tx `78e1fx1C+l5BTzCjr2CGwqPuYNWMABOAI//ajqw2How=`
+- sent 2064800ugnot from demo-payout1 to demo-donor8 (1796683008854), height 1698893 tx `nk/UXjmzp+XyYkLtBA9wfrscsWDg071WeV/UIrJ5SW0=`
+- sent 2100000ugnot from demo-payout1 to demo-donor9 (1796683012280), height 1698894 tx `/jlwiI8SsspraVZzB7tsx/edqd0qCckZMGcdDp1Hrr0=`
+- sent 2809600ugnot from demo-payout1 to demo-donor10 (1796683015567), height 1698895 tx `xfTmY3165yqGEzEvFpeteXWxvHJ7Rht9BPpyDzD8wwE=`
+- A CreateRound (pool 5 GNOT), height 1698896 tx `99bUraj2FluhMznVpVL49A70F5zLp+9Xb1B1ihMAwSI=`
+- A AddCurator demo-donor9, height 1698898 tx `aDNixMPAS22FodESOrcdil0z3gUjewkBDjoKQidEAxI=`
+- A AddCurator demo-donor10, height 1698899 tx `stg4GbJpPUtAcF7m0hF086/wJ2DjbNWvx6tQ6lh9tB8=`
+- A SetReviewWindow, height 1698900 tx `Edeix9dKqD9/17bi1PHbgB1BI+Tvdqtt5Lde+ELrLRQ=`
+- A SetSubmissionBond 1 GNOT, height 1698902 tx `/gRrPP7v3nWdLRBxYmIEf9+DFxvE4z0sDdYR81AOVFQ=`
+- A SubmitProject Fernwick Tool Library, height 1698903 tx `VZi4UgboHWWkAjxYtwZbUc5BOQY1xwMrPCEtxVC5DKU=`
+- A SubmitProject Oakspire Choir, height 1698904 tx `Si3UjykBqV67QjX0vw91LIEq/inxm69IzIpRS/KErgc=`
+- A SubmitProject Pebblemarsh Bike Co-op, height 1698905 tx `PFA62h4QmaESl9eerIjX7e132QgUvgKPdAHEXhUZmSk=`
+- A SubmitProject Free Token Giveaway, height 1698906 tx `kS+N9JRu3kboCChsNW9ecvzucSZ5JvlI2d1fkv1pXfo=`
+- A RejectProject 4, height 1698907 tx `3QVZB67+dX+AqhRIJS1pdwrBFcDC0N/4CDdNhvhp0zU=`
+- A CreateChallenge project 1, height 1698908 tx `3XDdrUeb66bHmod2beE44HBHePBsz+6Zy4zGYFuztko=`
+- A CreateChallenge project 3, height 1698910 tx `qBMnqSAC6/sU8DGAO+tA1Gha4lJdA+f46X7rC1UmFXE=`
+- A demo-donor2 gives 0.5 GNOT to project 1, height 1698912 tx `p0gMuNDj2OF91SpNH08FZJrqEZ7mNUk7XBwK/ij5/Z0=`
+- A demo-donor4 gives 0.5 GNOT to project 1, height 1698914 tx `C++j01PHaCl1L7tLEyNLWh4ix0IFzVhRj17iizasuKw=`
+- A demo-donor1 gives 0.5 GNOT to project 2, height 1698916 tx `/KHXeXBQOcfGwh5t47r0yXEfNcRIrPBZPucxwOoDftU=`
+- A demo-donor4 gives 0.5 GNOT to project 2, height 1698917 tx `lpRq46WSJLz3/8o2wcq0t5hKW/2nPm+gMqSbbN0I/Rg=`
+- A demo-donor5 gives 0.5 GNOT to project 3, height 1698919 tx `jmv4qvysie/j/DAKml80eu3Y8Od8r2W6BobHJQwwFpU=`
+- A demo-donor6 gives 0.5 GNOT to project 3, height 1698920 tx `q1qJfqQA0GaEJrfyOZ6hqRVZn9uRdA42rftVMugI9mY=`
+- A demo-donor8 gives 0.5 GNOT to project 3, height 1698921 tx `mV/c8UH/Xnr7I5U9mDOXVFsnaVrSLksYyfYv2DY2aSo=`
+- Estimated matches before the review: Fernwick Tool Library 999999, Oakspire Choir 999999, Pebblemarsh Bike Co-op 3000000, Free Token Giveaway 0 (ugnot)
+- B CreateRound (pool 1 GNOT), height 1698923 tx `c1tGmOR37R4AZW8xkmWelgm2tIKgT4fdVY3wTkwiCzI=`
+- B AddProject, height 1698925 tx `gQcFaiOy2nuVhNiIL37y3adkIFPt4DaWt3gOxK6RiYc=`
+- B demo-donor7 gives 0.5 GNOT, height 1698926 tx `iGICD3laMSskd/gV7jpZl2G5SGoA/wb2P1qdg8AonU4=`
+- B CreateChallenge, height 1698927 tx `Wxy9GI8nzBHv+Ny6UII8cYzZlpQfrgrsWQZW52ZrwP4=`
+- B CancelRound, height 1698928 tx `Z02cbBg736y+wY0OVY160wMReKY9CdQ1zOi0CHbAH4Q=`
+- B demo-donor7 takes the gift back, height 1698929 tx `TpqNArwp8juKCRczbgqQX6cqXnF/ooJOXOsi8rob6CI=`
+- B organizer takes the pool back, height 1698930 tx `YOjp5oUcKZ6HRwR6Lh6tqGwAypdiZ8g8ZPJJoyh1ChA=`
+- B sponsor refunded (anyone may settle), height 1698931 tx `tdunlbz9E3WU3pynnLkwEQnAYt0Sj4lwiZSR6ZxdskM=`
+- A ReduceWeight demo-donor5 to 0 (vote by demo-donor9), height 1699025 tx `WdgSkwY459sM9GhTeD5yfHIKtQaVnM8inP/hPAHi4ZM=`
+- A ReduceWeight demo-donor5 to 0 (vote by demo-donor10), height 1699026 tx `lDgIB0LttrOiQTpwN1FsfpWObdT0ZqyuecLM38w2O/Q=`
+- A ReduceWeight demo-donor6 to 0 (vote by demo-donor9), height 1699027 tx `B7nUxw4JEVvidAbnJToZaa9ziVZJmnxwFwCe0DIhecA=`
+- A ReduceWeight demo-donor6 to 0 (vote by demo-donor10), height 1699028 tx `mz3qHlMoe/yRZyEr/wsRA6HyiJwzh9HuW0lXisA7fgk=`
+- A ReduceWeight demo-donor8 to 0 (vote by demo-donor9), height 1699029 tx `0M292jIc0wgivbNeKU300ic0pknLCrbvDZP0RI0fvaI=`
+- A ReduceWeight demo-donor8 to 0 (vote by demo-donor10), height 1699030 tx `II79AyivGrwJ+1aeo6SeqgB69/6R+kx6BpGCEurFc3o=`
+- A demo-donor5 replies, height 1699031 tx `bpvKnT4toU6QAL//96fHvC50vz2cpXoRT2PKXVoLGbY=`
+- A Finalize (anyone may), height 1699120 tx `ry5t1qpDVmK/ArafggBjvoTx+InGne/3r0qi6qp8aLc=`
+- A Distribute (anyone may), height 1699121 tx `wiC6PFWgSXcddEZfa8RdgusLnJrAB1dBbuwMAyLv5ko=`
+- A Settle challenge 1, height 1699123 tx `hLjcGG+7nfhN/6T4NvgfTxC2P+iszATamo8ymAaBrqs=`
+- A Settle challenge 2, height 1699124 tx `FNoaWkNv8mNtxNcq9JspzCaZzATyIE7O+hYZCpkH3As=`
+- A demo-donor1 takes the bond back, height 1699125 tx `CsOSp9SnSC9sXuSih8yVt10dNjf61/IXpQmdKOshr2g=`
+- A demo-donor2 takes the bond back, height 1699126 tx `STaK+tBqHkS06G9+TnHKPtGNED3nZd2R34/v25PWbdA=`
+- A demo-donor4 takes the bond back, height 1699128 tx `FcryLZhQcAJgcwSmW3pDZpehvkZZFxPjT55HMyVS+Hs=`
+- A demo-donor7 takes the bond back, height 1699129 tx `kUTS00N8+mu85hE3WJgWkaYLukmVhbJ7HS3+Z/Lr9G8=`
+- Result: round 1 Distributed (matches 2500000, 2500000, 0, 0 ugnot), round 2 Cancelled, verifier passed on both.
