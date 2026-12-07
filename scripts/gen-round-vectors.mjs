@@ -86,6 +86,7 @@ func TestRealmAgreesWithJavaScriptOnRandomRounds(cur realm, t *testing.T) {
 			testing.SetRealm(testing.NewUserRealm(donorAddr(int(gf[0]))))
 			send(gf[2])
 			versura.Donate(cross(cur), id, int(gf[1]))
+			send(0)
 		}
 		testing.SetHeight(200)
 		testing.SetRealm(testing.NewUserRealm(organizer))

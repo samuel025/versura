@@ -132,6 +132,9 @@ func Settle(cur realm, id int) {
 	if !prev.IsUserCall() {
 		panic("challenges: only user calls (maketx call) are accepted")
 	}
+	if len(unsafe.OriginSend()) != 0 {
+		panic("challenges: this call takes no coins")
+	}
 	c := get(id)
 	if c.Settled {
 		panic("challenges: already settled")

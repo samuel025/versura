@@ -35,6 +35,7 @@ What Versura protects, from whom, how, and what it does not protect. Written for
 | Project slots could be filled with spam | Optional submission bond; curators can reject projects without gifts |
 | Nothing could be done about suspicious wallets found late | Optional review window: two curators can lower a weight, never raise it, with a public reason and reply |
 | A bad round could not be stopped | Curators can cancel before the end; everyone reclaims their money |
+| Coins attached to a call that takes none stayed in the realm for good | Those calls refuse the coins (also in the challenge and update realms) |
 
 The approval count protects only as far as the curators are independent: the organizer chooses them.
 

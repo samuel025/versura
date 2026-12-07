@@ -84,11 +84,13 @@ func TestSponsorGetsTheirShareBackOnce(cur realm, t *testing.T) {
 		testing.SetRealm(testing.NewUserRealm(donorAddr(27)))
 		versura.RefundRemainder(cross(cur), id)
 	})
+	send(0)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(28)))
 	uassert.AbortsWithMessage(t, cur, "versura: you did not put money into this pool", func() {
 		testing.SetRealm(testing.NewUserRealm(donorAddr(28)))
 		versura.RefundRemainder(cross(cur), id)
 	})
+	send(0)
 }
 
 func TestBondAndRejection(cur realm, t *testing.T) {
@@ -102,6 +104,7 @@ func TestBondAndRejection(cur realm, t *testing.T) {
 		testing.SetRealm(testing.NewUserRealm(donorAddr(28)))
 		versura.SubmitProject(cross(cur), id, "Spam", "", payA)
 	})
+	send(0)
 	send(2 * g)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(28)))
 	pid := versura.SubmitProject(cross(cur), id, "Spam", "", payA)
@@ -113,11 +116,13 @@ func TestBondAndRejection(cur realm, t *testing.T) {
 		testing.SetRealm(testing.NewUserRealm(organizer))
 		versura.ApproveProject(cross(cur), id, pid)
 	})
+	send(0)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(28)))
 	uassert.AbortsWithMessage(t, cur, "versura: the round is not over", func() {
 		testing.SetRealm(testing.NewUserRealm(donorAddr(28)))
 		versura.ClaimBond(cross(cur), id, pid)
 	})
+	send(0)
 	finalize(id, cur)
 	before := balance(donorAddr(28))
 	testing.SetRealm(testing.NewUserRealm(donorAddr(28)))
@@ -128,6 +133,7 @@ func TestBondAndRejection(cur realm, t *testing.T) {
 		testing.SetRealm(testing.NewUserRealm(donorAddr(28)))
 		versura.ClaimBond(cross(cur), id, pid)
 	})
+	send(0)
 }
 
 func TestAProjectWithGiftsCannotBeRejected(cur realm, t *testing.T) {

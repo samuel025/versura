@@ -69,38 +69,46 @@ func TestReviewGuards(cur realm, t *testing.T) {
 	uassert.AbortsWithMessage(t, cur, window, func() {
 		versura.ReduceWeight(cross(cur), id, donorAddr(1), 0, "x")
 	})
+	send(0)
 	testing.SetHeight(200)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(6)))
 	uassert.AbortsWithMessage(t, cur, "versura: only the organizer or a curator can reduce a weight", func() {
 		versura.ReduceWeight(cross(cur), id, donorAddr(1), 0, "x")
 	})
+	send(0)
 	testing.SetRealm(testing.NewUserRealm(organizer))
 	uassert.AbortsWithMessage(t, cur, "versura: a weight can only be reduced", func() {
 		versura.ReduceWeight(cross(cur), id, donorAddr(1), 10000, "x")
 	})
+	send(0)
 	testing.SetRealm(testing.NewUserRealm(organizer))
 	uassert.AbortsWithMessage(t, cur, "versura: this wallet did not give to the round", func() {
 		versura.ReduceWeight(cross(cur), id, donorAddr(7), 0, "x")
 	})
+	send(0)
 	testing.SetRealm(testing.NewUserRealm(organizer))
 	uassert.AbortsWithMessage(t, cur, "versura: give a reason of at most 200 characters", func() {
 		versura.ReduceWeight(cross(cur), id, donorAddr(1), 0, "")
 	})
+	send(0)
 	testing.SetRealm(testing.NewUserRealm(organizer))
 	versura.ReduceWeight(cross(cur), id, donorAddr(1), 0, "x")
 	testing.SetRealm(testing.NewUserRealm(organizer))
 	uassert.AbortsWithMessage(t, cur, "versura: you already voted for this cut", func() {
 		versura.ReduceWeight(cross(cur), id, donorAddr(1), 0, "x")
 	})
+	send(0)
 	testing.SetRealm(testing.NewUserRealm(organizer))
 	uassert.AbortsWithMessage(t, cur, "versura: the review window is still open", func() {
 		versura.Finalize(cross(cur), id)
 	})
+	send(0)
 	testing.SetHeight(250)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(5)))
 	uassert.AbortsWithMessage(t, cur, window, func() {
 		versura.ReduceWeight(cross(cur), id, donorAddr(1), 0, "x")
 	})
+	send(0)
 }
 
 func TestReviewWindowIsFixedAtTheFirstGift(cur realm, t *testing.T) {
@@ -117,4 +125,5 @@ func TestReviewWindowIsFixedAtTheFirstGift(cur realm, t *testing.T) {
 		testing.SetRealm(testing.NewUserRealm(organizer))
 		versura.SetReviewWindow(cross(cur), id, 0)
 	})
+	send(0)
 }

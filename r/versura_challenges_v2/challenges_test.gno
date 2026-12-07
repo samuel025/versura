@@ -157,6 +157,7 @@ func TestChallengeInputsAreValidated(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(sponsor3))
 	uassert.AbortsWithMessage(t, cur, "challenges: project not found", func() { challenges.CreateChallenge(cross(cur), rOpen, 9, 1*g) })
 	sendTo(cAddr, 1*g)
+	testing.SetOriginSend(nil)
 	testing.SetRealm(testing.NewUserRealm(sponsor3))
 	uassert.AbortsWithMessage(t, cur, "challenges: challenge not found", func() { challenges.Settle(cross(cur), 999) })
 }
@@ -209,4 +210,11 @@ func TestBonusComesBackWhenTheRoundIsCancelled(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(donorAddr(1)))
 	challenges.Settle(cross(cur), id)
 	uassert.Equal(t, before+2*g, balance(sponsor3))
+}
+
+func TestAttachedCoinsAreRefused(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(organizer))
+	testing.SetOriginSend(chain.Coins{{Denom: "ugnot", Amount: 1}})
+	uassert.AbortsWithMessage(t, cur, "challenges: this call takes no coins", func() { challenges.Settle(cross(cur), 1) })
+	testing.SetOriginSend(nil)
 }

@@ -26,18 +26,21 @@ func TestParticipantsRoundSettingsAreValidated(cur realm, t *testing.T) {
 		testing.SetRealm(testing.NewUserRealm(organizer))
 		versura.CreateRound(cross(cur), "X", "", "", 300, 1, 2, 0, false, true, 0, true, 0)
 	})
+	send(0)
 	send(10 * g)
 	uassert.AbortsWithMessage(t, cur, "versura: approvalsNeeded must be between 1 and 6", func() {
 		send(10 * g)
 		testing.SetRealm(testing.NewUserRealm(organizer))
 		versura.CreateRound(cross(cur), "X", "", "", 300, 1, 2, 0, false, true, 0, true, 7)
 	})
+	send(0)
 	send(10 * g)
 	uassert.AbortsWithMessage(t, cur, "versura: approvalsNeeded applies only to participants-only rounds", func() {
 		send(10 * g)
 		testing.SetRealm(testing.NewUserRealm(organizer))
 		versura.CreateRound(cross(cur), "X", "", "", 300, 1, 2, 0, false, true, 0, false, 2)
 	})
+	send(0)
 }
 
 func TestSubmittedProjectIsPendingUntilApproved(cur realm, t *testing.T) {
@@ -46,6 +49,7 @@ func TestSubmittedProjectIsPendingUntilApproved(cur realm, t *testing.T) {
 	id := newPartRound(10*g, 1, cur)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(1)))
 	pid := versura.SubmitProject(cross(cur), id, "Lamp", "d", payA)
+	send(0)
 	// nobody can give to a pending project
 	testing.SetRealm(testing.NewUserRealm(donorAddr(2)))
 	send(1 * g)
@@ -54,6 +58,7 @@ func TestSubmittedProjectIsPendingUntilApproved(cur realm, t *testing.T) {
 		testing.SetRealm(testing.NewUserRealm(donorAddr(2)))
 		versura.Donate(cross(cur), id, pid)
 	})
+	send(0)
 	// the submitter is not a participant yet, and cannot give anywhere meanwhile
 	uassert.False(t, versura.IsParticipant(id, donorAddr(1)))
 	testing.SetRealm(testing.NewUserRealm(organizer))
@@ -66,6 +71,7 @@ func TestSubmittedProjectIsPendingUntilApproved(cur realm, t *testing.T) {
 		testing.SetRealm(testing.NewUserRealm(donorAddr(1)))
 		versura.Donate(cross(cur), id, other)
 	})
+	send(0)
 	// approval by the organizer (1 needed) opens it up and makes the submitter a participant
 	testing.SetRealm(testing.NewUserRealm(organizer))
 	versura.ApproveProject(cross(cur), id, pid)
@@ -85,8 +91,10 @@ func TestParticipantCannotFundOwnProject(cur realm, t *testing.T) {
 	id := newPartRound(10*g, 1, cur)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(3)))
 	mine := versura.SubmitProject(cross(cur), id, "Mine", "", payA)
+	send(0)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(4)))
 	theirs := versura.SubmitProject(cross(cur), id, "Theirs", "", payC)
+	send(0)
 	testing.SetRealm(testing.NewUserRealm(organizer))
 	versura.ApproveProject(cross(cur), id, mine)
 	versura.ApproveProject(cross(cur), id, theirs)
@@ -97,6 +105,7 @@ func TestParticipantCannotFundOwnProject(cur realm, t *testing.T) {
 		testing.SetRealm(testing.NewUserRealm(donorAddr(3)))
 		versura.Donate(cross(cur), id, mine)
 	})
+	send(0)
 	// but they can back another participant's project, at full power
 	donate(donorAddr(3), id, theirs, 1*g, cur)
 	uassert.Equal(t, uint64(10000), versura.DonorWeight(id, donorAddr(3)))
@@ -146,6 +155,7 @@ func TestApprovalThresholdAndCurators(cur realm, t *testing.T) {
 
 	testing.SetRealm(testing.NewUserRealm(donorAddr(9)))
 	pid := versura.SubmitProject(cross(cur), id, "Lamp", "", payA)
+	send(0)
 	// a stranger cannot approve
 	testing.SetRealm(testing.NewUserRealm(donorAddr(8)))
 	uassert.AbortsWithMessage(t, cur, "versura: only the organizer or a curator can approve projects", func() {
@@ -180,6 +190,7 @@ func TestCuratorsCannotApproveTheirOwnProject(cur realm, t *testing.T) {
 	versura.AddCurator(cross(cur), id, donorAddr(10))
 	testing.SetRealm(testing.NewUserRealm(donorAddr(10)))
 	mine := versura.SubmitProject(cross(cur), id, "Mine", "", payA)
+	send(0)
 	uassert.AbortsWithMessage(t, cur, "versura: you cannot approve your own project", func() {
 		testing.SetRealm(testing.NewUserRealm(donorAddr(10)))
 		versura.ApproveProject(cross(cur), id, mine)
@@ -235,8 +246,10 @@ func TestParticipantsOnlyPayoutEndToEnd(cur realm, t *testing.T) {
 	versura.ApproveProject(cross(cur), id, base)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(21)))
 	p1 := versura.SubmitProject(cross(cur), id, "One", "", payA)
+	send(0)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(22)))
 	p2 := versura.SubmitProject(cross(cur), id, "Two", "", payA)
+	send(0)
 	testing.SetRealm(testing.NewUserRealm(organizer))
 	versura.ApproveProject(cross(cur), id, p1)
 	versura.ApproveProject(cross(cur), id, p2)
@@ -276,9 +289,11 @@ func TestRealmCallersAreRefused(cur realm, t *testing.T) {
 	send(1 * g)
 	testing.SetRealm(testing.NewCodeRealm("gno.land/r/test/intruder"))
 	uassert.AbortsWithMessage(t, cur, "versura: only user calls (maketx call) are accepted", func() { versura.Donate(cross(cur), id, base) })
+	send(0)
 	send(10 * g)
 	testing.SetRealm(testing.NewCodeRealm("gno.land/r/test/intruder"))
 	uassert.AbortsWithMessage(t, cur, "versura: only user calls (maketx call) are accepted", func() {
 		versura.CreateRound(cross(cur), "X", "", "", 300, 1, 2, 0, false, true, 0, false, 0)
 	})
+	send(0)
 }

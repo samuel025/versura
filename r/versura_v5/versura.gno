@@ -202,6 +202,14 @@ func requireUser(cur realm) address {
 	return caller
 }
 
+// rejectCoins stops a user call that takes no money from locking coins in this realm for good.
+// A call from another realm is left alone: OriginSend then describes coins that went elsewhere.
+func rejectCoins(cur realm) {
+	if cur.Previous().IsUserCall() && len(unsafe.OriginSend()) != 0 {
+		panic("versura: this call takes no coins")
+	}
+}
+
 // sentUgnot returns the ugnot attached to this call. Any other denom, or
 // more than one coin, is rejected.
 func sentUgnot() uint64 {
@@ -293,6 +301,7 @@ func CreateRound(cur realm, name, description, link string, endHeight int64, min
 
 // AddProject registers a project. Organizer only, while the round is open.
 func AddProject(cur realm, roundID int, name, description string, payout address) int {
+	rejectCoins(cur)
 	caller := requireUser(cur)
 	r := getRound(roundID)
 	if caller != r.Organizer {
@@ -378,6 +387,7 @@ func (r *Round) isCurator(a address) bool {
 // AddCurator names a co-curator who can approve projects and list wallets, so one organizer does not
 // hold all the say. Organizer only. Curators are frozen once the first gift is made.
 func AddCurator(cur realm, roundID int, curator address) {
+	rejectCoins(cur)
 	caller := requireUser(cur)
 	r := getRound(roundID)
 	if caller != r.Organizer {
@@ -406,6 +416,7 @@ func AddCurator(cur realm, roundID int, curator address) {
 // or a curator, cannot approve a project they submitted or are paid by, and approves once. When the
 // round's ApprovalsNeeded is reached the project can receive gifts and its submitter becomes a participant.
 func ApproveProject(cur realm, roundID, projectID int) {
+	rejectCoins(cur)
 	caller := requireUser(cur)
 	r := getRound(roundID)
 	if !r.isCurator(caller) {
@@ -526,6 +537,7 @@ func (r *Round) weightOf(donor address) uint64 {
 // seeing how the round is going. In a participants-only round each wallet needs ApprovalsNeeded
 // different curators to name it. Returns how many wallets this call actually listed.
 func ListWallets(cur realm, roundID int, wallets string) int {
+	rejectCoins(cur)
 	caller := requireUser(cur)
 	r := getRound(roundID)
 	if !r.isCurator(caller) {
@@ -611,6 +623,7 @@ func (r *Round) excesses() []uint64 {
 
 // Finalize computes every project's match and freezes the round. Anyone can call it after endHeight.
 func Finalize(cur realm, roundID int) {
+	rejectCoins(cur)
 	r := getRound(roundID)
 	if r.Status != Open {
 		panic("versura: round already finalized")
@@ -636,6 +649,7 @@ func Finalize(cur realm, roundID int) {
 // Distribute pays each project its donations plus match. batch limits how
 // many projects are paid in one call (0 = all remaining); call again to continue.
 func Distribute(cur realm, roundID int, batch int) {
+	rejectCoins(cur)
 	r := getRound(roundID)
 	if r.Status != Finalized {
 		panic("versura: round is not awaiting distribution")
@@ -675,6 +689,7 @@ func (r *Round) contribution(a address) uint64 {
 // share of the unallocated money, in proportion to what they put in (rounded down; at most 1 ugnot
 // per contributor stays in the realm). In a cancelled round it is everything they put in.
 func RefundRemainder(cur realm, roundID int) {
+	rejectCoins(cur)
 	caller := requireUser(cur)
 	r := getRound(roundID)
 	put := r.contribution(caller)
@@ -714,6 +729,7 @@ func (r *Round) needed() uint64 {
 // SetSubmissionBond makes each open submission lock this much ugnot until the round is over.
 // Organizer only, before the first submission or gift.
 func SetSubmissionBond(cur realm, roundID int, bond uint64) {
+	rejectCoins(cur)
 	caller := requireUser(cur)
 	r := getRound(roundID)
 	if caller != r.Organizer {
@@ -731,6 +747,7 @@ func SetSubmissionBond(cur realm, roundID int, bond uint64) {
 // RejectProject records a curator's vote to remove a project nobody has given to yet. A rejected
 // project frees its slot. Its bond is not taken: the submitter can claim it when the round is over.
 func RejectProject(cur realm, roundID, projectID int) {
+	rejectCoins(cur)
 	caller := requireUser(cur)
 	r := getRound(roundID)
 	if !r.isCurator(caller) {
@@ -768,6 +785,7 @@ func RejectProject(cur realm, roundID, projectID int) {
 
 // ClaimBond returns a submission bond once the round is finalized, distributed or cancelled.
 func ClaimBond(cur realm, roundID, projectID int) {
+	rejectCoins(cur)
 	caller := requireUser(cur)
 	r := getRound(roundID)
 	p := r.project(projectID)
@@ -789,6 +807,7 @@ func ClaimBond(cur realm, roundID, projectID int) {
 // matched: donors take their gifts back with ClaimDonation and contributors with RefundRemainder.
 // Only before the end block, so nobody can wait for the outcome and then cancel it.
 func CancelRound(cur realm, roundID int) {
+	rejectCoins(cur)
 	caller := requireUser(cur)
 	r := getRound(roundID)
 	if !r.isCurator(caller) {
@@ -811,6 +830,7 @@ func CancelRound(cur realm, roundID int) {
 
 // ClaimDonation returns the caller's gifts to one project of a cancelled round.
 func ClaimDonation(cur realm, roundID, projectID int) {
+	rejectCoins(cur)
 	caller := requireUser(cur)
 	r := getRound(roundID)
 	if r.Status != Cancelled {
@@ -860,6 +880,7 @@ func BondDue(roundID, projectID int) uint64 {
 // SetReviewWindow adds a period after the end in which curators can lower the matching weight of
 // wallets they have reasons to doubt. Organizer only, before the first gift, so donors know the rule.
 func SetReviewWindow(cur realm, roundID int, blocks int64) {
+	rejectCoins(cur)
 	caller := requireUser(cur)
 	r := getRound(roundID)
 	if caller != r.Organizer {
@@ -878,6 +899,7 @@ func SetReviewWindow(cur realm, roundID int, blocks int64) {
 // during the review window and can never raise a weight. When enough curators (at least two) vote for
 // the same value, every project the donor backed is recalculated. Gifts still reach projects in full.
 func ReduceWeight(cur realm, roundID int, donor address, newBps uint64, reason string) {
+	rejectCoins(cur)
 	caller := requireUser(cur)
 	r := getRound(roundID)
 	if !r.isCurator(caller) {
@@ -940,6 +962,7 @@ func ReduceWeight(cur realm, roundID int, donor address, newBps uint64, reason s
 
 // ReplyToCut lets a donor whose weight was reduced answer publicly, once.
 func ReplyToCut(cur realm, roundID int, reply string) {
+	rejectCoins(cur)
 	caller := requireUser(cur)
 	v := getRound(roundID).Cuts.Get(caller.String())
 	if v == nil {

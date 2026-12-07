@@ -76,6 +76,7 @@ func newRound(pool, bps uint64, rlm realm) int {
 func donate(_ address, id, pid int, amt uint64, rlm realm) {
 	send(amt)
 	versura.Donate(cross(rlm), id, pid)
+	send(0)
 }
 
 func finalize(id int, rlm realm) {
@@ -116,6 +117,7 @@ func TestFullRoundVector2(cur realm, t *testing.T) {
 	testing.SetHeight(200)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(20)))
 	uassert.AbortsWithMessage(t, cur, "versura: round is closed", func() { donate(donorAddr(20), id, 1, 1*g, cur) })
+	send(0)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(1)))
 	finalize(id, cur)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(1)))
@@ -187,6 +189,7 @@ func TestVector6OverCapRejectedStateUnchanged(cur realm, t *testing.T) {
 		testing.SetRealm(testing.NewUserRealm(donorAddr(1)))
 		donate(donorAddr(1), id, 1, 2*g, cur) // 4 + 2 > 5
 	})
+	send(0)
 	d1, don1, score1, _ := versura.ProjectInfo(id, 1)
 	uassert.Equal(t, d0, d1)
 	uassert.Equal(t, don0, don1)
@@ -221,25 +224,31 @@ func TestRejectedPaths(cur realm, t *testing.T) {
 	send(0)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(1)))
 	uassert.AbortsWithMessage(t, cur, "versura: send ugnot to donate", func() { versura.Donate(cross(cur), id, 1) })
+	send(0)
 
 	// wrong denom
 	testing.SetOriginSend(chain.Coins{{Denom: "uatom", Amount: int64(g)}})
 	testing.SetRealm(testing.NewUserRealm(donorAddr(1)))
 	uassert.AbortsWithMessage(t, cur, "versura: only ugnot is accepted", func() { versura.Donate(cross(cur), id, 1) })
+	send(0)
 
 	// below minimum (100000)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(1)))
 	uassert.AbortsWithMessage(t, cur, "versura: below minimum donation of 100000 ugnot", func() { donate(donorAddr(1), id, 1, 99_999, cur) })
+	send(0)
 
 	// no registered name
 	testing.SetRealm(testing.NewUserRealm(stranger))
 	uassert.AbortsWithMessage(t, cur, "versura: register a name in r/sys/users first", func() { donate(stranger, id, 1, 1*g, cur) })
+	send(0)
 
 	// unknown round / project
 	testing.SetRealm(testing.NewUserRealm(donorAddr(1)))
 	uassert.AbortsWithMessage(t, cur, "versura: round not found", func() { donate(donorAddr(1), 9999, 1, 1*g, cur) })
+	send(0)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(1)))
 	uassert.AbortsWithMessage(t, cur, "versura: project not found", func() { donate(donorAddr(1), id, 99, 1*g, cur) })
+	send(0)
 
 	// only the organizer adds projects
 	send(0)
@@ -247,6 +256,7 @@ func TestRejectedPaths(cur realm, t *testing.T) {
 	uassert.AbortsWithMessage(t, cur, "versura: only the organizer can add projects", func() {
 		versura.AddProject(cross(cur), id, "X", "", payA)
 	})
+	send(0)
 
 	// create-round guards
 	send(5 * g)
@@ -259,6 +269,7 @@ func TestRejectedPaths(cur realm, t *testing.T) {
 	uassert.AbortsWithMessage(t, cur, "versura: send a matching pool in ugnot", func() {
 		versura.CreateRound(cross(cur), "N", "", "", 300, 1, 2, 0, false, false, 10000, false, 0)
 	})
+	send(0)
 	send(5 * g)
 	testing.SetRealm(testing.NewUserRealm(organizer))
 	uassert.AbortsWithMessage(t, cur, "versura: endHeight must be in the future", func() {
@@ -267,6 +278,7 @@ func TestRejectedPaths(cur realm, t *testing.T) {
 	uassert.AbortsWithMessage(t, cur, "versura: perDonorCap below minDonation", func() {
 		versura.CreateRound(cross(cur), "N", "", "", 300, 5, 2, 0, false, false, 10000, false, 0)
 	})
+	send(0)
 }
 
 func TestSelfDonationBlocked(cur realm, t *testing.T) {
@@ -281,6 +293,7 @@ func TestSelfDonationBlocked(cur realm, t *testing.T) {
 	uassert.AbortsWithMessage(t, cur, "versura: a project's payout address or submitter cannot donate to it", func() {
 		donate(donorAddr(1), id, 1, 1*g, cur)
 	})
+	send(0)
 }
 
 func TestNoDonationsRefundsWholePool(cur realm, t *testing.T) {
@@ -362,6 +375,7 @@ func TestTopUpPoolGrowsMatching(cur realm, t *testing.T) {
 	send(25 * g)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(3)))
 	versura.TopUpPool(cross(cur), id)
+	send(0)
 	_, pool, _, _, _, _ := versura.RoundInfo(id)
 	uassert.Equal(t, 75*g, pool)
 	uassert.True(t, strings.Contains(versura.RoundJSON(id), `"toppedUp":25000000`))
@@ -370,13 +384,16 @@ func TestTopUpPoolGrowsMatching(cur realm, t *testing.T) {
 	send(0)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(3)))
 	uassert.AbortsWithMessage(t, cur, "versura: send ugnot to top up", func() { versura.TopUpPool(cross(cur), id) })
+	send(0)
 	send(1 * g)
 	testing.SetRealm(testing.NewUserRealm(stranger))
 	uassert.AbortsWithMessage(t, cur, "versura: register a name in r/sys/users first", func() { versura.TopUpPool(cross(cur), id) })
+	send(0)
 	testing.SetHeight(250)
 	send(1 * g)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(3)))
 	uassert.AbortsWithMessage(t, cur, "versura: round is closed", func() { versura.TopUpPool(cross(cur), id) })
+	send(0)
 	testing.SetHeight(100)
 
 	// the books still balance after finalize and payout
@@ -405,6 +422,7 @@ func TestRoundTextLimitsAndSanitizedRender(cur realm, t *testing.T) {
 	})
 
 	id := versura.CreateRound(cross(cur), "Open source <b>tools</b>", "We fund **docs** and tests.\n<script>alert(1)</script>", "https://example.org/round", 300, 1, 2, 0, false, false, 10000, false, 0)
+	send(0)
 	out := versura.Render("round/" + strconv.Itoa(id))
 	uassert.True(t, strings.Contains(out, "Created by **orga**"))
 	uassert.True(t, strings.Contains(out, "More about this round"))
@@ -422,19 +440,23 @@ func TestOpenSubmissions(cur realm, t *testing.T) {
 	send(10 * g)
 	testing.SetRealm(testing.NewUserRealm(organizer))
 	open := versura.CreateRound(cross(cur), "Open", "", "", 300, 1, 2, 0, false, true, 10000, false, 0)
+	send(0)
 	send(10 * g)
 	testing.SetRealm(testing.NewUserRealm(organizer))
 	closed := versura.CreateRound(cross(cur), "Closed", "", "", 300, 1, 2, 0, false, false, 10000, false, 0)
+	send(0)
 
 	// a registered stranger-to-the-round adds its own project
 	testing.SetRealm(testing.NewUserRealm(donorAddr(1)))
 	send(0)
 	p := versura.SubmitProject(cross(cur), open, "Lamp", "d", payA)
+	send(0)
 	uassert.Equal(t, 1, p)
 	// the same name cannot add a second one
 	testing.SetRealm(testing.NewUserRealm(donorAddr(1)))
 	send(0)
 	uassert.AbortsWithMessage(t, cur, "versura: you already submitted a project to this round", func() { versura.SubmitProject(cross(cur), open, "Again", "", payC) })
+	send(0)
 	// a different name can
 	testing.SetRealm(testing.NewUserRealm(donorAddr(2)))
 	send(0)
@@ -446,14 +468,18 @@ func TestOpenSubmissions(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(donorAddr(3)))
 	send(0)
 	uassert.AbortsWithMessage(t, cur, "versura: this round does not accept open submissions", func() { versura.SubmitProject(cross(cur), closed, "X", "", payA) })
+	send(0)
 	// unregistered callers, bad input and non-organizer AddProject are refused
 	testing.SetRealm(testing.NewUserRealm(stranger))
 	send(0)
 	uassert.AbortsWithMessage(t, cur, "versura: register a name in r/sys/users first", func() { versura.SubmitProject(cross(cur), open, "X", "", payA) })
+	send(0)
 	testing.SetRealm(testing.NewUserRealm(donorAddr(4)))
 	send(0)
 	uassert.AbortsWithMessage(t, cur, "versura: project name required", func() { versura.SubmitProject(cross(cur), open, "", "", payA) })
+	send(0)
 	uassert.AbortsWithMessage(t, cur, "versura: only the organizer can add projects", func() { versura.AddProject(cross(cur), open, "Z", "", payA) })
+	send(0)
 	// a failed submission does not use up the one allowed attempt
 	send(0)
 	uassert.Equal(t, 4, versura.SubmitProject(cross(cur), open, "Fourth", "", payA))
@@ -462,6 +488,7 @@ func TestOpenSubmissions(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(donorAddr(5)))
 	send(0)
 	uassert.AbortsWithMessage(t, cur, "versura: round is closed", func() { versura.SubmitProject(cross(cur), open, "Late", "", payA) })
+	send(0)
 	testing.SetHeight(100)
 	// Render exposes the flag
 	uassert.True(t, strings.Contains(versura.Render("round/"+strconv.Itoa(open)+"/json"), "\"openSubmissions\":true"))
@@ -586,13 +613,16 @@ func TestAllowlistGuards(cur realm, t *testing.T) {
 	uassert.AbortsWithMessage(t, cur, "versura: unlistedBps above 10000", func() {
 		versura.CreateRound(cross(cur), "X", "", "", 300, 1, 2, 0, false, false, 10001, false, 0)
 	})
+	send(0)
 	send(10 * g)
 	uassert.AbortsWithMessage(t, cur, "versura: perDonorCap above 100000000000 ugnot", func() {
 		versura.CreateRound(cross(cur), "X", "", "", 300, 1, 100_000_000_001, 0, false, false, 10000, false, 0)
 	})
+	send(0)
 	// closed round
 	testing.SetHeight(200)
 	uassert.AbortsWithMessage(t, cur, "versura: round is closed", func() { versura.ListWallets(cross(cur), id, listed(1)) })
+	send(0)
 	testing.SetHeight(100)
 }
 

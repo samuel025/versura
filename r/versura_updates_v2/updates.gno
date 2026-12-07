@@ -9,6 +9,7 @@
 package updates
 
 import (
+	"chain/runtime/unsafe"
 	"chain"
 	"chain/runtime"
 	"strconv"
@@ -67,6 +68,9 @@ func PostUpdate(cur realm, roundID, projectID int, milestone, status, text, link
 	prev := cur.Previous()
 	if !prev.IsUserCall() {
 		panic("updates: only user calls (maketx call) are accepted")
+	}
+	if len(unsafe.OriginSend()) != 0 {
+		panic("updates: this call takes no coins")
 	}
 	caller := prev.Address()
 	if !validStatus(status) {

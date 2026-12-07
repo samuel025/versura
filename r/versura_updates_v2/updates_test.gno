@@ -182,3 +182,10 @@ func TestUpdatesPerProjectAreBoundedAndRealmCallersRefused(cur realm, t *testing
 	})
 	uassert.Equal(t, 50, updates.UpdateCount(id, 1))
 }
+
+func TestAttachedCoinsAreRefused(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(organizer))
+	testing.SetOriginSend(chain.Coins{{Denom: "ugnot", Amount: 1}})
+	uassert.AbortsWithMessage(t, cur, "updates: this call takes no coins", func() { updates.PostUpdate(cross(cur), 1, 1, "m", "planned", "t", "") })
+	testing.SetOriginSend(nil)
+}
