@@ -1349,11 +1349,14 @@ async function handleForms(form) {
   } catch (e) { fail(explain(e.message)); }
 }
 
+// Every form that sends a transaction. A form missing here would reload the page and send nothing.
+const CHAIN_FORMS = ["new-round", "topup", "add-project", "submit-project", "list-wallets", "add-curator", "sponsor", "post-update", "set-bond", "set-review", "reduce-weight", "reply-cut"]
+  .map((n) => `[data-form=${n}]`).join(", ");
 document.addEventListener("submit", async (ev) => {
   const adv = ev.target.closest("[data-form=advisor]"); if (adv) { ev.preventDefault(); return runAdvisor(adv); }
   const sf = ev.target.closest("[data-form=submit]"); if (sf) { ev.preventDefault(); return prepareSubmission(); }
-  const nf = ev.target.closest("[data-form=new-round]"), tf = ev.target.closest("[data-form=topup]"), af = ev.target.closest("[data-form=add-project], [data-form=submit-project], [data-form=list-wallets]");
-  if (nf || tf || af) { ev.preventDefault(); return handleForms(nf || tf || af); }
+  const chainForm = ev.target.closest(CHAIN_FORMS);
+  if (chainForm) { ev.preventDefault(); return handleForms(chainForm); }
   const f = ev.target.closest("[data-form=register]"); if (!f) return;
   ev.preventDefault();
   const nym = f.nym.value.trim();
