@@ -24,3 +24,12 @@ test("different matches name the top project, finalized wording", () => {
   assert.match(s.headline, /is locked in for payout/);
   assert.match(s.lines[0], /the most, 3 GNOT, went to A/);
 });
+
+test("a rejected project is called rejected, and review cuts are mentioned", () => {
+  const p = (id, over) => ({ id, name: `P${id}`, approved: true, rejected: false, donations: 1000000n, match: 0n, ...over });
+  const out = outcomeSummary({ ...base, status: "Distributed", cuts: [{}, {}, {}], projects: [p(1, { match: 5000000n }), p(2), p(3, { rejected: true, approved: false, donations: 0n })] });
+  const text = out.lines.join(" ");
+  assert.match(text, /P3 was rejected by the curators/);
+  assert.match(text, /lowered the weight of 3 wallets/);
+  assert.doesNotMatch(text, /never approved/);
+});

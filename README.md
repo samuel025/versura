@@ -189,7 +189,7 @@ Plain HTML, CSS and ES modules in [`web/`](web/): no build step, no backend. It 
 ```sh
 cd web && npm run dev     # http://localhost:8080 (also runs the optional AI-explanation function, reads web/.env.local)
 cd web && npm run serve   # static files only
-cd web && npm test        # 137 tests: math, audit, advisor, verifier, fairness lab, forms, explain function
+cd web && npm test        # 138 tests: math, audit, advisor, verifier, fairness lab, forms, explain function
 ```
 
 Adena signing was tested with the real extension: a donation signed in Adena landed on Onyx and the preview matched the result. The app was also tested against a mock wallet and a local chain. Wallet flows for round creation, top-up and name registration use the same signing path. The v5 screens were run against a stand-in wallet on a local chain, **not yet with the real Adena extension**.

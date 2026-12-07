@@ -37,9 +37,12 @@ const state = { round: null, tip: null, count: 0, loading: true, error: "", rout
 async function loadRound(id) {
   if (CONFIG.sample) return { round: sampleRound(), tip: sampleTip(), count: 1 };
   const [tip, count] = await Promise.all([getTip(), roundCount()]);
+  const featured = !id;
   if (!id) id = count;
   if (!id || id < 1) return { round: null, tip, count };
-  const round = await getRound(id);
+  let round = await getRound(id);
+  // With no round asked for, do not feature a cancelled one if an earlier round is not.
+  while (featured && round.status === "Cancelled" && id > 1) { const earlier = await getRound(--id); if (earlier.status !== "Cancelled") round = earlier; }
   const [challenges, ...ups] = await Promise.all([getChallenges(id), ...round.projects.map((p) => (round.status === "Distributed" && p.donations > 0n ? getUpdates(id, p.id) : Promise.resolve([])))]);
   round.challenges = challenges; round.projects.forEach((p, i) => { p.updates = ups[i]; });
   round.due = await getDue(round, state.me).catch(() => null);
