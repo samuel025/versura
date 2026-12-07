@@ -5,9 +5,10 @@
 Built in Gno, deployed on the Onyx testnet (`onyx-1`) for the Gnome Tavern hackathon.
 
 - **Try it:** https://versura-web.vercel.app
-- **Demo round (on-chain page):** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4:round/4
-- **A finished round, paid out on-chain:** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4:round/4/results (Finalize and Distribute transactions are in [`deployments/onyx.md`](deployments/onyx.md))
-- **Realm (current, v4):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4` (participants-only rounds with project approval and co-curators, plus everything in v3 and v2)
+- **A finished round, paid out on-chain:** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v5:round/1/results (review window, bond, rejection, sponsor bonuses; every transaction is in [`deployments/onyx.md`](deployments/onyx.md))
+- **A cancelled round:** https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v5:round/2
+- **Realm (current, v5):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v5`, with sponsor challenges in `…/versura/challenges/v2`
+- **Realm v4 (kept):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4` (participants-only rounds; round 4 is its demo)
 - **Realm v3 (kept):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v3` (organizer allowlist; round 3 is the allowlist demo)
 - **Realm v2 (kept):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v2` with a finished demo round
 - **Realm v1 (kept, holds earlier demo rounds):** `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v1`
@@ -30,7 +31,25 @@ Heights and transaction hashes: [`deployments/onyx.md`](deployments/onyx.md). Th
 
 ## Honest data note
 
-The round linked above is a **demo round seeded by the project author**. Its 10 donor wallets (`nym-demodonor001` to `010`) and 6 invented projects (Mossgate Reading Room, Harbor Lights Co-op and so on) were created and funded by the author to show the mechanism. None of the projects is a real submission. The earlier v0 round also has one gift from the author's own Adena test account. **None of it is organic usage** and is labeled that way on-chain (the round has `demo=true`), in the app, and here. No other team's project is listed without their consent.
+Every demo round here was **seeded by the project author**. The donor wallets (`nym-demodonor001` to `010`), the payout wallets and the projects are invented, created and funded to show the mechanism. The v5 review cut is **staged**: three of the author's wallets stand in for a cluster funded by one source, and no detector chose them. An earlier v0 round has one gift from the author's own Adena test account. **None of it is organic usage**, and the demo rounds are marked `demo=true` on-chain. No other team's project is listed without their consent.
+
+## What v5 adds
+
+| Problem before | v5 |
+|---|---|
+| One curator or the organizer alone could hand out full matching weight in a participants-only round | Needs the round's approval count; the allowlist closes at the first gift |
+| Unused sponsor money went to the organizer | Each contributor takes back their share |
+| Project slots could be filled with spam | Optional refundable submission bond; curators can reject a project that has no gifts |
+| Suspicious wallets found late could not be handled | Optional review window: two curators can lower a weight (never raise it) with a public reason, and the wallet can reply once |
+| A bad round could not be stopped | Curators can cancel before the end; everyone takes their money back |
+| Large rounds could not be verified in full | Donor totals are read in pages |
+| Coins attached to a call that takes none stayed in the realm | The call refuses them |
+
+**Demo on Onyx.** Round 1: four teams submitted with a 1 GNOT bond and one was rejected; two curators cut three wallets to zero and one wallet replied; the two other projects received 2.5 GNOT of matching each and the cut project none. A bonus on a project that reached its threshold was paid to it, the other was refunded, and the bonds were returned. Verifier: 13 of 13. Round 2 was cancelled and the giver, organizer and sponsor took their money back (7 checks pass; 2 do not apply to a cancelled round).
+
+**Limits.** The review window gives two colluding curators the power to cut honest backers of a rival after seeing the gifts; the cut stays public but nothing on-chain reverses it. The organizer chooses the curators. See [`docs/threat-model.md`](docs/threat-model.md).
+
+**Wallet analyzer (experimental).** [`analyzer/`](analyzer/) scores a round's donors from public on-chain records (shared funder, quick or identical gifts, age, variety). It is advisory, runs from the command line and changes nothing on-chain. Its false-positive rate is not established; read its README before relying on a flag.
 
 ## The idea in one example
 
@@ -41,7 +60,7 @@ A 50 GNOT pool, two projects:
 | Project A | 5 people × 1 GNOT | 5 GNOT | gets most of the pool |
 | Project B | 1 person × 5 GNOT | 5 GNOT | gets no match |
 
-Same money, very different breadth of support. Versura rewards breadth. On the live round, "Block explorer" took 5 GNOT from a single wallet and earns no match, while "Docs tooling" earns about 32 GNOT from five small gifts.
+Same money, very different breadth of support. Versura rewards breadth. On an earlier demo round, "Block explorer" took 5 GNOT from a single wallet and earns no match, while "Docs tooling" earns about 32 GNOT from five small gifts.
 
 ## How the math works
 
@@ -57,7 +76,7 @@ For each project, take the square root of every donor's total gift, add those up
 
 An organizer can list trusted wallets when creating a round and choose what unlisted wallets are worth: 100% (no allowlist, the default), 25%, or 0%. Each donor's weight is frozen at their first gift. The weight scales a backer's term in the quadratic sum (and their plain-money term by the weight squared), so fake wallets stop buying matching power while real gifts still reach projects in full. The math is the pure package [`p/versura/qfw`](p/versura/qfw), tested against 594 cross-checked vectors (`node scripts/gen-qfw-vectors.mjs --check`).
 
-- Proof it works on-chain: round 3 on v3 ([results](https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4:round/4/results)). Two listed backers earned a 2.07 GNOT match; three unlisted wallets backing another project earned none. The independent verifier recomputes it: 13 of 13 checks.
+- Proof it works on-chain: round 3 on v3 ([results](https://onyx.testnets.gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v3:round/3/results)). Two listed backers earned a 2.07 GNOT match; three unlisted wallets backing another project earned none. The independent verifier recomputes it: 13 of 13 checks.
 - Honest limits: an allowlist moves trust to the organizer, so it is only as good as the list. It does not stop collusion between real listed friends, and honest unlisted newcomers lose matching power. The Fairness Lab quantifies both.
 - Demo rounds 1 and 2 on v3 were failed attempts (demo wallets ran out of GNOT); they are kept on-chain and noted in `deployments/onyx.md`.
 
@@ -70,22 +89,20 @@ For hackathons and peer funding. The organizer can name up to five **co-curators
 - Rounds 1 and 3 on v4 were failed attempts (demo wallets ran out of GNOT for fees and storage deposits, so approvals or gifts did not land); they are kept on chain, left out of the app's Rounds list, and noted in `deployments/onyx.md`. Round 2 is an earlier clean run of the same demo.
 - Cross-check: 60 random whole rounds are settled by the JavaScript engine and must match the realm exactly (`node scripts/gen-round-vectors.mjs --check`).
 
-## Project updates and sponsor challenges (companion realms)
-Two small realms that read the v4 realm and sit beside it. Both are shown on a round's page in the app.
-- **Project updates** (`…/versura/updates`, source `r/versura_updates`): after a round is paid out, a funded project's payout address can publish milestones and progress (status, text, optional https link; at most 50 per project). They are the team's own statements and are labelled **not independently verified**. A project description cannot pose as the payout address (tested).
-- **Sponsor challenges** (`…/versura/challenges`, source `r/versura_challenges`): a sponsor locks a bonus behind one project before the round is finalized. After the payout anyone can settle it: the bonus goes to the project's payout address if its final match reached the threshold, otherwise back to the sponsor in full. The final match already reflects the round's weights and approvals. Nothing else can move the bonus.
-- Proof on-chain: round 4 (see above). The challenge on Fernwick Tool Library (threshold 2 GNOT, match 2.5) paid its bonus to the project; the one on a project backed only by outside wallets was refunded. Both realms are mutation-checked (8 and 12 guard mutations all caught); see `docs/threat-model.md` style notes in the test files.
-- Deploy: `bash scripts/deploy-extras.sh`. Settle from the command line: `bash scripts/settle-challenges.sh <round>`.
+## Sponsor challenges (companion realm)
+A sponsor locks a bonus behind one project before the round is finalized. After the payout anyone can settle it: the bonus goes to the project's payout address if its final match reached the threshold, otherwise back to the sponsor in full. On a cancelled round the sponsor is refunded. Source: `r/versura_challenges_v2`. Settle from the app's round page.
+
+**Project updates are not available on v5.** The realm is written and tested (`r/versura_updates_v3`), but three `addpkg` transactions for it on Onyx reported success and left no package (details in [`deployments/onyx.md`](deployments/onyx.md)). The app hides the section. Project updates from the v4 demo remain on-chain in `…/versura/updates`.
 
 ## Round lifecycle
 
 1. **`CreateRound`** (anyone with a registered name, sends the pool): name, description, optional https link, end block, min donation, per-donor cap, optional max match share.
-2. **`AddProject`** (organizer): name, description, payout address.
+2. **`AddProject`** (organizer) or **`SubmitProject`** (a team, if the round allows it, with the bond if one is set): name, description, payout address.
 3. **`Donate`** (anyone with a registered name, sends ugnot): gifts to the same project add up per donor.
-4. **`TopUpPool`** (anyone with a name, sends ugnot) adds to an open round's pool; money the matching does not use goes back to the organizer.
-5. After the end block, **`Finalize`** (anyone) locks the matching.
+4. **`TopUpPool`** (anyone with a name, sends ugnot) adds to an open round's pool; money the matching does not use goes back to whoever put it in.
+5. After the end block (and the review window, if the round has one), **`Finalize`** (anyone) locks the matching.
 6. **`Distribute`** (anyone, batchable) pays every project its gifts plus its match.
-7. **`RefundRemainder`** (organizer) returns what was not allocated.
+7. **`RefundRemainder`** (each pool contributor) returns their share of what was not allocated; **`ClaimBond`** returns a submission bond.
 
 Read helpers: `RoundInfo`, `ProjectInfo`, `DonorTotal`, `RoundCount`, and `Render()` pages (`round/<id>`, `round/<id>/results`, `round/<id>/json`, `how`).
 
@@ -102,7 +119,8 @@ Every round has a **Verify** page (`#/verify/<id>`) that reads each project's do
 The same checks run from the command line against the public RPC, without our website:
 
 ```
-node scripts/verify.mjs 4 --replay   # round 4 on v4, the participants-only demo round: 13 of 13 checks pass
+node scripts/verify.mjs 1 --replay   # round 1 on v5: 13 of 13 checks pass
+node scripts/verify.mjs 4 --realm gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4   # an older realm
 ```
 
 Add `--replay` to print every donor's term, each project's S, D, excess and the final split, step by step (the Verify page shows the same replay under the checks, with each project expandable). It exits 1 on a mismatch. A pass means the numbers are consistent with the published rules. It does not prove donors are different people (see the limits above). The checks are tested against tampered rounds (changed match, score, refund, cap violations) in `web/test/verify.test.mjs`.
@@ -148,8 +166,8 @@ Versura offers **Sybil mitigation, not Sybil resistance**. A registered name is 
 ## Give with `gnokey`
 
 ```sh
-gnokey maketx call -pkgpath gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4 -func Donate \
-  -args 1 -args <PROJECT_ID> -send 1000000ugnot \
+gnokey maketx call -pkgpath gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v5 -func Donate \
+  -args <ROUND_ID> -args <PROJECT_ID> -send 1000000ugnot \
   -gas-fee 300000ugnot -gas-wanted 40000000 \
   -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 <YOUR_KEY>
 ```
@@ -171,17 +189,19 @@ Plain HTML, CSS and ES modules in [`web/`](web/): no build step, no backend. It 
 ```sh
 cd web && npm run dev     # http://localhost:8080 (also runs the optional AI-explanation function, reads web/.env.local)
 cd web && npm run serve   # static files only
-cd web && npm test        # 77 tests: math, audit, advisor, verifier, fairness lab, explain function
+cd web && npm test        # 137 tests: math, audit, advisor, verifier, fairness lab, forms, explain function
 ```
 
-Adena signing was tested with the real extension: a donation signed in Adena landed on Onyx and the preview matched the result. The app was also tested against a mock wallet and a local chain. Wallet flows for round creation, top-up and name registration use the same signing path.
+Adena signing was tested with the real extension: a donation signed in Adena landed on Onyx and the preview matched the result. The app was also tested against a mock wallet and a local chain. Wallet flows for round creation, top-up and name registration use the same signing path. The v5 screens were run against a stand-in wallet on a local chain, **not yet with the real Adena extension**.
 
 ## Develop and test
 
 ```sh
 cd p/versura/qf && gno test .
 cd p/versura/qfw && gno test . && gno lint .
-cd r/versura_v4 && gno test . && gno lint .
+cd r/versura_v5 && gno test . && gno lint .
+cd r/versura_challenges_v2 && gno test .
+node --test analyzer/analyze.test.mjs
 cd r/versura_v3 && gno test . && gno lint .
 cd r/grants && gno test . && gno lint .
 cd examples/qf-starter && gno test . && gno lint .
@@ -194,7 +214,10 @@ Measured gas (local node) is in [`docs/gas.md`](docs/gas.md): Donate about 15 to
 ```
 p/versura/qf     integer quadratic funding math (pure package, tested)
 p/versura/qfw    weighted (allowlist) matching math
-r/versura_v4     the current round realm (participants-only, approvals, co-curators) and Render() pages
+r/versura_v5     the current round realm and Render() pages
+r/versura_challenges_v2  sponsor challenges for v5
+r/versura_v4     v4: participants-only rounds
+analyzer/        experimental wallet analyzer
 r/versura_v3     v3: organizer allowlist
 r/versura_v2     v2: open project submissions
 r/versura_v1     v1 realm, kept as deployed history
@@ -211,7 +234,7 @@ docs/            gas.md, integrating-qf.md, gemini-setup.md, and submission/vide
 Ideas we considered and left out on purpose, so the scope stays honest:
 - **Recurring rounds** with a carried-over pool and a season history.
 - **Review workflow** for approvals: a shared comment trail or checklist per submitted project, instead of a bare approve button.
-- **Delivery checks**: updates are self-reported today. Independent reviewers or on-chain milestone releases would need a trust model of their own.
+- **Delivery checks**: project updates are self-reported. Independent reviewers or on-chain milestone releases would need a trust model of their own.
 - **Realm-to-realm donating** was deliberately not built: coins from a user call go to the called realm, so a second realm could record gifts it never received. Other realms can read Versura through its read functions and reuse the `qf` and `qfw` packages instead.
 - **Stronger identity** (proof of humanity or social attestations) to complement the allowlist and approvals.
 
