@@ -55,7 +55,7 @@ seeing the gifts. The cut, its reason and the reply stay public, but nothing on-
 
 ## Operational notes
 
-- Organizer-controlled round settings are fixed at creation. Weights are frozen at the first gift. Approvals and listing can continue until the round ends.
+- Round settings are fixed at creation; on v5 the bond must be set before the first submission or gift, and the review window before the first gift. A wallet's weight is frozen at its first gift (only a review-window cut can lower it later). On v5 the allowlist closes at the first gift; project approvals can continue until the round ends.
 - Anyone can call `Finalize` after the end and `Distribute` afterwards; the organizer does not have to cooperate for payouts.
-- Unused pool (caps, rounding, rounds where nobody earns a match) goes back to the organizer through `RefundRemainder`.
+- Unused pool (caps, rounding, rounds where nobody earns a match) goes back through `RefundRemainder`: on v5 to each pool contributor in proportion, on earlier versions to the organizer.
 - The companion realms (updates, challenges) hold no pool. Challenges hold only unsettled bonuses; updates hold nothing. They read the round realm and cannot change it. The v5 updates realm is not live on Onyx (see `deployments/onyx.md`), so project updates exist only for v4 rounds.
