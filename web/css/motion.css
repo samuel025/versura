@@ -307,3 +307,10 @@ select.input { appearance: auto; }
 .start-steps li span { font-weight: 700; color: var(--harbor); line-height: 28px; } .start-steps li p { margin: 4px 0 8px; }
 .advanced { margin: 6px 0 16px; } .advanced > summary { cursor: pointer; font-weight: 700; color: var(--harbor); padding: 8px 0; }
 .tool + .grid3 { margin-top: 22px; }
+/* phones: keep the menu, as a second row that scrolls sideways */
+@media (max-width: 620px) {
+  .site-header, .site-header > .wrap { flex-wrap: wrap; height: auto; }
+  .site-header .nav { display: flex; order: 3; width: 100%; margin: 0; overflow-x: auto; scrollbar-width: none; }
+  .site-header .nav a { font-size: 14px; padding: 7px 11px; }
+}
+.stat-strip .card-white.check { display: block; }

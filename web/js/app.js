@@ -291,7 +291,7 @@ function homeView() {
       ${stat("in the shared pool", esc(fmtGnot(round.pool)))}${stat("backers", backers)}${stat("projects", round.projects.length)}${stat("given so far", esc(fmtGnot(round.totalDonated)))}
     </div></section>
     <section class="wrap section">
-      <div class="section-head"><h2>${esc(round.name)}</h2><a class="link" href="#/round/${round.id}">All ${round.projects.length} projects →</a></div>
+      <div class="section-head"><h2>${esc(round.name)}</h2><a class="link" href="#/round/${round.id}">${round.projects.length === 1 ? "See the project" : `All ${round.projects.length} projects`} →</a></div>
       ${ps.length ? `<div class="grid3">${ps.slice(0, 6).map((p) => projectCard(round, p, max, open)).join("")}</div>` : `<div class="empty small">${emptyArt()}<p class="muted">The organizer hasn’t added projects yet.</p></div>`}
     </section>
     ${demoSection()}
