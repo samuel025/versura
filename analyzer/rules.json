@@ -1,0 +1,16 @@
+{
+  "version": "0.3-provisional",
+  "excludedFunders": {
+    "g1jf3xq3yur9tp9ts0h9qkl9t96kptvzq8cwshyw": "presumed Onyx faucet (funded 835 wallets, no incoming transfer); not confirmed",
+    "g14fqsevre6yjkq5frpkf00zs34rdq82huv6ykxv": "presumed faucet (fixed 50 GNOT sends to 267 wallets, no incoming transfer); not confirmed",
+    "g1vef402jsafkzugc6t0l7fqgfsp4an24xr0727x": "presumed distributor (20 GNOT to each of 52 wallets, funded by the first faucet); not confirmed"
+  },
+  "baseScore": 50,
+  "flagBelow": 30,
+  "sharedFunder": { "points": -30, "windowBlocks": 20000, "minWallets": 5 },
+  "quickGift": { "points": -10, "maxBlocks": 2000 },
+  "lockstep": { "points": -15, "windowBlocks": 2000, "minWallets": 3 },
+  "returnsToFunder": { "points": -20 },
+  "age": { "points": 20, "minBlocks": 200000 },
+  "variety": { "points": 20, "minCounterparties": 3, "minPublishers": 3 }
+}
