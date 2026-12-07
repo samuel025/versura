@@ -803,6 +803,38 @@ func ClaimDonation(cur realm, roundID, projectID int) {
 	pay(cur, caller, amount)
 }
 
+// RefundDue is what RefundRemainder would pay this wallet now (0 if nothing).
+func RefundDue(roundID int, who address) uint64 {
+	r := getRound(roundID)
+	if r.Claimed.Has(who.String()) {
+		return 0
+	}
+	if r.Status == Cancelled {
+		return r.contribution(who)
+	}
+	if r.Status == Distributed {
+		return share(r.Refund, r.contribution(who), r.Pool)
+	}
+	return 0
+}
+
+// GiftDue is what ClaimDonation would pay this wallet now (0 if nothing).
+func GiftDue(roundID, projectID int, who address) uint64 {
+	if getRound(roundID).Status != Cancelled || getRound(roundID).Returned.Has(strconv.Itoa(projectID)+"/"+who.String()) {
+		return 0
+	}
+	return DonorTotal(roundID, projectID, who)
+}
+
+// BondDue is what ClaimBond would pay the project's submitter now (0 if nothing).
+func BondDue(roundID, projectID int) uint64 {
+	r := getRound(roundID)
+	if r.Status == Open {
+		return 0
+	}
+	return r.project(projectID).Bond
+}
+
 // PayoutOf returns a project's payout address, so other realms need not parse Render pages.
 func PayoutOf(roundID, projectID int) address {
 	return getRound(roundID).project(projectID).Payout

@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Whole-round cross-check for the v4 realm. Random rounds (pool, per-project cap, allowlist weight, who is listed,
+// Whole-round cross-check for the v5 realm. Random rounds (pool, per-project cap, allowlist weight, who is listed,
 // who gave what to which project, in one or two gifts) are settled by the JavaScript engine here; the Gno test
 // must reproduce every project's match and the refund through the real realm. Two implementations, one answer.
-//   node scripts/gen-round-vectors.mjs           write r/versura_v4/round_vectors_test.gno
+//   node scripts/gen-round-vectors.mjs           write r/versura_v5/round_vectors_test.gno
 //   node scripts/gen-round-vectors.mjs --check   exit 1 if it is out of date
 import { writeFileSync, readFileSync } from "node:fs";
 import { weightedScore, excess, allocate } from "../web/js/qf.js";
 
-const file = new URL("../r/versura_v4/round_vectors_test.gno", import.meta.url).pathname;
+const file = new URL("../r/versura_v5/round_vectors_test.gno", import.meta.url).pathname;
 let seed = 20261206;
 const rnd = () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const int = (a, b) => a + Math.floor(rnd() * (b - a + 1));
@@ -45,7 +45,7 @@ import (
 	"testing"
 
 	"gno.land/p/nt/uassert/v0"
-	versura "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4"
+	versura "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v5"
 )
 
 type roundVector struct {

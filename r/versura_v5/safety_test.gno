@@ -166,12 +166,17 @@ func TestCancelledRoundReturnsEveryonesMoneyOnce(cur realm, t *testing.T) {
 	uassert.Equal(t, "Cancelled", status)
 
 	d, o := balance(donorAddr(30)), balance(organizer)
+	uassert.Equal(t, 3*g, versura.GiftDue(id, pid, donorAddr(30)))
+	uassert.Equal(t, 10*g, versura.RefundDue(id, organizer))
+	uassert.Equal(t, uint64(0), versura.RefundDue(id, donorAddr(30)))
 	testing.SetRealm(testing.NewUserRealm(donorAddr(30)))
 	versura.ClaimDonation(cross(cur), id, pid)
 	testing.SetRealm(testing.NewUserRealm(organizer))
 	versura.RefundRemainder(cross(cur), id)
 	uassert.Equal(t, 3*g, balance(donorAddr(30))-d)
 	uassert.Equal(t, 10*g, balance(organizer)-o)
+	uassert.Equal(t, uint64(0), versura.GiftDue(id, pid, donorAddr(30)))
+	uassert.Equal(t, uint64(0), versura.RefundDue(id, organizer))
 	testing.SetRealm(testing.NewUserRealm(donorAddr(30)))
 	uassert.AbortsWithMessage(t, cur, "versura: nothing to claim", func() {
 		testing.SetRealm(testing.NewUserRealm(donorAddr(30)))

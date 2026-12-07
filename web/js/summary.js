@@ -6,7 +6,7 @@ const list = (names) => (names.length <= 1 ? names[0] || "" : names.slice(0, -1)
 
 /** { headline, lines[] } for a finalized or paid-out round. Returns null for an open round. */
 export function outcomeSummary(round) {
-  if (!round || round.status === "Open") return null;
+  if (!round || round.status === "Open" || round.status === "Cancelled") return null;
   const approved = round.projects.filter((p) => p.approved !== false);
   const matchTotal = round.projects.reduce((a, p) => a + p.match, 0n);
   const paidTotal = round.totalDonated + matchTotal;
@@ -28,6 +28,6 @@ export function outcomeSummary(round) {
   if (pending.length) lines.push(`${pending.length} ${pending.length === 1 ? "project was" : "projects were"} never approved (${list(pending.map((p) => p.name))}), so ${pending.length === 1 ? "it" : "they"} could not receive gifts.`);
   const quiet = approved.filter((p) => p.donations === 0n);
   if (quiet.length) lines.push(`${list(quiet.map((p) => p.name))} received no gifts.`);
-  if (round.refund > 0n) lines.push(`${fmtGnot(round.refund)} of the pool was not matched and goes back to the organizer.`);
+  if (round.refund > 0n) lines.push(`${fmtGnot(round.refund)} of the pool was not matched and goes back to the pool contributors.`);
   return { headline, lines };
 }

@@ -13,6 +13,28 @@ export function parseDonorRows(md) {
   return { rows, weights, partial: /…and \d+ more donors/.test(md) };
 }
 
+/** Parse the realm's DonorPage lines "address,ugnot,weightBps" into rows and weights. */
+export function parseDonorPage(text) {
+  const rows = [], weights = new Map();
+  for (const line of text.split("\n")) {
+    if (!line) continue;
+    const [addr, total, bps] = line.split(",");
+    rows.push([addr, BigInt(total)]); weights.set(addr, BigInt(bps));
+  }
+  return { rows, weights };
+}
+
+/** Read a project's whole donor list. page(offset, limit) returns one DonorPage string; `count` is what the realm reports. */
+export async function readAllDonors(page, count, size = 100) {
+  const rows = [], weights = new Map();
+  for (let offset = 0; offset < count; offset += size) {
+    const p = parseDonorPage(await page(offset, size));
+    if (!p.rows.length) break;
+    rows.push(...p.rows); for (const [a, w] of p.weights) weights.set(a, w);
+  }
+  return { rows, weights, partial: rows.length !== count };
+}
+
 /** byProject: Map(projectId -> Map(address -> ugnot)). Groups of >= min wallets with the identical set of projects. */
 export function findClusters(byProject, min = 3) {
   const sets = new Map();

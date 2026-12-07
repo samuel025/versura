@@ -25,6 +25,18 @@ What Versura protects, from whom, how, and what it does not protect. Written for
 | **Taking a sponsor's bonus** (`versura/challenges`) | The bonus is locked when the challenge is created and can leave the realm only through `Settle`: to the project's payout address if its final match reached the threshold (inclusive), otherwise back to the sponsor in full. `Settle` works once per challenge, only after Distributed, with state written before the bank send. Only user calls; only ugnot. | Tests including the exact-threshold edge, both outcomes with balances; 12 guard mutations, all caught. |
 | **Script injection through organizer or project text** | Render output is sanitised; the web app escapes everything it shows. | Tests. |
 
+## Changes in v5 (written and tested locally, not deployed)
+
+| Problem in v4 | v5 |
+|---|---|
+| In a participants-only round the organizer alone could approve a project they added, and one curator alone could list a wallet | Both need the round's approval count |
+| The allowlist could change after gifts started | It closes at the first gift |
+| Unused sponsor money went to the organizer | Each contributor takes back their share |
+| Project slots could be filled with spam | Optional submission bond; curators can reject projects without gifts |
+| A bad round could not be stopped | Curators can cancel before the end; everyone reclaims their money |
+
+The approval count protects only as far as the curators are independent: the organizer chooses them.
+
 ## What Versura does not protect against
 
 - **Collusion between real people.** Friends who each give to each other's projects are indistinguishable from honest backers. No allowlist or approval step stops this; only human review or a different mechanism could.

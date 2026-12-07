@@ -16,7 +16,8 @@ const bpsOf = (weights, pid, addr) => weights.get(pid)?.get(addr) ?? FULL;
  */
 export function verifyRound(round, donors, complete = new Map(), weights = new Map()) {
   const checks = [], add = (id, label, status, detail = "") => checks.push({ id, label, status, detail });
-  const closed = round.status !== "Open";
+  const cancelled = round.status === "Cancelled"; // nothing is matched, so the matching checks do not apply
+  const closed = round.status !== "Open" && !cancelled;
   const ps = round.projects;
   const full = (p) => complete.get(p.id) !== false && donors.has(p.id) && (donors.get(p.id)?.size ?? 0) === p.donors;
   const allFull = ps.every(full);
@@ -79,8 +80,8 @@ export function verifyRound(round, donors, complete = new Map(), weights = new M
   const mBad = rows.filter((r, i) => r.p.match !== matches[i]);
   const basis = allFull ? "from the donor totals" : "from the realm's reported scores (donor lists incomplete)";
   add("match", closed ? `Every project's match equals the recomputed split (${basis})` : `Current estimates equal the recomputed split (${basis})`,
-    mBad.length ? "fail" : "pass", mBad.map((r) => `${r.name}: recomputed ${matches[rows.indexOf(r)]}, realm says ${r.p.match}`).join("; "));
-  if (round.maxMatchBps > 0n) {
+    cancelled ? "skip" : mBad.length ? "fail" : "pass", cancelled ? "The round was cancelled." : mBad.map((r) => `${r.name}: recomputed ${matches[rows.indexOf(r)]}, realm says ${r.p.match}`).join("; "));
+  if (round.maxMatchBps > 0n && !cancelled) {
     const cap = (round.pool * round.maxMatchBps) / 10000n, hit = ps.filter((p) => p.match > cap);
     add("projcap", "No project's match is over the per-project cap", hit.length ? "fail" : "pass", hit.map((p) => p.name).join("; "));
   }
@@ -95,6 +96,8 @@ export function verifyRound(round, donors, complete = new Map(), weights = new M
       `pool ${round.pool} + donations ${round.totalDonated} = payouts ${paid} + refund ${round.refund} (ugnot)`);
     add("state", "Distribution state is consistent", round.status === "Distributed" ? (round.paidProjects === ps.length ? "pass" : "fail") : "skip",
       round.status === "Distributed" ? `${round.paidProjects} of ${ps.length} projects paid` : `status is ${round.status}; payouts not complete yet`);
+  } else if (cancelled) {
+    add("books", "Pool + donations = payouts + refund", "skip", "The round was cancelled: gifts and pool money are taken back individually.");
   } else {
     add("books", "Pool + donations = payouts + refund", "skip", "The round is still open, so only estimates exist. Check again after it is finalized.");
   }

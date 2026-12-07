@@ -276,16 +276,21 @@ function referencePage(ctx) {
   <h3>Functions that change state</h3>
   <div class="cmp-wrap"><table class="cmp doc-table"><thead><tr><th>Function</th><th>Who</th><th>Arguments</th><th>What it does</th></tr></thead><tbody>
     ${row("CreateRound", "Registered name", "name, description, link, endHeight, minDonation, perDonorCap, maxMatchBps, demo, openSubmissions, unlistedBps, participantsOnly, approvalsNeeded", "Opens a round. The attached ugnot is the matching pool. <code>maxMatchBps</code> 0 means no project cap. <code>unlistedBps</code> is the matching power of unlisted wallets: 10000 means no allowlist. <code>perDonorCap</code> is at most 100,000 GNOT.")}
-    ${row("AddProject", "Organizer", "roundID, name, description, payout", "Lists a project while the round is open. Returns its id.")}
+    ${row("AddProject", "Organizer", "roundID, name, description, payout", "Lists a project while the round is open. In a participants-only round it still needs approvals. Returns its id.")}
     ${row("AddCurator", "Organizer", "roundID, curator", "Names a co-curator who can approve projects and list wallets (up to 5). Fixed once the first gift is made.")}
     ${row("ApproveProject", "Organizer or curator", "roundID, projectID", "Records your approval of a submitted project. Once the round's approvals-needed count is reached, the project can receive gifts and its submitter becomes a participant. You cannot approve your own project or approve twice.")}
-    ${row("ListWallets", "Organizer or curator", "roundID, wallets", "Adds trusted wallets (comma-separated addresses, up to 50 per call) while the round is open. A donor's weight is fixed at their first gift, so listing only affects people who have not given yet.")}
+    ${row("ListWallets", "Organizer or curator", "roundID, wallets", "Adds trusted wallets (comma-separated addresses, up to 50 per call) before the first gift. In a participants-only round a wallet needs the same number of curators as a project.")}
     ${row("SubmitProject", "Registered name", "roundID, name, description, payout", "Lists your own project if the round has open submissions. One per name per round.")}
     ${row("TopUpPool", "Registered name", "roundID", "Adds the attached ugnot to an open round's pool.")}
     ${row("Donate", "Registered name", "roundID, projectID", "Gives the attached ugnot to a project, within the minimum and per-person cap.")}
     ${row("Finalize", "Anyone", "roundID", "After the end block: locks in matches and the refund.")}
     ${row("Distribute", "Anyone", "roundID, batch", "Pays projects their gifts plus match, in batches.")}
-    ${row("RefundRemainder", "Anyone", "roundID", "Sends the unused pool to the organizer.")}
+    ${row("RefundRemainder", "Pool contributor", "roundID", "Pays you your share of the unused pool, or everything you put in if the round was cancelled.")}
+    ${row("SetSubmissionBond", "Organizer", "roundID, bond", "Makes each submission lock this much ugnot until the round is over.")}
+    ${row("RejectProject", "Organizer or curator", "roundID, projectID", "Votes to remove a project that has no gifts.")}
+    ${row("CancelRound", "Organizer or curator", "roundID", "Votes to cancel a running round, before its end block.")}
+    ${row("ClaimDonation", "Donor", "roundID, projectID", "Returns your gifts from a cancelled round.")}
+    ${row("ClaimBond", "Submitter", "roundID, projectID", "Returns your submission bond after the round.")}
   </tbody></table></div>
   <h3>Read-only functions</h3>
   <ul>

@@ -3,12 +3,12 @@
 //   node scripts/verify.mjs <roundId> [--replay] [--rpc URL] [--realm gno.land/r/...]
 // Exit code 0 = every check that could run passed, 1 = a check failed, 2 = could not read the chain.
 import { verifyRound } from "../web/js/verify.js";
-import { parseDonorRows } from "../web/js/audit.js";
+import { readAllDonors, parseDonorRows } from "../web/js/audit.js";
 
 const args = process.argv.slice(2), flag = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const id = Number(args.find((a) => /^\d+$/.test(a)));
 const RPC = flag("--rpc", "https://rpc.onyx.testnets.gno.land");
-const REALM = flag("--realm", "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v4");
+const REALM = flag("--realm", "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v5");
 if (!id) { console.error("usage: node scripts/verify.mjs <roundId> [--rpc URL] [--realm PATH]"); process.exit(2); }
 
 async function query(path, data) {
@@ -27,8 +27,13 @@ try {
     projects: raw.projects.map((p) => ({ ...p, donations: B(p.donations), score: B(p.score), match: B(p.match), s: B(p.score), d: B(p.wmoney ?? p.donations) })) };
   const donors = new Map(), complete = new Map(), weights = new Map();
   for (const p of round.projects) {
-    const md = await query("vm/qrender", `${REALM}:round/${id}/project/${p.id}`);
-    const { rows, weights: w, partial } = parseDonorRows(md);
+    let rows, w, partial;
+    if (/versura(\/v[1-4])?$/.test(REALM)) { // older realms have no DonorPage: read the rendered table
+      ({ rows, weights: w, partial } = parseDonorRows(await query("vm/qrender", `${REALM}:round/${id}/project/${p.id}`)));
+    } else {
+      const page = async (offset, limit) => JSON.parse(/^\(("(?:[^"\\]|\\.)*") string\)$/s.exec((await query("vm/qeval", `${REALM}.DonorPage(${id},${p.id},${offset},${limit})`)).trim())[1]);
+      ({ rows, weights: w, partial } = await readAllDonors(page, p.donors));
+    }
     donors.set(p.id, new Map(rows)); weights.set(p.id, w); complete.set(p.id, !partial);
   }
   const rep = verifyRound(round, donors, complete, weights);

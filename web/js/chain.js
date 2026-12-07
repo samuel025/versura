@@ -2,6 +2,7 @@
 // every number on screen is read from chain state.
 import { CONFIG } from "./config.js";
 import { parseChallenges, parseUpdates } from "./extras.js";
+import { readAllDonors } from "./audit.js";
 
 async function rpc(path) {
   const res = await fetch(CONFIG.rpc + path, { headers: { accept: "application/json" } });
@@ -47,9 +48,9 @@ export async function getRound(id) {
     maxMatchBps: big(raw.maxMatchBps), totalDonated: big(raw.totalDonated), refund: big(raw.refund),
     unlistedBps: Number(raw.unlistedBps ?? 10000), listedCount: Number(raw.listedCount ?? 0),
     participantsOnly: raw.participantsOnly === true, approvalsNeeded: Number(raw.approvalsNeeded ?? 0), curators: Number(raw.curators ?? 0),
-    toppedUp: big(raw.toppedUp ?? 0), description: raw.description ?? "", link: raw.link ?? "", organizerName: raw.organizerName ?? "",
+    toppedUp: big(raw.toppedUp ?? 0), submissionBond: big(raw.submissionBond ?? 0), description: raw.description ?? "", link: raw.link ?? "", organizerName: raw.organizerName ?? "",
     projects: raw.projects.map((p) => ({
-      ...p, approved: p.approved !== false, approvals: Number(p.approvals ?? 0), submitter: p.submitter ?? "",
+      ...p, approved: p.approved !== false, rejected: p.rejected === true, approvals: Number(p.approvals ?? 0), submitter: p.submitter ?? "",
       donations: big(p.donations), score: big(p.score), match: big(p.match),
       s: big(p.score), d: big(p.wmoney ?? p.donations), // d is the weighted money the matching uses (equal to donations when nobody is down-weighted)
     })),
@@ -72,6 +73,23 @@ export async function isCurator(round, who) {
 export async function donorWeight(round, donor) {
   if (!/^g1[a-z0-9]{38}$/.test(donor)) return 10000;
   try { return Number(await call(`DonorWeight(${Number(round)},"${donor}")`)); } catch { return 10000; }
+}
+
+/** Every donor of a project, read page by page. */
+export function projectDonors(round, project, count) {
+  return readAllDonors((offset, limit) => call(`DonorPage(${Number(round)},${Number(project)},${offset},${limit})`), count);
+}
+
+/** What `who` can take back from a round now: { pool, gifts: [[projectId, ugnot]], bonds: [[projectId, ugnot]] }. */
+export async function getDue(round, who) {
+  const due = { pool: 0n, gifts: [], bonds: [] };
+  if (!/^g1[a-z0-9]{38}$/.test(who) || round.status === "Open") return due;
+  due.pool = await call(`RefundDue(${round.id},"${who}")`);
+  for (const p of round.projects) {
+    if (round.status === "Cancelled") { const v = await call(`GiftDue(${round.id},${p.id},"${who}")`); if (v > 0n) due.gifts.push([p.id, v]); }
+    if (p.submitter === who) { const v = await call(`BondDue(${round.id},${p.id})`); if (v > 0n) due.bonds.push([p.id, v]); }
+  }
+  return due;
 }
 
 /** Chain tip and an estimate of seconds per block (from the last 100 blocks). */
