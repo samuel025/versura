@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"gno.land/p/nt/uassert/v0"
-	updates "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/updates/v2"
+	updates "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/updates/v3"
 	versura "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v5"
 	uinit "gno.land/r/sys/users/init"
 )

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy Versura v5 and its two companion realms (updates/v2, challenges/v2) to the Onyx testnet, without test files.
+# Deploy Versura v5 and its two companion realms (updates/v3, challenges/v2) to the Onyx testnet, without test files.
 # Run it yourself so only you type the key password:   bash scripts/deploy-v5.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,9 +15,9 @@ deploy() { # $1 = package path, $2 = directory
   { echo "- \`$1\`"; echo "  - block height: $(echo "$out" | awk '/^HEIGHT:/{print $2}')"; echo "  - gas used: $(echo "$out" | awk '/^GAS USED:/{print $3}')"; echo "  - tx hash: \`$(echo "$out" | awk '/^TX HASH:/{print $3}')\`"; } >> "$LOG"
 }
 echo "" >> "$LOG"; echo "## Deploy v5 and companions $(date -u +%Y-%m-%dT%H:%MZ)" >> "$LOG"
-for spec in "versura_v5:versura/v5:versura.gno render.gno" "versura_updates_v2:versura/updates/v2:updates.gno" "versura_challenges_v2:versura/challenges/v2:challenges.gno"; do
+for spec in "versura_v5:versura/v5:versura.gno render.gno" "versura_updates_v3:versura/updates/v3:updates.gno" "versura_challenges_v2:versura/challenges/v2:challenges.gno"; do
   IFS=: read -r dir path files <<< "$spec"
-  [ -z "${ONLY:-}" ] || [ "$ONLY" = "$path" ] || continue   # ONLY=versura/updates/v2 redeploys one realm
+  [ -z "${ONLY:-}" ] || [ "$ONLY" = "$path" ] || continue   # ONLY=versura/updates/v3 redeploys one realm
   STAGE="$(mktemp -d)"; cp "r/$dir/gnomod.toml" "$STAGE/"; for f in $files; do cp "r/$dir/$f" "$STAGE/"; done
   deploy "gno.land/r/$NS/$path" "$STAGE"; rm -rf "$STAGE"
 done

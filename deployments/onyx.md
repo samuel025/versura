@@ -490,3 +490,11 @@ Round 3 failed: project 3's second approval and four gifts did not land because 
   - tx hash: `nTqJ/mPsvQ3X6k+GnuWfUV0X0dRc+tDBgahE/gDTUeY=`
 
 Checked after the deploy (2026-12-07): `v5` and `challenges/v2` answer queries and their on-chain source is identical to the repository. `updates/v2` does **not**: its transaction (height 1697790) is recorded as successful, but the RPC reports the package as not available and the explorer returns 404. Cause unknown.
+
+## Deploy v5 and companions 2026-12-07T22:07Z
+- `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/updates/v2`
+  - block height: 1698430
+  - gas used: 11298006
+  - tx hash: `1JH3zkwWqCUKHBVUXR+p9Duybxcn8btQIx8jOB2h7U0=`
+
+Redeploying `updates/v2` (height 1698430) also reported success and also left no package. The same files publish and answer queries on a local chain, and the transaction's recorded source is identical to the repository. The realm moved to `updates/v3`; `updates/v2` is unused.

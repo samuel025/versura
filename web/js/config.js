@@ -6,7 +6,7 @@ export const CONFIG = {
   chainId: "onyx-1",
   rpc: "https://rpc.onyx.testnets.gno.land",
   realm: "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/v5",
-  updatesRealm: "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/updates/v2",
+  updatesRealm: "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/updates/v3",
   challengesRealm: "gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/challenges/v2",
   hiddenRounds: [], // rounds left out of the Rounds list
   showcase: 1, // TODO after deploying v5: set to the id of a finished, verified demo round
