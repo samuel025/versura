@@ -343,7 +343,8 @@ function roundView() {
     ${demoBanner(round)}${outcomeCard(round)}${roundDesc(round)}${round.demo ? "" : vetNote}${open ? partBanner(round) + allowlistBanner(round) : fold("How this round decides who counts", partBanner(round) + allowlistBanner(round), "rules")}${action}${advisorPanel(round, open)}${organizerTools(round, open)}
     ${ps.length ? `<div class="grid3">${ps.map((p) => projectCard(round, p, max, open)).join("")}</div>` : `<div class="empty">${emptyArt()}<p class="muted">No projects have been added yet.</p></div>`}
     ${open ? extrasSection(round) : ""}
-    <p class="fine-left" style="margin-top:20px">Estimated matches update as people give and are final only after the round is finalized. ${round.status !== "Open" ? `<a class="link" href="#/round/${round.id}/results">See the results →</a>` : ""}</p>
+    <p class="fine-left" style="margin-top:20px">${round.status === "Cancelled" ? "Nothing is matched in a cancelled round." : "Estimated matches update as people give and are final only after the round is finalized."} ${round.status !== "Open" && round.status !== "Cancelled" ? `<a class="link" href="#/round/${round.id}/results">See the results →</a>` : ""}</p>
+    ${round.status === "Cancelled" && round.challenges?.length ? extrasSection(round) : ""}
     ${fold("Check this round: who gave to the same projects?", auditPanel(), "audit")}
     ${open ? nameHelp() : ""}
   </main>`;
@@ -379,7 +380,7 @@ function extrasSection(round) {
       <input class="input" name="minMatch" inputmode="decimal" value="2" aria-label="Match threshold in GNOT" style="max-width:90px"><span class="muted small">GNOT</span>
       <button class="btn btn-primary btn-sm" ${me ? "" : 'data-action="connect" type="button"'}>${me ? "Sponsor this project" : "Connect wallet"}</button></form>` : "";
   const chBlock = rows || sponsor ? `<section class="card-white extras"><h3>Sponsor challenges</h3>
-    <p class="muted small">A sponsor locks a bonus behind one project. After the round is paid out, anyone can settle it: the bonus goes to the project if its final match reached the threshold, and otherwise comes back to the sponsor in full. The match already counts backers by this round’s rules, so it is not a head count. Nothing can move the bonus any other way.</p>
+    <p class="muted small">A sponsor locks a bonus behind one project. After the round is paid out (or cancelled, which refunds the sponsor), anyone can settle it: the bonus goes to the project if its final match reached the threshold, and otherwise comes back to the sponsor in full. The match already counts backers by this round’s rules, so it is not a head count. Nothing can move the bonus any other way.</p>
     ${rows ? `<ul class="plain-list">${rows}</ul>` : `<p class="muted small">No challenges yet.</p>`}${sponsor}</section>` : "";
   const withUpdates = round.projects.filter((p) => (p.updates || []).length);
   const mine = done && me ? round.projects.filter((p) => p.donations > 0n && p.payout === me) : [];
@@ -738,7 +739,7 @@ function verifyView() {
   const { round } = state, v = state.verify;
   if (!round) return errorView("That round doesn’t exist yet.");
   const cmd = `node scripts/verify.mjs ${round.id}`;
-  const shell = (inner) => `<main class="wrap section narrow"><a class="back" href="#/round/${round.id}${round.status !== "Open" ? "/results" : ""}">← ${round.status !== "Open" ? "Results" : "Round"}</a>
+  const shell = (inner) => `<main class="wrap section narrow"><a class="back" href="#/round/${round.id}${["Open", "Cancelled"].includes(round.status) ? "" : "/results"}">← ${["Open", "Cancelled"].includes(round.status) ? "Round" : "Results"}</a>
     <div class="center"><span class="pill">Verify</span><h1 class="h-md">Check the numbers yourself</h1>
     <p class="lead">${esc(round.name)}: every donor’s total is read from the chain and the whole payout is recomputed in your browser with the same integer math the realm uses.</p></div>${demoBanner(round)}${inner}
     <section class="card-white verify-how"><h3>Do it without trusting this website</h3>
