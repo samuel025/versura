@@ -362,7 +362,7 @@ function outcomeCard(round, onResults = false) {
   const s = outcomeSummary(round); if (!s) return "";
   return `<section class="outcome card-white"><h3>What happened</h3><p class="outcome-head">${esc(s.headline)}</p>
     <ul>${s.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
-    ${onResults ? "" : `<a class="btn btn-primary" href="#/round/${round.id}/results">See the results, sponsor bonuses and project updates →</a>`}</section>`;
+    ${onResults ? "" : `<a class="btn btn-primary" href="#/round/${round.id}/results">See the results and sponsor bonuses${CONFIG.updatesRealm ? " and project updates" : ""} →</a>`}</section>`;
 }
 
 /* ---------- sponsor challenges and project updates (companion realms) ---------- */
@@ -383,7 +383,7 @@ function extrasSection(round) {
     <p class="muted small">A sponsor locks a bonus behind one project. After the round is paid out (or cancelled, which refunds the sponsor), anyone can settle it: the bonus goes to the project if its final match reached the threshold, and otherwise comes back to the sponsor in full. The match already counts backers by this round’s rules, so it is not a head count. Nothing can move the bonus any other way.</p>
     ${rows ? `<ul class="plain-list">${rows}</ul>` : `<p class="muted small">No challenges yet.</p>`}${sponsor}</section>` : "";
   const withUpdates = round.projects.filter((p) => (p.updates || []).length);
-  const mine = done && me ? round.projects.filter((p) => p.donations > 0n && p.payout === me) : [];
+  const mine = CONFIG.updatesRealm && round.status === "Distributed" && me ? round.projects.filter((p) => p.donations > 0n && p.payout === me) : [];
   const post = mine.length ? `<form class="update-form" data-form="post-update"><h4>Post an update as ${esc(mine.length === 1 ? mine[0].name : "your project")}</h4>
       ${mine.length > 1 ? `<select class="input" name="project">${mine.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>` : `<input type="hidden" name="project" value="${mine[0].id}">`}
       <input class="input" name="milestone" maxlength="${UPDATE_LIMITS.milestone}" placeholder="Milestone (optional for a note)" aria-label="Milestone">

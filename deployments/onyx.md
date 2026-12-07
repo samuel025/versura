@@ -498,3 +498,13 @@ Checked after the deploy (2026-12-07): `v5` and `challenges/v2` answer queries a
   - tx hash: `1JH3zkwWqCUKHBVUXR+p9Duybxcn8btQIx8jOB2h7U0=`
 
 Redeploying `updates/v2` (height 1698430) also reported success and also left no package. The same files publish and answer queries on a local chain, and the transaction's recorded source is identical to the repository. The realm moved to `updates/v3`; `updates/v2` is unused.
+
+## Deploy v5 and companions 2026-12-07T22:09Z
+
+## Deploy v5 and companions 2026-12-07T22:10Z
+- `gno.land/r/g1utua9fqte9cdlvc4rpe3xfe2cjm9h52azytm96/versura/updates/v3`
+  - block height: 1698473
+  - gas used: 11155869
+  - tx hash: `dfxs2s6Gs/SIZIDz0faLrBqxHmjKiFoubaj0Ct/IU1k=`
+
+`updates/v3` (height 1698473) behaved the same way: success reported, no package. Project updates are switched off in the app until this is understood. v5 and `challenges/v2` are unaffected.

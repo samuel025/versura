@@ -148,5 +148,6 @@ export async function getChallenges(roundId) {
 }
 /** A project's published updates (companion realm), oldest first. Returns [] if none or unreadable. */
 export async function getUpdates(roundId, projectId) {
+  if (!CONFIG.updatesRealm) return [];
   try { return parseUpdates(parseGno(await qeval(CONFIG.updatesRealm, `UpdatesJSON(${Number(roundId)},${Number(projectId)})`))); } catch { return []; }
 }
